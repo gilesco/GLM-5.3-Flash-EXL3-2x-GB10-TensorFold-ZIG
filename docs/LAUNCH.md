@@ -5718,3 +5718,53 @@ the site's key), AND the rung phase's own instruments on the v1.3.8
 engine. The eleventh attempt should finally reach the battery proper:
 the witness 80cc3802 IDENTICAL, the §2 gates, hardmode 94, the vision
 4/4, the walls, the bracket.
+
+## (round 174) THE ELEVENTH ATTEMPT'S BATTERY RAN — AND THE ENGINE
+## LOOPS: THE USER'S KILL; THE BISECT PIVOTS TO THE PRISTINE-ARM
+## QUESTION (2026-12-02)
+
+**The eleventh attempt** (campaign-20261202-105235) reached the
+battery proper for the first time — every layer before it held: the
+compile chain, the serve, the #3041 rank authentication with the
+site's key, the dispatch path past the comment-fragment orphan. The
+battery then caught something the build gates never could:
+
+**The v1.3.8 engine's every text response LOOPS in reasoning with
+empty content.** The greedy witness reply: `2PR_4_4_4_4…` to the end
+of 1024 tokens, content empty. The decode bracket's both arms: `the
+essay is about lighthouses, and the essay is about…` × 2048, content
+empty. The g4 concurrent cells and the solo: the same 2PR loop. The
+g5 seeded samples: the loop too. The vision suite: 7 of 8 answers
+empty, one partial. The user killed the hardmode bench mid-run — it
+was hanging on looping output. THE BENCH RESULT IS VOID BY THE KILL
+(no hm.json; the receipt records the instrument's absence).
+
+**What the gates caught and what they mean**: g1/g2/g4 PASSED —
+because the loop is DETERMINISTIC (identical content across runs,
+drafted=plain, concurrent=solo). A deterministic loop with empty
+content is a model-forward defect signature, not a sampler bug: the
+engine faithfully serves broken numerics. The g3 gate FAILED with
+both arms empty (computed='' cached='') — consistent with the same
+defect swallowing the gate probes' answers. The decode bracket's
+146.3 tok/s on both arms is the loop's throughput, not the model's.
+THE BATTERY'S VERDICT IS NOT QUALIFIED — the pin holds at v1.3.6
+(the brief's kill criterion: ANY gate FAIL holds the pin; this is
+worse than a gate FAIL — the model forward itself).
+
+**The desk analysis first** (this sitting, before any window): the
+fork-verbatim audit holds — groupRows/core/combine/tilesFor are
+byte-identical to the fork's proven v1.3.6 bodies; the runWith
+block's tile/wide machinery is equivalent at items=null; the
+shared()/fill() union audited line-by-line. The suspect surface is
+the EXL3 kernel layer (v1.3.7/8's MT-template warp_tiles wrapped to
+MT=1 riding the fork's grouped_body_v2, plus upstream's #5262
+word-index refactor) — or the fork-primary compose interaction
+itself.
+
+**The bisect instrument staged**: the plain138 arm (the plain136
+shape) — the PRISTINE v1.3.8 engine, NO store, the four-probe
+short-query coherence read, no bench in the arm (the loop makes the
+bench hang). Coherent → the defect rides our store's compose;
+degenerate → the bisect pivots to upstream's engine or the config.
+**The plain138 window is launched**; the next poke carries the bisect
+verdict.
