@@ -429,3 +429,4 @@
 | [round 167] (round 167) THE THIRTEENTH BUMP KILLED AT VOID #6; THE FOURTEENTH | docs/LAUNCH.md | — | VOID |
 | [round 168] (round 168) THE FOURTEENTH BUMP'S COMPOSE CUT: v1.3.6 → v1.3.8 | docs/LAUNCH.md | — | — |
 | [(round 168 cont.) THE V138VAL BATTERY LA] (round 168 cont.) THE V138VAL BATTERY LAUNCHED: THE STORE, THE PIN, | docs/LAUNCH.md | — | — |
+| [round 169] (round 169) VOID #7 DIGESTED; THE UNION CORRECTED; THE V138VAL | docs/LAUNCH.md | — | VOID |

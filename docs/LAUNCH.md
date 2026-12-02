@@ -5551,3 +5551,42 @@ plumbing FAIL holds the pin at v1.3.6. The rank-secret requirement
 (#3041) is an upgrade requirement — if the serve refuses on the pair,
 the receipt names it and the secret path is fixed site-side first.
 The next poke carries the verdict.
+
+## (round 169) VOID #7 DIGESTED; THE UNION CORRECTED; THE V138VAL
+## BATTERY RELAUNCHED (2026-12-02)
+
+**Void #7** (campaign-20261202-083914): the build died at the Zig layer
+again — three files refusing `>>` tokens. THE ROOT CAUSE: my conflict-
+resolution loops consumed each block's contents but re-appended the
+blocks' CLOSING `>>>>>>> v138` lines — 11 bare orphaned markers across
+cuda_engine/cuda_forward/cuda_moe. The earlier marker grep counted only
+`^<<<<<<<` and the closing markers were bare lines the count missed.
+The independent replay had passed because the compose and the store-
+applied tree carried the SAME markers — byte-exact against a broken
+target, the void-#5 class again.
+
+**The repair chain**:
+1. The markers removed (8bbe2edf7).
+2. The zig desk gate established: zig 0.17.0 downloaded to the agent
+   host, `zig fmt --check` parses every compose file WITHOUT a GPU
+   window — the void-#6 lesson's desk-gate form.
+3. The gate caught a REAL defect immediately: a doc comment in
+   statement position in cuda_moe.zig, plus the union's structural
+   breaks (the duplicated exl3 dispatch, the missing brace, the
+   sideStream/freeSide machinery stranded against the promoted
+   shared_side type, a two-statement one-line in cuda_state).
+4. cuda_moe REBUILT from upstream's structure + the fork's genuine
+   delta (the Kernels side/fuse fields typed on the promoted
+   cuda_shared_side.Side, the slot param on shared(), the fork's
+   body/fill with the fork-join and the grouped-fuse path). The
+   engine's side machinery unified onto shared_side (0f78b07a1).
+5. The union chain was committed DETACHED at the tag — the void-#4
+   ground-churn class repeated. The compose branch moved to the union
+   tip (5b6b8ae32) BEFORE the re-cut; the ground pinned; the store's
+   five members re-cut against it; the independent replay verified
+   CLEAN AND BYTE-EXACT against pristine v1.3.8 on the union tree.
+6. The zig parse gate re-run on the final tree: silent.
+
+**The battery relaunched** (DRY_RUN green first — every gate, no
+window). The next poke carries the v138val verdict: the witness
+80cc3802 IDENTICAL is the gate; the pin holds at v1.3.6 until green.
