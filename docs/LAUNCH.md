@@ -5438,3 +5438,45 @@ must use the BUILD'S base, not a base where the target state
 pre-exists; and a false "missing/exists" read from a dirty scratch
 tree has burned two folds now — the clean-tree rule is mandatory
 before any existence check.
+
+## (round 168) THE THIRTEENTH BUMP KILLED AT VOID #6; THE FOURTEENTH
+## BUMP STAGED AGAINST v1.3.8 (2026-12-02)
+
+**The sixth void** (campaign-20261128-012750) crossed the CUDA layer —
+the fatbin compiled, the MT=1 wrap held — and died at the Zig compile:
+`cuda_load_ahead.zig:23` carries a literal `<<<<<<< HEAD` marker and
+`exl3_experts.zig:240` reads an undeclared `tile`. Desk work the same
+sitting traced both: the conflict block is the merge's UNFINISHED
+resolution (the `direct.on()` branch half-written against the fork's
+prefetch loop; the `core.checkpoint.direct` module IS present in the
+compose, so the resolution just never landed), and the `tile`/`wide`/
+`i32d` declarations were dropped from runWith while the merge kept
+upstream's newer nx-guard shape — AND the compose's groupRows/core/
+combine bodies exist in NEITHER merge parent (unverifiable content).
+
+**The kill decision**: the byte-exact verify was never wrong — it
+verified a broken target. Five GPU windows bought the diagnosis of all
+three rebase layers; the sixth named the terminal defect class. With
+TensorFold v1.3.8 released 2026-12-02 (fb00ac31, 1,483 commits past the
+promoted v1.3.6), the stuck intermediate is obsolete: repairing it
+means promoting a compose whose provenance is broken at depth, then
+repeating the rebase against v1.3.8 a window later. The v1.3.7 bump is
+KILLED; the pin holds at v1.3.6 (production verified serving f56b1420f).
+
+**The fourteenth bump staged** (docs/STAGE_BRIEF_bump138.md): the
+rebase re-cuts against v1.3.8 under the round-141 protocol. What the
+release carries for our line: the multi-host rank authentication
+(#3041 — REQUIRED for our TP=2 two-host pair; the start scripts need
+the rank secret file before any window), the GLM TP2 RoCE gather
+fusion + the shared-expert side stream with the old-path restore knobs
+(#5679 — a DEFAULT-ON change on our exact class; the battery's decode
+row is the value question), the routed-TFQ3 TP surface (#5558), the
+prompt-cache why-line metrics (#3703), and the Qwen drafted-head fix
+(#5490, neutral for GLM). The old expected headlines (#2843/#2856/
+#3064) are still not in the tag. The kill criteria and the value gate
+are in the brief; the battery's witness stays 80cc3802 IDENTICAL.
+
+The lessons layered into the store discipline (the round-163 class):
+the replay verify must use the BUILD'S base; the ground ref is pinned
+before any cut and never moved in flight; a clean-tree check precedes
+every existence check. The v138val battery carries all three.
