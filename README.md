@@ -19,11 +19,18 @@ nothing but docker, ssh and the NVIDIA driver.
 - **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`,
   resharded locally to 55 shards) with the **DFlash2 drafter**; **vision on** as the
   standing default; **524,288-token window, 4 concurrent streams, fp8 paged KV**.
-- **Engine**: TensorFold **v1.3.6** + **the adopted 17-patch stack re-anchored**
+- **Engine**: TensorFold **v1.3.8** + **the adopted 17-patch store re-anchored**
   (`PATCHES` below; each patch's full record: [patches/README.md](patches/README.md);
-  the store replay is proven byte-exact — pristine v1.3.5 + the 17 patches =
+  the store replay is proven byte-exact — pristine v1.3.8 + the 17 patches =
   the composed tree; the fp8-pages marriage holds on every release — upstream
   still refuses fp8-on-pages, so the fork's paged path stays load-bearing).
+  The v1.3.8 shared-expert overlap defect is held off by the **#5679 restore
+  knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in local.sh — the
+  bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round 177). The v1.3.8
+  serve swap landed on the production repo's config but the **first start
+  refused at the rank handshake** (#3041 plumbing missing from the
+  production-era start.sh — fixed, 5ca6b14); the swap completes on the
+  user's switch-back (a fallback serve holds 8000 as of 2026-12-02).
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a start FOR
   TESTING serves 8001 (intent-keyed ports). Opencode never touches 8001; the quality
   gates never touch 8000. The lifecycle is autonomous — see *The autonomous loop*.

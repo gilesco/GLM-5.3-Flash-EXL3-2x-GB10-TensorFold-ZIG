@@ -5953,3 +5953,48 @@ store bodies invisible to prepared.cfg) — the same class the
 round-157 pin-gate fixed on the testing repo's start.sh. The
 production repo's start.sh needs the same gate; the staging decision
 after the swap completes.
+
+## (round 180) THE PROMOTION SWAP REFUSED AT THE RANK HANDSHAKE —
+## THE PRODUCTION-ERA start.sh PREDATED #3041; FIXED (5ca6b14);
+## THE SWAP COMPLETES ON THE USER'S SWITCH-BACK (2026-12-02)
+
+**The failure**: the v1.3.8 promotion start (the prepare landed,
+fb00ac31 image built) died at the rank bootstrap — rank 0 exited 1
+on both hosts. The user's diagnosis: the shared key between the
+hosts was not set correctly on either. The user fell back to a
+vllm serve (vllm_node) on 8000.
+
+**The root cause**: the PRODUCTION repo's start.sh predates the
+multi-host rank authentication (#3041, which v1.3.8 requires) — it
+had NO rank-secret plumbing at all: no bind-mount, no
+TF_RANK_SECRET_FILE export. The key files themselves were correct
+at staging (owner-only 0600, sha256 770639c9… IDENTICAL on the
+head and the worker — verified again this sitting). The
+step-3 check earlier today printed "the rank secret already
+present" — that grep read the WRONG repo's local.sh; production's
+local.sh never had RANK_SECRET_FILE. The testing repo's start.sh
+got the plumbing at staging; production's never did.
+
+**The fix** (production repo commit 5ca6b14): the same block the
+testing repo's start.sh carries — RANK_SECRET_FILE bind-mounted
+read-only at /run/tensorfold/rank-secret, TF_RANK_SECRET_FILE
+exported into both ranks' environments, unset = no mount/no
+export — plus RANK_SECRET_FILE=/etc/tensorfold/rank-secret in the
+production local.sh. bash -n clean; the graft rides all four
+command branches (wrapped/unwrapped, both ranks), the same shape
+the v138cand battery's serve proved on the pair.
+
+**Verification status**: structural only — the fallback holds 8000
+and the GPUs, so DRY=1 dies at the port/memory guards before
+printing the rank commands, and no live two-rank bootstrap is
+possible until the switch-back. The live proof lands on the user's
+switch-back: stop the fallback, ./scripts/start.sh, the health +
+coherence check follows.
+
+**The lesson class (again)**: a check that reads a site file must
+name the repo it reads — the "already present" echo came from a
+path slip and hid a missing value for a full sitting. The
+fingerprint-blindness class (round 157) and this plumbing gap are
+the same family: the promotion path's steps ran on the testing
+repo's assumptions, and production's older scripts silently
+ lacked the structures the testing line grew.
