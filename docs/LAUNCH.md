@@ -6061,3 +6061,30 @@ stands until a production-side decode re-pair).
 
 **The state**: production is staged and verified knob-for-knob;
 awaiting the user's switch-back (the fallback holds 8000).
+
+## (round 182) THE SWITCH-BACK LANDED: PRODUCTION SERVES v1.3.8
+## COHERENTLY — THE MULTI-TURN CHECK PASSES; THE ARC CLOSES
+## (2026-12-02)
+
+**The live serve** (the user's third switch-back, after the
+round-180/181 fixes): healthy on 8000, fp8 paged KV live
+(TF_KV_PAGES=on, cache fp8 in the serve log), model 81.62 GiB, 4
+streams. **The coherence check PASSES**: turn 1 (max_tokens 2048)
+finished stop with terminating reasoning ("…I'll include it
+briefly.") and correct content; turn 2 continued the conversation
+correctly (violet; the scattering physics right) — no loop, no
+repetition, the c17cf159d signature absent. A 512-token first
+probe hit finish=length with empty content — the receipted
+thinking-eats-small-max_tokens gotcha, NOT the defect (596
+reasoning tokens inside the budget).
+
+**The v1.3.8 promotion is LIVE on production**: the thirteenth
+bump (fb00ac31 + the re-anchored 17-member store + the #5679
+restore knobs exported) serves opencode from this repo's config —
+rounds 166–182, four windows, one promotion, two switch-back
+incidents (the #3041 plumbing gap, the unexported knobs), both
+closed with structural + live verification.
+
+**Owed next** (not this sitting): the production-side decode
+re-pair to re-date the anchor honestly (the restore config's
+−3.6% value finding; the row stands at 77.3 until then).

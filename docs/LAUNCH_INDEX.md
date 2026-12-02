@@ -442,3 +442,4 @@
 | [round 179] (round 179) THE V138CAND BATTERY QUALIFIES: THE THIRTEENTH BUMP | docs/LAUNCH.md | — | qualified |
 | [round 180] (round 180) THE PROMOTION SWAP REFUSED AT THE RANK HANDSHAKE — | docs/LAUNCH.md | — | — |
 | [round 181] (round 181) THE SWITCH-BACK SERVED DEFECT-LIVE AND LOOPED: THE | docs/LAUNCH.md | — | — |
+| [round 182] (round 182) THE SWITCH-BACK LANDED: PRODUCTION SERVES v1.3.8 | docs/LAUNCH.md | — | — |

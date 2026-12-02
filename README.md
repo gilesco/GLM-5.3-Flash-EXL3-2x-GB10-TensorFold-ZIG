@@ -34,8 +34,10 @@ nothing but docker, ssh and the NVIDIA driver.
   carries the pin + a store-body hash (ce9a929) so a stale serve can
   never happen silently again. Production's engine binary is
   byte-identical to the battery's (ce27901f…), and the assembled
-  next-start env matches the qualified serve knob-for-knob. Awaiting
-  the user's switch-back (a fallback serve holds 8000).
+  next-start env matches the qualified serve knob-for-knob. **The
+  user's switch-back landed (2026-12-02): the serve is healthy on
+  8000, fp8 paged KV live, and the multi-turn coherence check PASSES
+  (stop-finished reasoning, correct continuation — no loop).**
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a start FOR
   TESTING serves 8001 (intent-keyed ports). Opencode never touches 8001; the quality
   gates never touch 8000. The lifecycle is autonomous — see *The autonomous loop*.
