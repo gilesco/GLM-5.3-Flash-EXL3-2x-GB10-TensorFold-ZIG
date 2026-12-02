@@ -5768,3 +5768,36 @@ bench hang). Coherent → the defect rides our store's compose;
 degenerate → the bisect pivots to upstream's engine or the config.
 **The plain138 window is launched**; the next poke carries the bisect
 verdict.
+
+## (round 175) THE BISECT VERDICT: THE PRISTINE v1.3.8 ALSO
+## DEGENERATES — THE DEFECT IS UPSTREAM-SIDE; THE KNOB138 ARM
+## LAUNCHED (2026-12-02)
+
+**The plain138 arm** (campaign-20261202-125123): the PRISTINE v1.3.8
+engine, NO store, the four-probe coherence read. **All four probes
+DEGENERATE** — identity/reasoning/colors/sea loop in reasoning with
+empty content (already already already…; 17 * 23 - 17 * 23…; what
+what what…; sea sea sea…). VERDICT: the bisect pivots to
+upstream/config — **the defect is upstream's v1.3.7/8 EXL3-on-CUDA
+path on our checkpoint class, not our compose**.
+
+**The scope note**: the release's own validation ran GLM-5.3-Flash
+NVFP4 at TP=2 and Inkling-2 EXL3 on Metal — NOT GLM-5.3-Flash EXL3
+on CUDA. The same-SASS claim was nvcc compile stability, not model
+correctness on our checkpoint. Upstream's v1.3.7/8 may genuinely
+break this class; the bisect now names the commit class.
+
+**The knob138 arm staged and launched**: the PRISTINE v1.3.8 +
+`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` (the #5679 restore
+knobs — the DEFAULT-ON decode-sum changes on our class: the fused
+RoCE gather post f8efd2e7b and the shared-expert overlap
+c17cf159d). Coherent → the #5679 pair carries the defect (the bump
+stages with the old paths as site config); still degenerate → the
+next arm splits the EXL3 kernel surface via the fork's own
+TF_EXL3_* knobs. No store, no bench in the arm.
+
+**The discipline note**: the arm's heredoc got shell-quote-mangled
+in the first staging attempt (the ssh-heredoc class) — caught by a
+compile-the-heredoc check before any launch; the phase-name gate
+also refused the first launch (the head's checkout was stale — the
+commit-push-ff-only order fixed it).
