@@ -2107,6 +2107,93 @@ PYQR
   touch "$OUT/.knob138.done"
 fi
 
+# ---------------------------------------------------------------------------
+# phase: knob138b (SESSION-SPECIFIC; retires with the receipt — the #5679
+# restore-knob bisect after plain138's verdict). The PRISTINE v1.3.8 engine
+# DEGENERATES on our checkpoint (campaign-20261202-125123: all four probes
+# loop in reasoning with empty content) — the bisect pivots upstream-side.
+# The prime suspects are v1.3.8's DEFAULT-ON decode-sum changes on our class:
+# #5679's fused RoCE gather post (f8efd2e7b) and the shared-expert overlap
+# with the direct FP32 slot rows (c17cf159d). Both carry the release's own
+# restore knobs: TF_GLM_GATHER_POST=0 and TF_GLM_SHARED_EXPERT=0. This arm
+# runs the PRISTINE engine with BOTH restore knobs off — coherent means the
+# #5679 pair carries the defect (the bump can stage with the old paths as
+# site config, or upstream gets the report); still degenerate means the
+# defect rides the other v1.3.7/8 candidates (the 32-member tiles, the MT
+# warp_tiles, the ldg_at refactor, the #5256 load-read change) and the next
+# arm splits those. No store, no bench (the loop makes the bench hang).
+# ---------------------------------------------------------------------------
+if want knob138b && ! phase_done knob138b; then
+  log "=== knob138b (the pristine v1.3.8 + the #5679 SEPARATOR:"
+  log "the gather-post knob alone; the short-query coherence read)"
+  P="$OUT/34-knob138b.md"; : > "$P"
+  echo "# knob138b (v1.3.8 fb00ac31 pristine + TF_GLM_GATHER_POST=0" \
+    "— the #5679 SEPARATOR: the gather-post knob alone;" \
+    "the short-query coherence read)" >> "$P"
+  log "knob138b: explicit prepare (the fingerprint moved: no store + the" \
+    "-test image)"
+  PATCHES="" scripts/prepare.sh </dev/null >>"$LOG" 2>&1 || die \
+    "knob138b: the image rebuild (prepare) failed - see the log"
+  echo "## the standing restart (the pristine v1.3.8 + the restore knobs)" \
+    >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+  else
+    echo "- the serve never came healthy - the arm VOID" >> "$P"
+    touch "$OUT/.knob138b.done"; die "knob138b: the restart failed"
+  fi
+  short_query() {  # $1 tag, $2 the prompt, $3 max_tokens
+    local bf
+    bf=$(mktemp /tmp/k138.XXXXXX.json)
+    printf '{"model":"GLM-5.3-Flash-EXL3","messages":[{"role":"user",\n' > "$bf"
+    printf '"content":%s}],"max_tokens":%s,"temperature":0}' \
+      "$(python3 -c "import json,sys; print(json.dumps(sys.argv[1]))" "$2")" \
+      "$3" >> "$bf"
+    curl -sf -m 180 localhost:8001/v1/chat/completions \
+      -H "Content-Type: application/json" -d @"$bf" \
+      -o "$OUT/k138b-$1.json" || true
+    rm -f "$bf"
+  }
+  short_query identity "Reply with exactly: coherent" 256
+  short_query reasoning "What is 17 * 23? Give just the number." 256
+  short_query colors "Name three primary colors, one per line." 256
+  short_query sea "Write one sentence about the sea." 512
+  OUTDIR="$OUT" python3 - >> "$P" <<'PYQR'
+import json, os
+out = os.environ["OUTDIR"]
+print("## the short-query coherence read")
+allok = True
+for tag in ("identity", "reasoning", "colors", "sea"):
+    try:
+        d = json.load(open(f"{out}/k138b-{tag}.json"))
+        m = d["choices"][0]["message"]
+        c = m.get("content") or ""
+        r = (m.get("reasoning_content") or "")[:80]
+        ok = bool(c.strip())
+        print(f"- {tag}: {'COHERENT' if ok else 'DEGENERATE/EMPTY'}"
+              f" :: content={c[:80]!r} reasoning={r!r}")
+    except Exception as e:
+        ok = False
+        print(f"- {tag}: FAILED :: {e}")
+    allok = allok and ok
+if allok:
+    print("- VERDICT: the gather-post knob ALONE restores coherence —"
+          " the defect rides the fused RoCE gather post (f8efd2e7b);"
+          " the shared-expert overlap (c17cf159d) is exonerated and can"
+          " ride default-on; the bump stages with the gather-post old"
+          " path as site config (the knob in local.sh), and the upstream"
+          " report names the fused tail")
+else:
+    print("- VERDICT: still degenerate with the gather-post knob alone"
+          " off — the defect rides the shared-expert overlap (c17cf159d),"
+          " or BOTH carriers interact; the next arm splits the two")
+PYQR
+  touch "$OUT/.knob138b.done"
+fi
+
 
 # ---------------------------------------------------------------------------
 # phase: half136a (SESSION-SPECIFIC; retires with the receipt — the stage
