@@ -5620,3 +5620,31 @@ proven across the nine voids: the pin (40 chars), the patch replay
 (zig fmt silent), the union structure (the fork's knobs + upstream's
 promotion audited), and the arity surface (6/6). The next poke
 carries the v138val verdict.
+
+## (round 171) VOID #9: THE HAND-TYPED UNION BODY — THE FORK-
+## VERBATIM RULE; THE V138VAL BATTERY RELAUNCHED (2026-12-02)
+
+**Void #9** (campaign-20261202-093549): ONE compile error —
+`cuda_moe.zig:203:20: expected 12 argument(s), found 9`. The union's
+fill() called exl3.combineDecode without its last three args (s.wts,
+s.sy, out), and the desk diff against the fork's own fill() exposed
+TWO more drift sites in my hand-typed reconstruction: the shared()
+slot args (true where the fork passes false) and the glue.combine
+last arg (top_k+1 where the fork passes slots).
+
+THE RULE, receipted: a union's function body is the fork's TEXT,
+never a hand-typed re-expression of it. The fill() now IS the fork's
+verbatim body (12d4c0430); the body/shared carry only the tag's
+legitimate refactor deltas (the project() extraction, the tfq5
+branch, the bf16-slot superset) — audited line by line against the
+fork's text.
+
+The repair chain: 009-moeside and 012-zmoe-fuse re-cut against the
+corrected tip; the independent replay verified CLEAN AND BYTE-EXACT
+against pristine v1.3.8; the zig parse gate silent; the fork-
+verbatim audit: fill IDENTICAL, the body/shared deltas named.
+
+**The battery relaunched** (DRY_RUN green first). The ten voids'
+layers: the pin, the replay, the markers, the parse, the union
+structure, the arity surface, and now the fork-verbatim body rule.
+The next poke carries the v138val verdict.
