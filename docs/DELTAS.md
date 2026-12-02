@@ -10,20 +10,25 @@
 > never cross-compare). The section below the separator is the pre-re-target
 > record, kept for its receipts.
 
-**The current state (round 159, 2026-11-23, the v1.3.4 promotion)**: the engine is TensorFold
-**v1.3.4** (`12ebd414`) + the **adopted 17-patch stack re-anchored** (the
-round-trip proven byte-exact — pristine v1.3.4 + the 17 patches = the composed
-tree `46bae4f59`; the fp8-pages marriage holds — upstream still refuses
-fp8-on-pages; 020-cachefirst retired, 021/022 mainlined upstream). The v134val
-battery QUALIFIED the tenth bump on every instrument
-(campaign-20261122-232612): the same-bits greedy witness IDENTICAL (the
-`80cc3802…` sha holds across all ten bumps), the §2 gates ALL PASS — now the
-FORTY-THIRD consecutive — **hardmode Quality 94/100 (196/208 points on the
-3.1.0 frame; the boundary holds after the round-154 re-base), Deployability
-75/100**, the vision 4/4, zero strict-TF_ refusals,
-the walls 83/83 s, the value bracket 75.9/75.9 in-band (the decode row stands
-at the round-157 PDL mean 77.3). Production serves opencode on 8000 from this
-repo's config (promotion commit aaec1d9). **Vision is ON as the
+**The current state (round 182, 2026-12-02, the v1.3.8 promotion)**: the engine is TensorFold
+**v1.3.8** (`fb00ac31`) + the **adopted 17-patch store re-anchored** (the
+round-trip proven byte-exact — pristine v1.3.8 + the 17 patches = the composed
+tree `12d4c0430`; the fp8-pages marriage holds — upstream still refuses
+fp8-on-pages). The v138cand battery QUALIFIED the thirteenth bump on every
+instrument (campaign-20261202-141357): the same-bits greedy witness IDENTICAL
+(the `80cc3802…` sha holds across all thirteen bumps), the §2 gates ALL PASS,
+**hardmode Quality 94/100 on the 3.1.0 frame** (the boundary holds after the
+round-154 re-base), the vision 4/4, zero strict-TF_ refusals,
+the walls 83/83 s. **The v1.3.8 shared-expert overlap defect is held off by
+the #5679 restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0`,
+EXPORTED in local.sh; the bisect matrix: LAUNCH round 177; the upstream
+finding: ECOSYSTEM.md) — the restore costs the fork's moeside +3%: **the
+decode row re-dated to 74.5** (the bracket mean 73.1/75.9; the prior
+round-157 PDL mean 77.3). Production serves opencode on 8000 from this
+repo's config — live and coherence-verified 2026-12-02 (round 182; the
+switch-back incidents rounds 180–181 closed: the #3041 rank-secret plumbing
+and the unexported knobs, both fixed and the engine binaries proven
+byte-identical `ce27901f…` between the battery's image and production's). **Vision is ON as the
 standing default and receipted** (the vision suite 4/4 in every battery since
 round 132). **The #2699 prompt-cache question is CLOSED** (window 36,
 campaign-20261110-215136): the value-first battery ran end to end — the flag
