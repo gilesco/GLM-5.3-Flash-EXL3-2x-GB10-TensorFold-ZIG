@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 : "${OPENCODE_UNIT:?set OPENCODE_UNIT (the opencode server systemd unit path) in scripts/local.sh}"
 LOG="$HOME/upstream-release-watch.log"
 MARKER="$HOME/.upstream-release-last-poked"
-PIN_TAG="v1.3.6"  # the promoted pin (the twelfth bump: the bisect's two fixes; the round-164 battery campaign-20261127-123738)
+PIN_TAG="v1.3.8"  # the promoted pin (the thirteenth bump: the #5679
 PW=$(grep -oP 'OPENCODE_SERVER_PASSWORD=\K.*' "$OPENCODE_UNIT" 2>/dev/null | tr -d '"')
 [ -n "$PW" ] || { echo "$(date '+%F %T') no web password — cannot poke" >> \
   "$LOG"; exit 1; }

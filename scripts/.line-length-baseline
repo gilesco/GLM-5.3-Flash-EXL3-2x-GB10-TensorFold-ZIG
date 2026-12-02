@@ -21,4 +21,4 @@ scripts/start.sh 22
 scripts/status.sh 2
 scripts/stop.sh 3
 scripts/twoshot-probe.sh 7
-scripts/upstream-release-watch.sh 9
+scripts/upstream-release-watch.sh 8
