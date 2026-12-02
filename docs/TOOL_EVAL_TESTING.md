@@ -1722,3 +1722,13 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   fingerprint gap (the pin + the store bodies invisible to
   prepared.cfg — the round-157 pin-gate class on the production
   repo's start.sh; the structural fix owed).
+  **Round-181 incident, closed**: the first switch-back served
+  defect-live (the knobs were BARE assignments in production's
+  local.sh — env_args forwards only EXPORTED TF_GLM_*; the
+  adoptsmoke lesson hit again). Fixed (export + the round-180
+  rank-secret graft + the config_line fingerprint fix ce9a929: the
+  pin and a store-body hash now force re-prepare); the engine
+  binaries proven byte-identical between production's image and the
+  battery's (ce27901f…); the assembled next-start env matches the
+  qualified container knob-for-knob. The swap is staged; awaiting
+  the user's switch-back.

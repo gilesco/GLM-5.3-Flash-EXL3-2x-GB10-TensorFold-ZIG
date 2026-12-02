@@ -5998,3 +5998,66 @@ fingerprint-blindness class (round 157) and this plumbing gap are
 the same family: the promotion path's steps ran on the testing
 repo's assumptions, and production's older scripts silently
  lacked the structures the testing line grew.
+
+## (round 181) THE SWITCH-BACK SERVED DEFECT-LIVE AND LOOPED: THE
+## #5679 KNOBS WERE UNEXPORTED — FIXED, PROVEN, THE SWAP RESTAGED
+## (2026-12-02)
+
+**The failure**: the user's switch-back to production served the
+v1.3.8 engine defect-live — coherent first sentence, then the
+loop (the c17cf159d signature). The user fell back to the vllm
+serve again and asked for the production-vs-qualified diff.
+
+**The diff, knob-for-knob**: the failed container's env (docker
+inspect) had EVERYTHING the qualified battery had — TF_KV_PAGES=on,
+TF_KV_SHARE=16, DENSE/HEAD_BITS=4, the rank secret — EXCEPT
+TF_GLM_GATHER_POST and TF_GLM_SHARED_EXPERT. Root cause: the two
+knobs went into production's local.sh as BARE assignments;
+env_args() forwards TF_GLM_* from the EXPORTED environment
+(env | grep), so a bare ./scripts/start.sh never carries them.
+The battery's knobs rode the run_gates/walls command LINES
+(exported); the bare serve path was never exercised with them.
+**The adoptsmoke lesson hit again** — an unexported assignment
+reaches the arg builder but never the container.
+
+**The fix**: `export` on both knobs in production's local.sh;
+desk-verified — env_args assembled from a fresh config.sh source
+carries both knobs, and the assembled next-start env matches the
+QUALIFIED battery container's env knob-for-knob (the only deltas
+are start.sh's own runtime additions: TF_GLM_RANK/WORLD,
+TF_RANK_SECRET_FILE, NCCL_COMM_ID — the graft paths proven).
+
+**The engine provenance settled by bytes, not timestamps**: two
+build-date readings contradicted each other (image Created 10:08
+UTC vs the battery's later builds; prepare2 fully cache-hit), so
+the engines themselves were hashed: production's
+glm53-native-tf:commit and the battery's glm53-native-tf-test:commit
+carry BYTE-IDENTICAL binaries (tensorfold-native ce27901f…,
+libtfgrammar.so ff7b3174…). Production serves the qualified
+compilation of pristine v1.3.8 + the re-anchored store. (The repos
+use different image NAMES — glm53-native-tf vs -test — which is
+what made the timestamp forensics confusing; the binary hash is
+the instrument that doesn't lie.)
+
+**The store sync completed**: 015-zshfl differed — COMMENT-ONLY
+(the REGEN-NOTE header the v1.3.6 rebase added; the body
+byte-identical, the applied source unchanged). Synced; the
+17-member active PATCHES lists verified identical across both
+repos and both state fingerprints.
+
+**The fingerprint closes (ce9a929, production)**: config_line now
+carries tf=${TF_COMMIT-} and a sha256 over the ACTIVE store bodies
+— a pin or store-body change now forces re-prepare; the silent
+old-image class (round 180's first-swap failure) is structurally
+dead on the production line. prepare2 re-staged end-to-end (17
+patches, build, smoke, worker save/load, markers rewritten with
+the new fingerprint format).
+
+**Also landed**: the upstream finding written into
+docs/ECOSYSTEM.md (c17cf159d, the three-arm matrix, the restore
+cost — data only, nothing posted upstream); the perf-anchors dated
+comment (the v1.3.8 promotion + the -3.6% value finding; the row
+stands until a production-side decode re-pair).
+
+**The state**: production is staged and verified knob-for-knob;
+awaiting the user's switch-back (the fallback holds 8000).

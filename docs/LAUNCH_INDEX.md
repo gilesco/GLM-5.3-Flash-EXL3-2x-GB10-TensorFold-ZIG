@@ -441,3 +441,4 @@
 | [round 178] (round 178) THE V138CAND BATTERY'S FIRST RUN: THE WITNESS IS BACK | docs/LAUNCH.md | — | — |
 | [round 179] (round 179) THE V138CAND BATTERY QUALIFIES: THE THIRTEENTH BUMP | docs/LAUNCH.md | — | qualified |
 | [round 180] (round 180) THE PROMOTION SWAP REFUSED AT THE RANK HANDSHAKE — | docs/LAUNCH.md | — | — |
+| [round 181] (round 181) THE SWITCH-BACK SERVED DEFECT-LIVE AND LOOPED: THE | docs/LAUNCH.md | — | — |

@@ -13,6 +13,15 @@
 # are history; the round-139 (user) directive re-targets the chart NATIVE-vs-NATIVE
 # — the next duel re-pair re-dates every row against the promoted native stack)
 # dated=2026-11-25 (the v1.3.5 bump QUALIFIED and PROMOTED — the v135val battery, campaign-20261125-081420: the witness 80cc3802 IDENTICAL across the ELEVENTH bump; hardmode 94 HOLDS on the 3.1.0 frame; the vision 4/4; the walls 83/83; the value bracket 75.9/75.9 in-band — no row moved, the decode row stands at the round-157 PDL-bracket mean 77.3; the serve line's pool note re-shapes to 3 windows at 524288 (v1.3.5 freed another window) — the serve line itself is the witness)
+# dated=2026-12-02 (the v1.3.8 bump QUALIFIED and PROMOTED — the v138cand
+# battery, campaign-20261202-141357: the witness 80cc3802 IDENTICAL across
+# the THIRTEENTH bump; hardmode 94 HOLDS on the 3.1.0 frame; the vision
+# 4/4; the walls 83/83; the #5679 restore knobs TF_GLM_GATHER_POST=0
+# TF_GLM_SHARED_EXPERT=0 ride local.sh EXPORTED — the shared-expert overlap
+# c17cf159d is the v1.3.8 loop carrier, the bisect matrix in LAUNCH round
+# 177; the value bracket 73.1/75.9, mean 74.5 = -3.6% vs the decode anchor
+# 77.3 (the restore config gives up the fork moeside gain — the row STANDS
+# until a production-side decode re-pair))
 # receipts=THE V1.2.7 BUMP QUALIFIED AND PROMOTED (round 141 cont. 28-29, the v127val battery
 # receipts=campaign-20261111-191641, the 18-patch stack on 93a2e93): the same-bits greedy witness
 # receipts=IDENTICAL (the same 80cc3802… sha as every window — the bump did not move the deterministic

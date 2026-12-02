@@ -614,3 +614,40 @@ v3.0.1.dev6, 104 scenarios, temp 0.3).
 - Their README is unusually honest about its own evidence limits (same
   style as ours) — worth re-reading if it grows A/B'd engine changes;
   its one-concern-per-patch style would port into our scheme naturally.
+
+## The v1.3.8 shared-expert overlap defect (found 2026-12-02, round 177;
+## the fourteenth bump's regression; upstream report written HERE, never
+## posted upstream)
+
+**The finding**: TensorFold v1.3.8 (`fb00ac31`) degenerates on
+GLM-5.3-Flash EXL3 CUDA — reasoning loops (`2PR_4_4_4…`,
+`already already…`), content empty, deterministic across runs —
+while the same engine + store is bit-exact on v1.3.6-era decode
+(the witness `80cc3802…` IDENTICAL through the thirteenth bump).
+
+**The carrier, bisected to a commit**: upstream's shared-expert
+overlap with the direct FP32 slot rows (`c17cf159d`) —
+`separate()`/`combineShared()` changed the fp32 slot-sum order in
+the MoE combine; deterministic corruption amplified through 80
+layers. The bisect matrix (all on the pristine v1.3.8 engine, our
+checkpoint, no store):
+
+- `GATHER_POST=1 SHARED_EXPERT=1` (upstream defaults): degenerate.
+- `GATHER_POST=0 SHARED_EXPERT=0`: coherent, bit-exact witness.
+- `GATHER_POST=0 SHARED_EXPERT=1`: degenerate — **the necessary
+  knob is `TF_GLM_SHARED_EXPERT=0`**; the fused gather post
+  (`f8efd2e7b`) is exonerated as sole carrier.
+
+**The restore cost**: the knobs gate BOTH the defect and the
+fork's moeside side-stream (+3% steady state, round-135 receipt) —
+one field in the union; the restore config gives that up (the
+v138cand bracket 73.1/75.9, mean 74.5, −3.6% vs the decode anchor
+77.3).
+
+**For upstream** (if they ever see this): the overlap's
+`combineShared()` fp32 accumulation is order-sensitive against the
+direct-slot rows on sm_121 with 4-bit EXL3 grouped experts; a
+compensating reorder or a knob default flip would restore the
++3% without the loop. We post nothing; this section is the
+receipt (campaigns 20261202-125123/-131323/-132830, LAUNCH rounds
+166–179).

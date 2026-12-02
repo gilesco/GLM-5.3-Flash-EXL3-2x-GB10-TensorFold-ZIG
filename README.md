@@ -27,10 +27,15 @@ nothing but docker, ssh and the NVIDIA driver.
   The v1.3.8 shared-expert overlap defect is held off by the **#5679 restore
   knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in local.sh — the
   bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round 177). The v1.3.8
-  serve swap landed on the production repo's config but the **first start
-  refused at the rank handshake** (#3041 plumbing missing from the
-  production-era start.sh — fixed, 5ca6b14); the swap completes on the
-  user's switch-back (a fallback serve holds 8000 as of 2026-12-02).
+  serve swap is **staged and verified**: the pin, the re-anchored store,
+  the rank-secret plumbing (5ca6b14), the #5679 knobs EXPORTED in
+  local.sh (the unexported form never reached the ranks — the first
+  switch-back served defect-live and looped), and the fingerprint now
+  carries the pin + a store-body hash (ce9a929) so a stale serve can
+  never happen silently again. Production's engine binary is
+  byte-identical to the battery's (ce27901f…), and the assembled
+  next-start env matches the qualified serve knob-for-knob. Awaiting
+  the user's switch-back (a fallback serve holds 8000).
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a start FOR
   TESTING serves 8001 (intent-keyed ports). Opencode never touches 8001; the quality
   gates never touch 8000. The lifecycle is autonomous — see *The autonomous loop*.
