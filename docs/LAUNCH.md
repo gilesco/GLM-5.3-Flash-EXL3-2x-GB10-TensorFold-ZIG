@@ -5480,3 +5480,43 @@ The lessons layered into the store discipline (the round-163 class):
 the replay verify must use the BUILD'S base; the ground ref is pinned
 before any cut and never moved in flight; a clean-tree check precedes
 every existence check. The v138val battery carries all three.
+
+## (round 168) THE FOURTEENTH BUMP'S COMPOSE CUT: v1.3.6 → v1.3.8
+## FORK-PRIMARY, THE TRUE THREE-WAY BASE (2026-12-02)
+
+The v1.3.8 rebase's compose merge is committed: the fork side d2faf49ff
+(production's compiled truth) merged with v1.3.8 (fb00ac31) — the
+merge-base is exactly v1.3.6 (f56b1420f), a proper three-way merge,
+unlike the scrambled v1.3.7 compose.
+
+**The void-#6 diagnosis corrected**: the compose-v136 branch ref had
+been moved under the fold loop — the earlier comparisons ran against
+the tag's parent, not the fork side. Against the TRUE fork side,
+groupRows/core/combine and the fork's fields DO exist; the undeclared
+tile and the conflict marker were the merge's real defects, and both
+have their cause in how the v1.3.7 compose's conflict blocks were
+resolved by hand without the merge-file method.
+
+**The method that held this time**: `git merge-file` with the true
+base as the ancestor — the merge machinery unions the non-colliding
+regions and marks only true collisions. Seven conflicts across five
+files, each resolved by an explicit rule:
+- exl3_experts.cu: the compile-verified v1.3.7 resolution (the fatbin
+  compiled with it; unchanged upstream since).
+- exl3_grouped.cuh: the v1.3.7 resolution + upstream's ldg_at delta
+  folded by hand (three hunks: the helper, the at[] precompute, the
+  PLAIN branch).
+- exl3_experts.zig: the fork base + upstream's tile/wide/act_mode-3
+  delta via merge-file (one conflict: upstream's block minus the local
+  i32d — the fork's file-scope i32d stays).
+- cuda_load_ahead.zig: resolved fresh — the fork's direct.on() branch
+  + the merged begin(prefix,...) signature.
+- cuda_moe/cuda_forward/cuda_engine: the union — the fork's knobs
+  (TF_GLM_MOE_FUSE, TF_GLM_ABSORB_MMA, TF_GLM_SHARED_SIDE) with
+  upstream's #5679 shared-side promotion (the Side type into
+  cuda_shared_side.zig), #3041's group field, the tfq5 surface, and
+  the prefill/gate method-file splits.
+
+The compose tree: bb75bd7f8. Next: the store re-gen against the
+build's own base (the tag), the round-trip verify, the pin flip, the
+battery.

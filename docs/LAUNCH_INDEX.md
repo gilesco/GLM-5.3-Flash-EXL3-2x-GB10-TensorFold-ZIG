@@ -427,3 +427,4 @@
 | [round 166] (round 166) THE AGENT-TRAFFIC DIRECTION: THE REPRODUCE PROBE CLEAN — | docs/LAUNCH.md | — | — |
 | [(round 166 cont. 2) THE THIRTEENTH BUMP'] (round 166 cont. 2) THE THIRTEENTH BUMP'S TWO VOID RECEIPTS: THE PIN | docs/LAUNCH.md | — | VOID |
 | [round 167] (round 167) THE THIRTEENTH BUMP KILLED AT VOID #6; THE FOURTEENTH | docs/LAUNCH.md | — | VOID |
+| [round 168] (round 168) THE FOURTEENTH BUMP'S COMPOSE CUT: v1.3.6 → v1.3.8 | docs/LAUNCH.md | — | — |
