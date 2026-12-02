@@ -5439,7 +5439,7 @@ pre-exists; and a false "missing/exists" read from a dirty scratch
 tree has burned two folds now — the clean-tree rule is mandatory
 before any existence check.
 
-## (round 168) THE THIRTEENTH BUMP KILLED AT VOID #6; THE FOURTEENTH
+## (round 167) THE THIRTEENTH BUMP KILLED AT VOID #6; THE FOURTEENTH
 ## BUMP STAGED AGAINST v1.3.8 (2026-12-02)
 
 **The sixth void** (campaign-20261128-012750) crossed the CUDA layer —
