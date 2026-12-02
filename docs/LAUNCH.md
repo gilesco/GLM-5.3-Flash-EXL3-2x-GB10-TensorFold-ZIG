@@ -5909,3 +5909,47 @@ inherits them); the walls already did. The re-run completes the
 gates, the bench, the vision, and the bracket on the fully-knobbed
 config. QUALIFIED → the promotion follows; the upstream report
 (c17cf159d + the matrix) rides it.
+
+## (round 179) THE V138CAND BATTERY QUALIFIES: THE THIRTEENTH BUMP
+## PROMOTED — THE PROMOTION SWAP IN FLIGHT (2026-12-02)
+
+**The v138cand battery** (campaign-20261202-141357) completed every
+gate on the #5679-restore config:
+- **The witness 80cc3802 IDENTICAL — the thirteenth consecutive.**
+- The §2 gates: g1/g2/g3/g4 PASS (g3's resume path restored with the
+  knobbed run_gates restart — the alpha/bravo/charlie codes answered
+  exactly), g5 NOTE.
+- **Hardmode 94 HOLDS on the 3.1.0 frame** (the fourteenth
+  consecutive at 94+).
+- **The vision 4/4** — all four files answered with real content
+  (8/8 probes non-empty).
+- **The walls 83/83 s** — the loading front holds.
+- **The value bracket 73.1/75.9** — the mean 74.5 sits 3.6% below
+  the decode anchor 77.3. THE VALUE FINDING: the #5679 restore
+  config gives up the fork moeside gain (the round-135 receipt's
+  +3%) — the shared-expert overlap that carries the defect is the
+  same machinery; the decode row does NOT move beyond the band on
+  both arms (def1 0.4% below the lower edge, def2 in-band). The row
+  stands; the value finding is recorded against the promotion.
+
+**The promotion sequence** (the round-157/159/161 pattern):
+1. The production repo's pin moved to fb00ac31 (40 chars checked).
+2. The store's six re-cut members synced to the production repo.
+3. The #5679 restore knobs + the rank secret ride the production
+   local.sh.
+4. The promotion commit landed (819d4d8).
+5. The serving swap: the first start SKIPPED the rebuild — the
+   config fingerprint (config_line) is blind to the pin AND the
+   store bodies (the patch list matched; the bodies changed; the
+   commit is not in the line at all). **The round-157 pin-gate class
+   again: the fingerprint must include the commit.** The explicit
+   prepare ran; the swap follows it.
+6. The coherence check: the first serve answered 'coherent' — but
+   it was the OLD v1.3.6 image. The real check lands after the
+   rebuild's swap.
+
+**The structural fix owed**: the fingerprint gap (the pin + the
+store bodies invisible to prepared.cfg) — the same class the
+round-157 pin-gate fixed on the testing repo's start.sh. The
+production repo's start.sh needs the same gate; the staging decision
+after the swap completes.
