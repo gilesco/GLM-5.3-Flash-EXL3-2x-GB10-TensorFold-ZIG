@@ -5836,3 +5836,39 @@ doubled the verdict text (caught by the guard + the heredoc check);
 the 80-col ratchet caught the header line; the amend-before-push
 mistake caught by the ff-only refusal — the follow-up commit form
 used.
+
+## (round 177) THE KNOB138B VERDICT: THE SHARED-EXPERT OVERLAP IS
+## THE CARRIER; THE V138CAND BATTERY LAUNCHED ON THE RESTORE CONFIG
+## (2026-12-02)
+
+**The knob138b separator** (campaign-20261202-132830): the pristine
+v1.3.8 + `TF_GLM_GATHER_POST=0` ALONE. **All four probes
+DEGENERATE** — the same loop pattern as plain138. The bisect matrix
+is complete:
+
+| arm | GATHER_POST | SHARED_EXPERT | result |
+| --- | --- | --- | --- |
+| plain138 | on | on | degenerate |
+| knob138 | off | off | COHERENT |
+| knob138b | off | on | degenerate |
+
+By elimination: **`TF_GLM_SHARED_EXPERT=0` is the necessary knob —
+the carrier is the shared-expert overlap with the direct FP32 slot
+rows (c17cf159d)**, the default-on change that runs the shared
+expert on its own stream beside the routed decode and sums its slot
+row through the new `separate()`/`combineShared()` order. The
+mechanism hypothesis: the fp32 slot-sum ORDER changed for the routed
+EXL3 path — deterministic corruption amplified through 80 layers.
+The gather fusion (f8efd2e7b) is exonerated as the sole carrier
+(GATHER off alone did not restore); its independence at SHARED=0 is
+untested — the conservative staging keeps both old paths.
+
+**The staging consequence**: the knob gates BOTH the fork's moeside
+side-stream (+3% steady state, the round-135 receipt) AND upstream's
+overlap — one field in the union. The bump on the restore config
+gives up that +3% unless the overlap is repaired. THE VALUE QUESTION
+IS THE BATTERY: the v138cand arm (staged, launched) runs the full
+v138val battery on the restore config — the witness, the §2 gates,
+hardmode, the vision, the walls, the bracket. QUALIFIED → the
+promotion follows with both knobs in local.sh; the upstream report
+names c17cf159d and the matrix.

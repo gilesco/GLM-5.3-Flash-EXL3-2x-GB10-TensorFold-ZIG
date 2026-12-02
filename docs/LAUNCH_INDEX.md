@@ -437,3 +437,4 @@
 | [round 174] (round 174) THE ELEVENTH ATTEMPT'S BATTERY RAN — AND THE ENGINE | docs/LAUNCH.md | — | — |
 | [round 175] (round 175) THE BISECT VERDICT: THE PRISTINE v1.3.8 ALSO | docs/LAUNCH.md | — | — |
 | [round 176] (round 176) THE KNOB138 VERDICT: THE #5679 RESTORE KNOBS RESTORE | docs/LAUNCH.md | — | — |
+| [round 177] (round 177) THE KNOB138B VERDICT: THE SHARED-EXPERT OVERLAP IS | docs/LAUNCH.md | — | — |
