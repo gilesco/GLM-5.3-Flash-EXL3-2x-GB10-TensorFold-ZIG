@@ -2328,7 +2328,7 @@ fi
 # (upstream STILL refuses fp8-on-pages), the exl3p NBA ground primary
 # at 4 bits, the fused-select group stays; the store's members whose
 # regions upstream touched re-cut (002/003/012 + the replay chain).
- 23 carries pair_experts beside numerics/
+# The fingerprint layout 23 carries pair_experts beside numerics/
 # draft_split. The rebase: four members + the bisect's two fixes under the
 # state-machine discipline; 011's body retired EMPTY (its value-aware
 # closer rode the 010 regen — the tool-parse module split collapsed the
