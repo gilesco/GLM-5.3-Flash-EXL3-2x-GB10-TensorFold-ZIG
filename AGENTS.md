@@ -245,7 +245,17 @@ head's checkout under `results/` and are not committed — quote them from there
   arithmetic is the only witness. Defaults for env-forwarded knobs must be
   `export`ed (the KV_SHARE adoption was smoke-caught on exactly this), and **the
   bare config is smoke-tested after ANY default change** (the adoptsmoke phase
-  pattern — read the serve line, don't trust the probe alone).
+  pattern — read the serve line, don't trust the probe alone). **Site
+  local.sh knobs ride the same rule (round 181)**: `TF_GLM_GATHER_POST=0` bare in
+  local.sh reached the serve nowhere — the knobs must be `export`ed there too; the
+  decisive comparison is the CONTAINER's env (docker inspect) against the
+  qualified serve's, not the config files, which lie through forwarding paths.
+- **A check that reads a site file names WHICH checkout it reads (round 180)** — a
+  grep against the wrong repo's local.sh printed "the rank secret already present"
+  and hid a missing value through a full promotion sitting. The two repos' scripts
+  do NOT share structures the testing line grew: any promotion step that touches a
+  production repo script is audited against the production checkout's ACTUAL file,
+  and a verification echo carries the path it read.
 - **One quoted argument per `K=V` pair in restart calls** — joining pairs into a
   single string makes `env` set ONE mangled variable (the resweep window burned on
   it; prepare's error named a hub dir with `MODEL_REVISION=main` inside — read
