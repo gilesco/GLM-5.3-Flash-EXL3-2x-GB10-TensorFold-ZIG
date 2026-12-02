@@ -5520,3 +5520,34 @@ files, each resolved by an explicit rule:
 The compose tree: bb75bd7f8. Next: the store re-gen against the
 build's own base (the tag), the round-trip verify, the pin flip, the
 battery.
+
+## (round 168 cont.) THE V138VAL BATTERY LAUNCHED: THE STORE, THE PIN,
+## THE GATES (2026-12-02)
+
+The fourteenth bump's full protocol completed this sitting:
+
+1. **The store re-gen**: five members re-cut against the compose at
+   b732b2aa7 (001-absorb-mma, 003-fp8-pages, 008-loaddirect — the body
+   that carried the void-#6 conflict markers replaced with the resolved
+   fork direct.on() branch — 009-moeside, 012-zmoe-fuse). The
+   independent replay verify: pristine v1.3.8 + the store = the
+   composed tree, ZERO diffs, the build's own base, clean tree, no
+   writes in flight.
+2. **The pin flip**: TF_COMMIT=fb00ac31e4823c7370006a51f60b2727c997a205
+   on the head — 40 chars, the length check run (the void-#1 lesson).
+3. **The battery staged**: the v138val phase in run-qualification.sh
+   after the v137val block (the inline-probe shape; the decode-cell
+   function body copied from the v134val pattern with renames). The
+   DRY_RUN gate replay passed every gate (the phase-lint's four
+   classes, the phase-name table) with no window.
+4. **The battery launched** — the sixth attempt at a release rebase on
+   this line, the first on a compose cut via merge-file with the true
+   base and a store verified against the build's own base.
+
+The kill criteria are in docs/STAGE_BRIEF_bump138.md: the witness
+80cc3802 must stay IDENTICAL; any §2 gate, hardmode (94 must hold on
+the 3.1.0 frame), the vision 4/4, the walls, or the rank-secret
+plumbing FAIL holds the pin at v1.3.6. The rank-secret requirement
+(#3041) is an upgrade requirement — if the serve refuses on the pair,
+the receipt names it and the secret path is fixed site-side first.
+The next poke carries the verdict.
