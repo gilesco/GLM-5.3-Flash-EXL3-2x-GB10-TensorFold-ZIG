@@ -1681,3 +1681,26 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   `tool_eval_bench_version` field as every battery's JSON already
   does.
 
+- [x] **THE THIRTEENTH BUMP (v1.3.7): KILLED AT VOID #6 — SUPERSEDED BY
+  v1.3.8** (rounds 166–168, campaigns 20261127-231948 through
+  20261128-012750): the rebase burned five voids across its three
+  layers — the pin typo (rc=128 before compile), the self-referential
+  store pass (the loop verified its own in-flight state), the MT=1
+  compile break (the fork's grouped_body_v2 scalars vs v1.3.7's
+  MT-templated warp_tiles), the ground-reference churn (the compose
+  branch moved under the fold loop; the store cut against different
+  grounds in one pass), and the wrong-base verify (the replay checked
+  against the fix-commit's tree where the fork-created file
+  pre-existed, then an untracked leftover masked the existence check).
+  VOID #6 (20261128-012750) reached the Zig layer: the CUDA fatbin
+  compiled (the MT=1 fix held) but `cuda_load_ahead.zig:23` carries a
+  LITERAL `<<<<<<< HEAD` conflict marker and `exl3_experts.zig:240`
+  references an undeclared `tile` — and the compose's
+  groupRows/core/combine bodies exist in NEITHER merge parent. The
+  byte-exact verify was sound but verified a broken target.
+  **KILLED (the (user) round-141 cont. 50 release-wait decision applies):
+  TensorFold v1.3.8 (fb00ac31, 2026-12-02) supersedes the stuck
+  intermediate — promoting v1.3.7 would repair a compose whose
+  provenance is broken at depth, then repeat the rebase a window
+  later. The fourteenth bump re-stages v1.3.6 → v1.3.8 directly
+  (docs/STAGE_BRIEF_bump138.md); the pin holds at v1.3.6.**
