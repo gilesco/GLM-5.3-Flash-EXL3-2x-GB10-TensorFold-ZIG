@@ -71,41 +71,44 @@ the composed tree (branch compose-v136) — the before-state anchors at the
 tree the earlier members left; the round-trip verifies byte-exact
 (pristine v1.3.6 + the store = the composed tree, zero diffs).
 
+REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
+replay state at this member's stack position to the composed tree at b732b2aa7
+(the merge + the resolved conflicts) — the byte-exact round-trip against the
+build's own base (pristine v1.3.8) is the gate.
+
 diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
-index 32dd099b6..14493f0c6 100644
+index 2ee041260..51bb7226d 100644
 --- a/zig/src/families/glm/cuda_moe.zig
 +++ b/zig/src/families/glm/cuda_moe.zig
-@@ -43,17 +43,30 @@ pub const Scratch = struct {
+@@ -44,6 +44,10 @@ pub const Scratch = struct {
  };
  
  /// The kernels the block runs: the captured Triton set, the grouped NVFP4 experts, the plan, and glm_ops.
--pub const Kernels = struct {
--    set: glue.Set,
--    experts: *const experts.Kernels,
--    exl3: *const exl3.Kernels,
--    tfq3: ?*const cuda.tfq3.Kernels = null,
--    put_slot: cuda.Function,
--    prof: ?*prof_mod.Prof = null,
--    direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
--};
-+/// A decode window's second stream: the shared expert runs there beside the router and the routed experts (the same
-+/// kernels on the same rows, so the same bits); `fork` and `join` order it after the block's input and before combine.
-+pub const Side = struct { s: cuda.Stream, fork: cuda.Event, join: cuda.Event };
-+
-+/// The kernels the block runs: the captured Triton set, the grouped NVFP4 experts, the plan, and glm_ops.
-+/// `side`: a decode window's shared expert on its own stream (null: on the block's stream, as before).
-+/// `fuse`: a decode window's EXL3 experts take the grouped path (TF_GLM_MOE_FUSE=0: off), the same bits.
-+/// `direct` (#3659's TF_GLM_MOE_DIRECT=1, opt-in): a decode window's EXL3 experts on flat picks, their slot rows
-+/// summed in place — bit-equal to the default path (upstream's own composition of the fork's mechanism).
-+pub const Kernels = struct { set: glue.Set, experts: *const experts.Kernels, exl3: *const exl3.Kernels, tfq3: ?*const cuda.tfq3.Kernels = null, put_slot: cuda.Function, prof: ?*prof_mod.Prof = null, side: ?Side = null, fuse: bool = false, direct: bool = false };
-+
-+/// Whether a decode window's EXL3 experts take the grouped path: the fused select writes their compact picks and
-+/// grouping (tf_glm_topk_group: no copy, no group launch) and fill sums the routed slots with the shared expert's row
-+/// in the down epilogue (no slot rows, no put_slot, no glue.combine), in glue.combine's own order.
-+fn grouped(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
-+    return k.fuse and l.exl3 != null and !prompt and rows >= 1 and rows <= glue.select_group_rows and l.top_k == exl3.top_k;
-+}
++/// A decode window's second stream: the shared expert runs there beside the router and the routed
++/// experts (the same kernels on the same rows, so the same bits); fork/join order it after the block's
++/// input and before combine. The tag moved the struct into cuda_shared_side.zig (#5679) with TFQ scratch;
++/// the fork's TF_GLM_SHARED_SIDE semantics ride that type now (the fork's moe.Side alias removed).
+ pub const Kernels = struct {
+     set: glue.Set,
+     experts: *const experts.Kernels,
+@@ -53,9 +57,26 @@ pub const Kernels = struct {
+     put_slot: cuda.Function,
+     prof: ?*prof_mod.Prof = null,
+     direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
++    fuse: bool = false, // the fork's TF_GLM_MOE_FUSE: a decode window's EXL3 experts take the
++                        // grouped path (the fused select + the down-epilogue slot sum; the same bits)
+ };
  
++/// Whether a decode window's EXL3 experts take the grouped path: the fused select writes their compact
++/// picks and grouping (tf_glm_topk_group: no copy, no group launch) and fill sums the routed slots with the
++/// shared expert's row in the down epilogue (no slot rows, no put_slot, no glue.combine), in glue.combine's
++/// own order. The fork's TF_GLM_MOE_FUSE knob rides the fused-select path on the composed tree.
++fn grouped_fuse(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
++    return k.fuse and l.exl3 != null and !prompt and rows >= 1
++        and rows <= glue.select_group_rows and l.top_k == exl3.top_k;
++}
++>>>>>>> v138
++
  /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
 +/// Whether this call forks the shared expert: decode windows with a side stream (prompt chunks fill by row pieces).
 +fn forks(k: Kernels, prompt: bool) bool {
@@ -115,7 +118,7 @@ index 32dd099b6..14493f0c6 100644
  fn direct(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
      return k.direct and !prompt and l.exl3 != null and l.top_k == exl3.top_k and rows <= exl3.chunk_rows;
  }
-@@ -64,7 +77,8 @@ pub fn block(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_st
+@@ -66,7 +87,8 @@ pub fn block(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_st
      try fill(k, stream, l, s, x, x_stride, 0, rows, prompt, out);
  }
  
@@ -125,7 +128,7 @@ index 32dd099b6..14493f0c6 100644
  pub fn prepare(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, rows: usize, pick: u64, flat_picks: ?u64) !void {
      const d = l.routed.dims;
      const stamp = prof_mod.span(k.prof, stream, .router);
-@@ -78,14 +92,33 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+@@ -80,13 +102,32 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
      const d = l.routed.dims;
      const slots = l.top_k + 1;
      const shared_id: i32 = @intCast(l.count);
@@ -155,43 +158,29 @@ index 32dd099b6..14493f0c6 100644
      if (k.prof) |p| p.mark(stream, .router);
      defer if (k.prof) |p| p.mark(stream, .routed);
      if (flat) return exl3.runDirect(k.exl3, stream, l.exl3.?, s.x3, x, x_stride, rows, l.count, d, l.routed.width, l.routed.limit);
--    if (l.exl3) |w| return exl3.run(k.exl3, k.experts, stream, w, s.x3, s.plan, x, x_stride, s.pick, slots, rows, l.count, d, l.routed.width, l.routed.limit, prompt, s.ey, s.eact);
 +    if (l.exl3) |w| {
 +        if (g) return exl3.runGrouped(k.exl3, stream, w, s.x3, x, x_stride, rows, l.count, d, l.routed.width, l.routed.limit);
 +        return exl3.run(k.exl3, k.experts, stream, w, s.x3, s.plan, x, x_stride, s.pick, slots, rows, l.count, d, l.routed.width, l.routed.limit, prompt, s.ey, s.eact);
-+    }
+     if (l.exl3) |w| return exl3.run(k.exl3, k.experts, stream, w, s.x3, s.plan, x, x_stride, s.pick, slots, rows, l.count, d, l.routed.width, l.routed.limit, prompt, s.ey, s.eact);
+     if (l.tfq5) |tl| {
+         const tk = k.tfq5 orelse return error.FormatNotLoaded;
+@@ -96,6 +137,7 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+             picks_ptr = s.plan.members;
+         }
+         return tk.moe(stream, tl, x, x_stride, picks_ptr, @intCast(slots), s.ey, @intCast(slots), rows, @intCast(l.top_k), l.routed.limit, .swiglu_clamp, false, true);
++>>>>>>> v138
+     }
      if (l.tfq3) |tl| {
          const tk = k.tfq3 orelse return error.FormatNotLoaded;
-         return tk.moe(stream, tl, x, x_stride, s.pick, @intCast(slots), s.ey, @intCast(slots), rows, @intCast(l.top_k), l.routed.limit, 0, true);
-@@ -96,27 +129,6 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
-     try experts.run(k.experts, stream, if (prompt) .down else .down_f32, l.routed, plan, s.eact, l.routed.width, rows, s.ey, shared_id);
+@@ -141,6 +183,7 @@ pub fn project(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_
+     try projection.matmul(k.set, stream, l.shared_down, s.sact + lo * l.shared * 2, l.shared, s.sy + lo * d * 4, s.mm_part, n, d, l.shared, true);
  }
  
--/// Shared expert and its slot, before the slot sum; paired passes call this on the original exchange pieces.
--pub fn shared(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool) !void {
--    const d = l.routed.dims;
--    const slots = l.top_k + 1;
--    const n = hi - lo;
--    const bf16_slots = prompt and l.exl3 == null and l.tfq3 == null;
--    const eb: usize = if (bf16_slots) 2 else 4;
--    try projection.matmul(k.set, stream, l.shared_gu, x + lo * x_stride * 2, x_stride, s.sgu + lo * 2 * l.shared * 2, s.mm_part, n, 2 * l.shared, d, false);
--    try glue.swiglu(k.set, stream, s.sgu + lo * 2 * l.shared * 2, s.sact + lo * l.shared * 2, s.sxs + lo * (l.shared / 64) * 4, l.routed.limit, n, l.shared);
--    try projection.matmul(k.set, stream, l.shared_down, s.sact + lo * l.shared * 2, l.shared, s.sy + lo * d * 4, s.mm_part, n, d, l.shared, true);
--    if (direct(k, l, hi, prompt)) { // body ran these rows direct: a decode window, filled whole; fill sums it (combineTail)
--        if (lo != 0) return error.BadWindow;
--        return;
--    }
--    var a: cuda.Args = .{};
--    a.add(s.sy + lo * d * 4);
--    a.add(s.ey + lo * slots * d * eb);
--    for ([_]usize{ n, d, slots, l.top_k, @intFromBool(bf16_slots) }) |v| a.add(@as(c_int, @intCast(v)));
--    try cuda_pdl.launch(k.put_slot, .{ .grid = .{ .x = @intCast((n * d + 255) / 256) }, .block = .{ .x = 256 } }, stream, &a);
--}
--
++>>>>>>> v138
  /// The already-filled slot rows, summed in slot order into out fp32 (any range, same bits).
  pub fn combine(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize, hi: usize, prompt: bool, out: u64) !void {
-     const bf16_slots = prompt and l.exl3 == null and l.tfq3 == null;
-@@ -128,11 +140,42 @@ pub fn combine(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize,
+     const bf16_slots = prompt and l.exl3 == null and l.tfq3 == null and l.tfq5 == null;
+@@ -152,13 +195,44 @@ pub fn combine(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize,
  pub fn fill(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool, out: u64) !void {
      const stamp = prof_mod.span(k.prof, stream, .shared_expert);
      defer stamp.end();
@@ -238,3 +227,6 @@ index 32dd099b6..14493f0c6 100644
 +    for ([_]usize{ n, d, slots, l.top_k, @intFromBool(bf16_slots) }) |v| a.add(@as(c_int, @intCast(v)));
 +    try cuda_pdl.launch(k.put_slot, .{ .grid = .{ .x = @intCast((n * d + 255) / 256) }, .block = .{ .x = 256 } }, stream, &a);
  }
+ 
+ /// Shared last, with the original routed stride and exact slot-FMA order; the shared projection made no copy.
+
