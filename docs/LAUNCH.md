@@ -5801,3 +5801,38 @@ in the first staging attempt (the ssh-heredoc class) — caught by a
 compile-the-heredoc check before any launch; the phase-name gate
 also refused the first launch (the head's checkout was stale — the
 commit-push-ff-only order fixed it).
+
+## (round 176) THE KNOB138 VERDICT: THE #5679 RESTORE KNOBS RESTORE
+## COHERENCE — THE DEFECT IS THE DECODE-SUM PAIR; THE KNOB138B
+## SEPARATOR LAUNCHED (2026-12-02)
+
+**The knob138 arm** (campaign-20261202-131323): the PRISTINE v1.3.8 +
+`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0`. **All four probes
+COHERENT** — 'coherent', '391', 'Red/Blue/Yellow', the sea sentence,
+real reasoning beside each. THE DEFECT IS NAMED TO THE PAIR: #5679's
+fused RoCE gather post (f8efd2e7b) or the shared-expert overlap with
+the direct FP32 slot rows (c17cf159d) — the DEFAULT-ON decode-sum
+changes on our exact class (TP2 over RoCE).
+
+**The bump's standing changes**: the v1.3.8 engine is CORRECT on our
+checkpoint with the old decode-sum paths — the model forward is
+sound; the regression is the new default path. The pin holds at
+v1.3.6 until the carrier is named and the staging decision made.
+
+**The knob138b separator launched**: the pristine v1.3.8 +
+`TF_GLM_GATHER_POST=0` ALONE (the shared-expert overlap stays
+default-on). Coherent → the fused gather post is the sole carrier
+(the bump stages with one knob in local.sh; the shared-expert
+overlap's perf value can be measured separately); degenerate → the
+shared-expert overlap carries it, or both interact. The desk note:
+the fused tail's read pattern (two uint4s per iteration stride, the
+`packs*4` loop bound) is a real numerics surface for a rank-sum
+fault at world=2.
+
+**The discipline notes**: the first staging attempt leaked shell
+quotes into the arm's heredoc (the ssh-heredoc class — caught by
+compiling the heredoc's python before any launch); the first replace
+doubled the verdict text (caught by the guard + the heredoc check);
+the 80-col ratchet caught the header line; the amend-before-push
+mistake caught by the ff-only refusal — the follow-up commit form
+used.
