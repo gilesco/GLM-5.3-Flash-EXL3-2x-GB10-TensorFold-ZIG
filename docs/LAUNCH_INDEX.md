@@ -433,3 +433,4 @@
 | [round 170] (round 170) VOID #8: THE LOST SPLICE — THE ATOMIC-SPLICE RULE; | docs/LAUNCH.md | — | VOID |
 | [round 171] (round 171) VOID #9: THE HAND-TYPED UNION BODY — THE FORK- | docs/LAUNCH.md | — | VOID |
 | [round 172] (round 172) VOID #10 WAS NOT A VOID: THE #3041 GATE FIRED AS | docs/LAUNCH.md | — | VOID |
+| [round 173] (round 173) THE TENTH ATTEMPT'S WINDOW DIED ON A COMMENT FRAGMENT: | docs/LAUNCH.md | — | — |

@@ -5686,3 +5686,35 @@ job; production came back healthy on 8000 (v1.3.6).
 first with the rank-secret path in place. The next poke carries the
 v138val verdict — the witness 80cc3802 IDENTICAL, the §2 gates,
 hardmode 94, the vision 4/4, the walls.
+
+## (round 173) THE TENTH ATTEMPT'S WINDOW DIED ON A COMMENT FRAGMENT:
+## THE 127 CLASS; THE BATTERY RELAUNCHED (2026-12-02)
+
+**The tenth attempt** (campaign-20261202-103136) reached the farthest
+point yet: **the v1.3.8 engine serves on the pair** — the rank
+authentication passed with the site's shared key, the RoCE gather is
+up, healthy in 100 s. The rung phase ran (the probe receipt exists,
+0/3 at the 8k-depth probe — the rung's own reading, not the battery's
+gate). Then the campaign died ONE SECOND after the serve-up line:
+rc=127, and the v138val block never started.
+
+**The root cause** (the console's stderr named it exactly):
+`scripts/run-qualification.sh: line 2331: 23: command not found`. The
+v137val header's comment line had lost its `# fingerprint layout`
+prefix — an old sed edit left ` 23 carries pair_experts beside
+numerics/` bare inside the comment block, and bash executed `23` as a
+command. THE CLASS: comment-line corruption executes only at runtime —
+`bash -n` parses it fine (a valid command list) and the phase-lint's
+four failure classes don't cover it. The sibling audit (both
+comment-flanked non-comment lines across the whole script) found no
+others; the retired-instrument `_RETIRED=1` assignments and the
+half136a continuation are legitimate code.
+
+**The repair**: the prefix restored (`# fingerprint layout 23
+carries pair_experts beside numerics/ draft_split`); the battery
+relaunched with DRY_RUN green first. The layers now proven across the
+windows: every compile layer, the serve (the #3041 gate passed with
+the site's key), AND the rung phase's own instruments on the v1.3.8
+engine. The eleventh attempt should finally reach the battery proper:
+the witness 80cc3802 IDENTICAL, the §2 gates, hardmode 94, the vision
+4/4, the walls, the bracket.
