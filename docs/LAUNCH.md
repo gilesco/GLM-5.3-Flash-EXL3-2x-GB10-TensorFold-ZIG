@@ -5872,3 +5872,40 @@ v138val battery on the restore config — the witness, the §2 gates,
 hardmode, the vision, the walls, the bracket. QUALIFIED → the
 promotion follows with both knobs in local.sh; the upstream report
 names c17cf159d and the matrix.
+
+## (round 178) THE V138CAND BATTERY'S FIRST RUN: THE WITNESS IS BACK
+## — BUT THE GATE SECTION RAN KNOBLESS; THE BENCH FAILED EVERY
+## SCENARIO (THE USER'S KILL); THE BATTERY RE-RUN ON THE FIXED STAGE
+## (2026-12-02)
+
+**The v138cand battery** (campaign-20261202-134115) caught the
+headline on its standing restart: **the same-bits witness
+80cc3802… IDENTICAL** — the fork's bit-exactness holds on v1.3.8 +
+the store + the #5679 restore knobs. The g1/g2/g4/g5 gates passed;
+the load walls 83/88 s; the decode bracket def1 157.5 tok/s.
+
+**But the gate section ran KNOBLESS**: run_gates calls
+`restart_fb "$@" PARALLEL=4` — the `$@` carries the run_gates
+arguments, and my staged call omitted the knobs. The g3 probe
+restarted the serve fresh WITHOUT the restore knobs and ran its
+resume arms against the defect-live serve: both arms looped
+(codes-noted eaten by reasoning, content empty) → g3 FAIL. The
+hardmode bench then ran against the SAME knobless serve: **every
+scenario failed** (TC-01..: points 0, 236-314 s each — the loop
+hanging every scenario's tool-call loop) — the user killed it. The
+vision suite never ran (the kill landed first); the def2 bracket arm
+died with the kill. THE BENCH RESULT IS VOID BY THE KILL; the
+VERDICT line's boilerplate "QUALIFIES" text printed unconditionally
+and must NOT be read as a verdict — the gates never completed.
+
+**The root lesson**: the restore knobs must ride EVERY restart in
+the candidate battery — the standing restart, run_gates's own
+restart_fb, the bracket arms, and the walls. One missed path and the
+gate section measures the defect, not the candidate.
+
+**The battery re-launched** on the fixed stage: run_gates carries
+`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` (the g3's restart_fb
+inherits them); the walls already did. The re-run completes the
+gates, the bench, the vision, and the bracket on the fully-knobbed
+config. QUALIFIED → the promotion follows; the upstream report
+(c17cf159d + the matrix) rides it.

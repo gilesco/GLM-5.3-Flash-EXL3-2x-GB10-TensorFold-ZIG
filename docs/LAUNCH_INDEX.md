@@ -438,3 +438,4 @@
 | [round 175] (round 175) THE BISECT VERDICT: THE PRISTINE v1.3.8 ALSO | docs/LAUNCH.md | — | — |
 | [round 176] (round 176) THE KNOB138 VERDICT: THE #5679 RESTORE KNOBS RESTORE | docs/LAUNCH.md | — | — |
 | [round 177] (round 177) THE KNOB138B VERDICT: THE SHARED-EXPERT OVERLAP IS | docs/LAUNCH.md | — | — |
+| [round 178] (round 178) THE V138CAND BATTERY'S FIRST RUN: THE WITNESS IS BACK | docs/LAUNCH.md | — | — |
