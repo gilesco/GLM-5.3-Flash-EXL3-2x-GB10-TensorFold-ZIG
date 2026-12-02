@@ -86,8 +86,13 @@ replay state at this member's stack position to the composed tree at 5b6b8ae32
 (the merge + the resolved conflicts) — the byte-exact round-trip against the
 build's own base (pristine v1.3.8) is the gate.
 
+REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
+replay state at this member's stack position to the composed tree at 72c355bb2
+(the merge + the resolved conflicts) — the byte-exact round-trip against the
+build's own base (pristine v1.3.8) is the gate.
+
 diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
-index 2ee041260..7b3727798 100644
+index 2ee041260..d27434d47 100644
 --- a/zig/src/families/glm/cuda_moe.zig
 +++ b/zig/src/families/glm/cuda_moe.zig
 @@ -53,9 +53,28 @@ pub const Kernels = struct {
@@ -158,7 +163,23 @@ index 2ee041260..7b3727798 100644
      if (l.tfq5) |tl| {
          const tk = k.tfq5 orelse return error.FormatNotLoaded;
          var picks_ptr = s.pick;
-@@ -152,13 +191,24 @@ pub fn combine(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize,
+@@ -114,13 +153,14 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+ }
+ 
+ /// Shared expert and its slot, before the slot sum; paired passes call this on the original exchange pieces.
+-pub fn shared(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool) !void {
++pub fn shared(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool, slot: bool) !void {
+     const d = l.routed.dims;
+     const slots = l.top_k + 1;
+     const n = hi - lo;
+     const bf16_slots = prompt and l.exl3 == null and l.tfq3 == null and l.tfq5 == null;
+     const eb: usize = if (bf16_slots) 2 else 4;
+     try project(k, stream, l, s, x, x_stride, lo, hi);
++    if (!slot) return; // the fork's side-stream call: the projection only (fill writes the slot)
+     if (direct(k, l, hi, prompt)) {
+         if (lo != 0) return error.BadWindow;
+         return;
+@@ -152,13 +192,24 @@ pub fn combine(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize,
  pub fn fill(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool, out: u64) !void {
      const stamp = prof_mod.span(k.prof, stream, .shared_expert);
      defer stamp.end();
