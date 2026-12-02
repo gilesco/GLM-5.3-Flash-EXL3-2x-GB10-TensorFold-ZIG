@@ -5590,3 +5590,33 @@ target, the void-#5 class again.
 **The battery relaunched** (DRY_RUN green first — every gate, no
 window). The next poke carries the v138val verdict: the witness
 80cc3802 IDENTICAL is the gate; the pin holds at v1.3.6 until green.
+
+## (round 170) VOID #8: THE LOST SPLICE — THE ATOMIC-SPLICE RULE;
+## THE V138VAL BATTERY RELAUNCHED (2026-12-02)
+
+**Void #8** (campaign-20261202-091053): ONE compile error —
+`cuda_moe.zig:201:71: expected 9 argument(s), found 10`. The six
+shared() call sites carried the fork's 10-arg form but the signature
+stayed 9-arg. THE ROOT CAUSE: the first union splice script aborted
+BETWEEN two replaces — the shared() edit executed in memory, then the
+fill() assertion failed, and the retry re-applied only the fill: the
+shared() edit lived in the aborted process's memory and never landed.
+The desk gate couldn't catch it: `zig fmt --check` parses but doesn't
+type-check — arity is semantic. THE RULE, receipted: an assert-
+anchored splice is atomic per file or not at all — every replace
+lands or the file is untouched.
+
+**The repair**: shared() takes `slot: bool` again + the `if (!slot)
+return;` guard after project() (72c355bb2); the full cross-file
+signature audit run desk-side (prepare/combine/fill/block/semantics
+vs their callers — all matched); 009-moeside and 012-zmoe-fuse re-cut
+(the shared() signature rides 009's body at its stack position); the
+independent replay verified CLEAN AND BYTE-EXACT against pristine
+v1.3.8; the parse gate silent; the arity audit 6/6.
+
+**The battery relaunched** (DRY_RUN green first). The layers now
+proven across the nine voids: the pin (40 chars), the patch replay
+(byte-exact on the pinned ground), the markers (zero), the parse
+(zig fmt silent), the union structure (the fork's knobs + upstream's
+promotion audited), and the arity surface (6/6). The next poke
+carries the v138val verdict.

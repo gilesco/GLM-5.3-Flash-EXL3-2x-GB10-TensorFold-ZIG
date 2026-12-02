@@ -430,3 +430,4 @@
 | [round 168] (round 168) THE FOURTEENTH BUMP'S COMPOSE CUT: v1.3.6 → v1.3.8 | docs/LAUNCH.md | — | — |
 | [(round 168 cont.) THE V138VAL BATTERY LA] (round 168 cont.) THE V138VAL BATTERY LAUNCHED: THE STORE, THE PIN, | docs/LAUNCH.md | — | — |
 | [round 169] (round 169) VOID #7 DIGESTED; THE UNION CORRECTED; THE V138VAL | docs/LAUNCH.md | — | VOID |
+| [round 170] (round 170) VOID #8: THE LOST SPLICE — THE ATOMIC-SPLICE RULE; | docs/LAUNCH.md | — | VOID |
