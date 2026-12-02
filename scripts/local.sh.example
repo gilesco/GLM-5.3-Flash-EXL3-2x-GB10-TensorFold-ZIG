@@ -37,6 +37,20 @@ WORKER=user@192.168.10.2         # rank 1's ssh target (key-based ssh); use the 
 # ./scripts/start.sh), so no second checkout exists anywhere.
 PROD_REPO=GLM-5.3-Flash-EXL3-2x-GB10-TensorFold-production
 
+# --- required at v1.3.8 and newer: the multi-host rank secret (release note) --
+# Ranks on more than one host prove a shared key on every bootstrap connection
+# (#3041). Generate ONCE and install the IDENTICAL owner-only file on both
+# hosts:
+#   sudo sh -c 'openssl rand -hex 32 > /etc/tensorfold/rank-secret'
+#   sudo chmod 600 /etc/tensorfold/rank-secret
+#   sudo chown root:root /etc/tensorfold/rank-secret
+#   # copy it to the worker the same way, byte-identical
+# RANK_SECRET_FILE=/etc/tensorfold/rank-secret
+# The engine refuses group/other read bits on the file and keys shorter than
+# 32 bytes; start.sh bind-mounts it read-only into each container and exports
+# TF_RANK_SECRET_FILE. Unset: no mount, no export (a single-host serve, or a
+# v1.3.7-and-older engine).
+
 # The ConnectX-7 rails: NCCL's bootstrap listens on the head's rail-1 address; NCCL
 # discovers the rest from there. Required on both:
 HEAD_FABRIC_ADDR=192.168.10.1    # the head's rail-1 address
@@ -49,6 +63,8 @@ NCCL_SOCKET_IFNAME=enp1s0f1np1,enP2p1s0f1np1
 # --- optional: pins and serving ---------------------------------------------------------------
 # The TensorFold line to track: latest v1.* release by default; pin with a tag (or TF_COMMIT).
 # TF_REF=v1.1.1
+
+# The autonomous flow's production repo (the promoted native line): scripts/
 
 # The checkpoint: this line is EXL3 only (config.sh defaults to Mia-AiLab's EXL3 checkpoint
 # + the DFlash2 drafter). The NVFP4 route has its own repo

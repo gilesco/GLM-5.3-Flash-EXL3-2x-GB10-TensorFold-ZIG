@@ -153,7 +153,26 @@ rank_env() { # $1 rank id, $2 name of the array to append to; the ranks rendezvo
     "NCCL_COMM_ID=$HEAD_FABRIC_ADDR:$NCCL_PORT")
 }
 mount_args=(-v "$HF_CACHE:/root/.cache/huggingface")
+# v1.3.8's multi-host rank authentication (#3041): ranks on more than one host
+# prove a shared key on every bootstrap connection — TF_RANK_SECRET_FILE names
+# an owner-only key file (the engine refuses group/other read bits and keys
+# shorter than 32 bytes). The RANK_SECRET_FILE site value (the same owner-only
+# file on BOTH hosts, generated once: openssl rand -hex 32) is bind-mounted
+# into each container at the same path and exported into both ranks'
+# environments. No value: no mount, no export — the pre-#3041 semantics (a
+# single-host serve, or a v1.3.7-and-older engine on the pair).
+RANK_SECRET_ARGS=()
+if [[ -n "${RANK_SECRET_FILE:-}" ]]; then
+  if [[ -f "$RANK_SECRET_FILE" ]]; then
+    mount_args+=(-v "$RANK_SECRET_FILE:/run/tensorfold/rank-secret:ro")
+    RANK_SECRET_ARGS=(-e "TF_RANK_SECRET_FILE=/run/tensorfold/rank-secret")
+  else
+    die "RANK_SECRET_FILE=$RANK_SECRET_FILE is set but" \
+      "the file is missing on this host"
+  fi
+fi
 RANK1_ENV=(); RANK0_ENV=(); rank_env 1 RANK1_ENV; rank_env 0 RANK0_ENV
+RANK1_ENV+=("${RANK_SECRET_ARGS[@]}"); RANK0_ENV+=("${RANK_SECRET_ARGS[@]}")
 
 # instrument hooks (the :- defaults keep set -u happy when nothing is passed).
 # RUN_IMAGE overrides rank 0's image only — rank 1 always runs the prepared
