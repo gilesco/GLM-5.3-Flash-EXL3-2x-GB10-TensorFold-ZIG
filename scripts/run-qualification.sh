@@ -2916,6 +2916,180 @@ except Exception as e:
   touch "$OUT/.v138val.done"
 fi
 
+# ---------------------------------------------------------------------------
+# phase: v138cand (SESSION-SPECIFIC; retires with the receipt — the stage
+# brief docs/STAGE_BRIEF_bump138.md carries the value gate). The CANDIDATE
+# battery: the v138val block on the #5679-restore config (the knob138 arm's
+# proven-coherent knobs: TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0) —
+# the witness + the gates + the value bracket on the config the promotion
+# would ship. The v1.3.8
+# bump: the engine is v1.3.8 (fb00ac31, released 2026-12-02, 1,483 commits
+# past v1.3.6). The release carries for our line: the multi-host rank
+# authentication (#3041 — REQUIRED for our TP=2 two-host pair; the start
+# scripts carry the rank secret file), the GLM TP2 RoCE gather fusion +
+# the shared-expert side stream with the old-path restore knobs (#5679 —
+# a DEFAULT-ON change on our class; the battery's decode row is the value
+# question), the routed-TFQ3 TP surface (#5558), the prompt-cache
+# why-line metrics (#3703). The old expected headlines (#2843/#2856/
+# #3064) are still not in the tag. The v1.3.7 bump was KILLED at void #6
+# (the compose's provenance broken at depth) — this bump re-stages
+# v1.3.6 -> v1.3.8 directly: the compose via merge-file with the true
+# base, the store re-cut against the build's own base (the tag), the
+# independent replay verify clean and byte-exact. The fork ground held:
+# the fp8-pages marriage stays, the exl3p NBA ground primary at 4 bits,
+# the fused-select group stays, the fork's knobs (TF_GLM_MOE_FUSE,
+# TF_GLM_ABSORB_MMA, TF_GLM_SHARED_SIDE) ride the union.
+# The gates: the same-bits greedy witness 80cc3802... IDENTICAL (the
+# TWELFTH -> THIRTEENTH bump), the section-2 content gates, hardmode 94
+# on the 3.1.0 frame (must HOLD), the vision 4/4, the walls in band, the
+# pool line. The value bracket rides order-matched (the steady-state
+# decode probe default(1) -> default(2)): in-band both sides -> no row
+# move (the row stands at the round-157 PDL mean 77.3). ANY gate FAIL
+# holds the pin at v1.3.6 until understood; the promotion sync follows a
+# QUALIFIED verdict.
+# ---------------------------------------------------------------------------
+if want v138cand && ! phase_done v138cand; then
+  log "=== v138cand (the v1.3.8 bump: the multi-host rank auth + the"
+  log "gather fusion + the shared-side promotion; the value bracket rides)"
+  P="$OUT/32-v138cand.md"; : > "$P"
+  echo "# v138cand (v1.3.8 fb00ac31 + the re-anchored 17-member store;" \
+    "the value bracket: the steady-state decode default(1) -> default(2))" \
+    >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_bump138.md" >> "$P"
+  log "v138cand: explicit prepare (the fingerprint moved: TF_COMMIT + the" \
+    "patch bodies)"
+  if ! scripts/prepare.sh </dev/null >>"$LOG" 2>&1; then die \
+    "v138cand: the image rebuild (prepare) failed - see the log"; fi
+  echo "## the standing restart (the v1.3.8 engine + the re-anchored" \
+    "store)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s (first load after prepare)" \
+      >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
+      "malformed\|BadSetting" || true)
+    echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
+    req_file "$OUT/v138c-req.json" "$REF_PROMPT" '{"max_tokens": 1024}'
+    chat "$OUT/v138c-req.json" > "$OUT/v138c-greedy.json" || true
+    SHA=$(content_sha "$OUT/v138c-greedy.json")
+    echo "- the greedy content sha: $SHA" >> "$P"
+    WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
+    WANTED+="0216a89e5a226566d"
+    if [ "$SHA" = "$WANTED" ]; then WITNESS=IDENTICAL; else
+      WITNESS=DIFFERENT; fi
+    echo "- the same-bits witness: $WITNESS" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "v138cand: the qualification arm refused to serve"
+  fi
+  echo "## the section-2 content gates" >> "$P"
+  run_gates v138 DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    || true
+  echo "## hardmode (94 must HOLD on the 3.1.0 frame; --parallel 2)" \
+    >> "$P"
+  mkdir -p "$OUT/v138hm"
+  model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+    | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    --base-url "http://127.0.0.1:$PORT" --model "$model" \
+    --format openai --tokenizer "$MODEL_ID" --hardmode \
+    --label "v138cand" --output-dir "$OUT/v138hm" --parallel 2 \
+    --json-file "$OUT/v138hm/hm.json" > "$OUT/v138hm/hm.log" 2>&1 \
+    || true
+  grep -o '"final_score": [0-9]*' "$OUT/v138hm/hm.json" \
+    >> "$P" 2>/dev/null || true
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v138hm/hm.json'))
+    print('- the bench version: %s' %
+          d.get('tool_eval_bench_version', 'NOT RECORDED'))
+except Exception: pass
+" >> "$P"
+  echo "## the vision suite (4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/v138vision"
+  if [ -f scripts/vision-suite-probe.py ]; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/v138vision/vision.json" > "$OUT/v138vision/vision.log" \
+      2>&1 || true
+    tail -6 "$OUT/v138vision/vision.log" >> "$P" 2>/dev/null || true
+  else
+    echo \
+      "- the vision-suite runner is MISSING at" \
+      "scripts/vision-suite-probe.py" >> "$P"
+  fi
+  echo "## the value bracket — order-matched (the steady-state decode)" \
+    >> "$P"
+  v138_decode_cell() {  # $1 tag — the steady-state decode probe per arm
+    local tag="$1" bf model S W
+    bf=$(mktemp /tmp/v138d.XXXXXX.json)
+    python3 -c "
+import json, sys
+print(json.dumps({'model': sys.argv[1],
+  'messages': [{'role': 'user',
+                'content': 'Write a 400-word essay about '
+                            'lighthouses.'}],
+  'max_tokens': 2048, 'temperature': 0, 'seed': 42}))" \
+      "$SERVED_NAME" > "$bf"
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+    python3 -c "import json,sys
+b = json.load(open(sys.argv[1]))
+b['model'] = sys.argv[2]
+json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
+    S=$(date +%s)
+    curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H 'Content-Type: application/json' \
+      --data @"$bf" -o "$OUT/v138c-$tag-decode.json" || true
+    W=$(( $(date +%s) - S )); rm -f "$bf"
+    python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v138c-$tag-decode.json'))
+    ct = d['usage']['completion_tokens']
+    print('- steady-state decode: %d tokens in %d s'
+          ' = %.1f tok/s (wall incl. prefill)'
+          % (ct, $W, ct / max($W, 1)))
+except Exception as e:
+    print('- the decode probe FAILED: ' + repr(e))
+" >> "$P"
+  }
+  echo "### the default(1) arm" >> "$P"
+  v138_decode_cell def1
+  echo "### the default(2) arm (the bracket's close)" >> "$P"
+  v138_decode_cell def2
+  echo "## the timed load walls (the loading row's re-take on v1.3.8)" \
+    >> "$P"
+  for r in a b; do
+    ./scripts/stop.sh </dev/null >/dev/null 2>&1 || true
+    S=$(date +%s)
+    restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 || \
+      { echo "- wall $r: the restart REFUSED" >> "$P"; continue; }
+    echo "- wall $r: $(( $(date +%s) - S )) s" >> "$P"
+  done
+  echo "- VERDICT: the same-bits greedy + the gates content-PASS" \
+    "+ hardmode holds on the 3.1.0 frame (94)" \
+    "+ the vision 4/4 + the walls in band = the v1.3.8 bump QUALIFIES" \
+    "on the #5679-restore config" \
+    "(the pin moves to fb00ac31; the promotion sync follows; the" \
+    "release watch's PIN_TAG moves). THE VALUE READ: the steady-state" \
+    "probe beyond the ±5% order-matched band with both bracket arms" \
+    "agreeing = the decode row re-dates; in-band = no row move, the" \
+    "question closes; ANY gate FAIL holds the pin at v1.3.6 until" \
+    "understood" >> "$P"
+  touch "$OUT/.v138cand.done"
+fi
+
 
 
 # ---------------------------------------------------------------------------
