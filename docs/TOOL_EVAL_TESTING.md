@@ -1704,3 +1704,21 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   provenance is broken at depth, then repeat the rebase a window
   later. The fourteenth bump re-stages v1.3.6 → v1.3.8 directly
   (docs/STAGE_BRIEF_bump138.md); the pin holds at v1.3.6.**
+- [x] **THE THIRTEENTH BUMP (v1.3.8): QUALIFIED AND PROMOTED** (rounds
+  166–179, campaigns through 20261202-141357): the v138cand battery on
+  the #5679-restore config — the witness 80cc3802 IDENTICAL (the
+  thirteenth consecutive), the §2 gates ALL PASS, hardmode 94 HOLDS on
+  the 3.1.0 frame, the vision 4/4, the walls 83/83, the value bracket
+  73.1/75.9 (the mean 74.5, −3.6% vs the decode anchor 77.3 — the
+  restore config gives up the fork moeside gain; the value finding
+  recorded; the row does not move beyond the band on both arms). The
+  engine is v1.3.8 (fb00ac31) with the re-anchored 17-member store;
+  the #5679 restore knobs ride local.sh. THE REGRESSION RECEIPT: the
+  pristine v1.3.8 loops on our checkpoint (campaign-20261202-125123);
+  the bisect matrix names the shared-expert overlap (c17cf159d) as the
+  carrier — plain138 degenerate / knob138 both-off coherent /
+  knob138b gather-off-alone degenerate; the upstream report names the
+  commit and the matrix. The promotion path also caught the
+  fingerprint gap (the pin + the store bodies invisible to
+  prepared.cfg — the round-157 pin-gate class on the production
+  repo's start.sh; the structural fix owed).
