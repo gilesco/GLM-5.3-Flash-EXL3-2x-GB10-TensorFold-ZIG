@@ -2986,7 +2986,8 @@ if want v138cand && ! phase_done v138cand; then
     die "v138cand: the qualification arm refused to serve"
   fi
   echo "## the section-2 content gates" >> "$P"
-  run_gates v138 DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+  run_gates v138c DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
     || true
   echo "## hardmode (94 must HOLD on the 3.1.0 frame; --parallel 2)" \
     >> "$P"
