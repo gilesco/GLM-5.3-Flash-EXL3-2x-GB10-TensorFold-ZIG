@@ -61,6 +61,11 @@ replay state at this member's stack position to the composed tree at 72c355bb2
 (the merge + the resolved conflicts) — the byte-exact round-trip against the
 build's own base (pristine v1.3.8) is the gate.
 
+REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
+replay state at this member's stack position to the composed tree at 12d4c0430
+(the merge + the resolved conflicts) — the byte-exact round-trip against the
+build's own base (pristine v1.3.8) is the gate.
+
 diff --git a/zig/kernels/cuda/exl3_group.cuh b/zig/kernels/cuda/exl3_group.cuh
 new file mode 100644
 index 000000000..b354caa33
