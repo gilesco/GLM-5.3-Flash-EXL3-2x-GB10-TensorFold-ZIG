@@ -87,6 +87,16 @@ replay state at this member's stack position to the composed tree at b732b2aa7
 (the merge + the resolved conflicts) — the byte-exact round-trip against the
 build's own base (pristine v1.3.8) is the gate.
 
+REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
+replay state at this member's stack position to the composed tree at 8bbe2edf7
+(the merge + the resolved conflicts) — the byte-exact round-trip against the
+build's own base (pristine v1.3.8) is the gate.
+
+REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
+replay state at this member's stack position to the composed tree at 5b6b8ae32
+(the merge + the resolved conflicts) — the byte-exact round-trip against the
+build's own base (pristine v1.3.8) is the gate.
+
 diff --git a/zig/kernels/cuda/glm_glue.cu b/zig/kernels/cuda/glm_glue.cu
 index 27ec32eb9..b0183d9d2 100644
 --- a/zig/kernels/cuda/glm_glue.cu
@@ -263,34 +273,27 @@ index 000000000..7378c6ed4
 +}
 +
 diff --git a/zig/src/families/glm/cuda_engine.zig b/zig/src/families/glm/cuda_engine.zig
-index 14e2c6a3b..6302df248 100644
+index 14e2c6a3b..234a6e3ab 100644
 --- a/zig/src/families/glm/cuda_engine.zig
 +++ b/zig/src/families/glm/cuda_engine.zig
-@@ -77,6 +77,8 @@ pub const Engine = struct {
+@@ -77,6 +77,7 @@ pub const Engine = struct {
      m: fw.Modules,
      stream: cuda.Stream,
      pieces: fw.Pieces,
 +    moe_fuse: bool = true, // TF_GLM_MOE_FUSE=0: a decode window's EXL3 MoE glue unfused (the same bits either way)
-+    side: ?@import("cuda_moe.zig").Side = null, // decode windows' shared expert stream and events (TF_GLM_SHARED_SIDE=0: none)
      w: weights.Weights,
      bp: fw.Buffers, // prompt chunks
      pair: ?prompt_pair.Pair = null, // TF_GLM_PROMPT_PAIR: a paired prompt step's second chunk
-@@ -171,10 +173,13 @@ pub const Engine = struct {
-         const joint_experts = pair and o.settings.pair_experts;
-         var pieces = try fw.Pieces.init(d, o.settings.pieces, pair);
-         errdefer pieces.deinit();
-+        var side = try sideStream(d);
-+        errdefer if (side) |*x| freeSide(x);
+@@ -174,7 +175,7 @@ pub const Engine = struct {
          if (o.settings.layers > c.layers) return error.BadLayers;
          const layers = try a.alloc(u32, if (o.settings.layers > 0) o.settings.layers else c.layers);
          for (layers, 0..) |*l, i| l.* = @intCast(i);
 -        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .group = null, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp };
-+        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .moe_fuse = envOn("TF_GLM_MOE_FUSE"), .shared_side = null, .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp };
-+>>>>>>> v138
++        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .moe_fuse = envOn("TF_GLM_MOE_FUSE"), .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp };
          e.keep_seqs = o.settings.keep_seqs; // release keeps a slot's sequence with TF_GLM_KEEP_SEQS=1
          const has_packs = o.settings.dense_bits != 16 or o.settings.head_bits != 16;
          if (has_packs and !o.settings.tiled) return error.PackedNeedsGlmMm;
-@@ -198,6 +203,7 @@ pub const Engine = struct {
+@@ -198,6 +199,7 @@ pub const Engine = struct {
          }
          e.bp = if (joint_experts) try fw.Buffers.initPairExperts(d, &e.w, prompt_solo.bufferRows(o.settings.solo), o.capacity) else try fw.Buffers.init(d, &e.w, prompt_solo.bufferRows(o.settings.solo), true, o.capacity);
          errdefer e.bp.deinit();
@@ -298,11 +301,11 @@ index 14e2c6a3b..6302df248 100644
          if (o.settings.solo and rank == 0) std.log.info("glm: prompt passes of {d} rows, {d} while another stream decodes", .{ fw.solo_rows, fw.prefill_rows });
          if (world > 1 and rank == 0) std.log.info("glm: a prompt chunk's exchanges in {d} row pieces", .{o.settings.pieces});
          if (pair) e.pair = try prompt_pair.Pair.init(d, &e.w, &e.bp, &e.pieces, o.capacity, joint_experts);
-@@ -243,13 +249,16 @@ pub const Engine = struct {
+@@ -243,12 +245,14 @@ pub const Engine = struct {
          e.shared_buf = try cuda.DeviceBuffer.alloc(d, 8);
          errdefer e.shared_buf.free();
          errdefer @import("cuda_load_owner.zig").drain(stream, d);
-+        errdefer if (e.side) |x| @import("cuda_load_owner.zig").drain(x.s, d); // before the buffers it reads go
++        errdefer if (e.shared_side) |x| @import("cuda_load_owner.zig").drain(x.s, d); // before the buffers it reads go
          try e.stream.synchronize();
          return e;
      }
@@ -311,19 +314,9 @@ index 14e2c6a3b..6302df248 100644
          e.stream.synchronize() catch {};
 +        if (e.shared_side) |*side| side.s.synchronize() catch {}; // the fork's guard: shared-expert work still in flight
          if (e.shared_side) |*side| side.deinit();
-+>>>>>>> v138
          held_shares.deinit(e);
          e.gpa.free(e.packs.ptrs);
-         e.gpa.free(e.packs.bits);
-@@ -276,6 +285,7 @@ pub const Engine = struct {
-         if (e.l2pf) |*p| p.deinit();
-         e.w.deinit();
-         e.pieces.deinit();
-+        if (e.side) |*x| freeSide(x);
-         e.m.deinit();
-         e.stream.deinit();
-         e.gpa.free(e.spans);
-@@ -293,6 +303,36 @@ pub const Engine = struct {
+@@ -293,6 +297,20 @@ pub const Engine = struct {
          std.log.info("[tensorfold] glm: rank {d} of {d} ({s}) sums through the {t} collective (RoCE gathers {s})", .{ g.rank, g.world, from, e.collective.kind(), if (g.fast != null or g.multi != null) "on" else "off" });
      }
  
@@ -341,87 +334,58 @@ index 14e2c6a3b..6302df248 100644
 +    }
 +
 +    /// The decode windows' side stream for the MoE shared expert, unless TF_GLM_SHARED_SIDE=0.
-+    fn sideStream(d: *const cuda.Driver) !?@import("cuda_moe.zig").Side {
-+        if (std.c.getenv("TF_GLM_SHARED_SIDE")) |v| if (std.mem.eql(u8, std.mem.span(v), "0")) return null;
-+        var s = try cuda.Stream.init(d, false);
-+        errdefer s.deinit();
-+        var fork = try cuda.Event.init(d, false);
-+        errdefer fork.deinit();
-+        return .{ .s = s, .fork = fork, .join = try cuda.Event.init(d, false) };
-+    }
-+
-+    fn freeSide(x: *@import("cuda_moe.zig").Side) void {
-+        x.s.synchronize() catch {};
-+        x.join.deinit();
-+        x.fork.deinit();
-+        x.s.deinit();
-+    }
-+
      pub fn exchange(e: *const Engine) fw.Exchange {
          if (e.local.len > 0) return .local; // the held shares meet in this process
          return .{ .nccl = .{ .lib = e.lib, .comm = e.comm, .collective = e.collective, .gather_post = if (e.group) |g| (if (e.settings.gather_post) g.fast else null) else null } };
-@@ -301,7 +341,8 @@ pub const Engine = struct {
+@@ -301,7 +319,7 @@ pub const Engine = struct {
      pub fn view(e: *Engine, b: *fw.Buffers, out: *[1]fw.Rank) fw.Forward {
          out.* = .{.{ .w = &e.w, .st = &e.cur.st, .b = b }};
          const im: ?fw.ImageRows = if (e.images) |v| .{ .v = v, .slot = e.slot } else null;
 -        return .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = if (e.local.len > 0) held_shares.ranks(e, b) else out, .exchange = e.exchange(), .pieces = prompt_pair.piecesOf(e, b), .split = e.settings.split, .ring = e.settings.ring, .kda_wide = e.settings.kda_wide, .images = im, .taps = if (e.drafter) |dr| dr.taps(b == &e.bp) else null, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null, .pair_experts = e.pair != null and e.settings.pair_experts };
 +        return .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = if (e.local.len > 0) held_shares.ranks(e, b) else out, .exchange = e.exchange(), .pieces = prompt_pair.piecesOf(e, b), .split = e.settings.split, .ring = e.settings.ring, .kda_wide = e.settings.kda_wide, .absorb_mma = e.settings.numerics.absorb_mma, .images = im, .taps = if (e.drafter) |dr| dr.taps(b == &e.bp) else null, .l2pf = if (e.l2pf) |*p| p else null, .shared_side = if (e.shared_side) |*side| side else null, .moe_fuse = e.moe_fuse, .pair_experts = e.pair != null and e.settings.pair_experts };
-+>>>>>>> v138
      }
  
      /// Binds slot `slot`'s sequence for the steps that follow, making it (a zeroed state) on first use.
-@@ -381,6 +422,7 @@ pub const Engine = struct {
-     pub const prefill = @import("cuda_engine_prefill.zig").prefill;
-     pub const prefillStart = @import("cuda_engine_prefill.zig").prefillStart;
-     pub const prefillChunk = @import("cuda_engine_prefill.zig").prefillChunk;
-+>>>>>>> v138
- 
-     pub const gate = @import("cuda_engine_gate.zig").gate;
-     pub const shared = @import("cuda_engine_gate.zig").shared;
-@@ -428,7 +470,8 @@ pub const Engine = struct {
+@@ -428,7 +446,7 @@ pub const Engine = struct {
              rows += p.ids.len;
          }
          var one: [1]fw.Rank = .{.{ .w = &e.w, .st = segs[0].st, .b = b, .segs = segs[0..parts.len] }};
 -        const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .kda_wide = e.settings.kda_wide, .taps = if (e.drafter) |dr| dr.taps(false) else null, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null };
 +        const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .kda_wide = e.settings.kda_wide, .absorb_mma = e.settings.numerics.absorb_mma, .taps = if (e.drafter) |dr| dr.taps(false) else null, .l2pf = if (e.l2pf) |*p| p else null, .shared_side = if (e.shared_side) |*side| side else null, .moe_fuse = e.moe_fuse };
-+>>>>>>> v138
          try f.run(@ptrCast(ids[0..rows]));
          if (e.drafter) |dr| for (parts, segs[0..parts.len], 0..) |p, g, i| try dr.noteVerify(p.slot, g.row0, g.rows, g.st.pos, i == 0);
          for (parts, segs[0..parts.len]) |p, g| {
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index 4d956ac71..eb6ed7444 100644
+index 4d956ac71..3d7764139 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
-@@ -202,7 +202,11 @@ pub const Forward = struct {
+@@ -202,7 +202,10 @@ pub const Forward = struct {
      pair_experts: bool = false, // TF_GLM_PAIR_EXPERTS=1: paired NVFP4 MoE layers route both chunks together
      taps: ?taps_mod.Taps = null, // DFlash2 (--drafter): the tapped layers' rows, after each such layer
      index_split: bool = false, // TF_GLM_INDEX_SPLIT: this prompt chunk's indexer rows split across the ranks (rank 0's choice)
 -    shared_side: ?*@import("cuda_shared_side.zig").Side = null,
 +    shared_side: ?*@import("cuda_shared_side.zig").Side = null, // a decode window's shared expert stream (the fork's TF_GLM_SHARED_SIDE machinery,
-+        // the tag's #5679 promotion: the Side type lives in cuda_shared_side.zig with TFQ scratch)
++    // the tag's #5679 promotion: the Side type lives in cuda_shared_side.zig with TFQ scratch)
 +    moe_fuse: bool = false, // a decode window's EXL3 MoE glue fused (TF_GLM_MOE_FUSE, default on in the engine)
 +    absorb_mma: bool = false, // TF_GLM_ABSORB_MMA=1: a prompt pass's absorb_q and expand_v on tensor cores
-+>>>>>>> v138
      l2pf: ?*const l2pf_mod.L2pf = null, // TF_GLM_L2PF: a decode window's sites read their next weights into L2
  
      /// TF_GLM_L2PF on this forward: a decode window of this process's one rank (a prompt chunk reads at full rate).
-@@ -211,7 +215,8 @@ pub const Forward = struct {
+@@ -211,7 +214,7 @@ pub const Forward = struct {
      }
  
      pub fn set(f: *const Forward) glue.Set {
 -        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill };
 +        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .absorb_mma = f.absorb_mma and f.ranks[0].b.prefill, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill };
-+>>>>>>> v138
      }
  
      /// The layer sums' boundary (cuda_boundary.zig): every rank's fp32 partial into every gathered buffer.
-@@ -305,7 +310,8 @@ pub const Forward = struct {
+@@ -305,7 +308,7 @@ pub const Forward = struct {
      }
  
      pub fn moeKernels(f: *const Forward) moe.Kernels {
 -        return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq5 = if (f.m.tfq5) |*x| x else null, .put_slot = f.m.put_slot, .prof = f.prof, .direct = f.m.moe_direct };
-+        return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .put_slot = f.m.put_slot, .prof = f.prof, .side = if (f.ranks[0].b.prefill) null else f.side, .fuse = f.moe_fuse, .direct = f.m.moe_direct, .tfq5 = if (f.m.tfq5) |*x| x else null };
-+>>>>>>> v138
++        return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .put_slot = f.m.put_slot, .prof = f.prof, .side = if (f.ranks[0].b.prefill) null else f.shared_side, .fuse = f.moe_fuse, .direct = f.m.moe_direct, .tfq5 = if (f.m.tfq5) |*x| x else null };
      }
  
      pub const Site = enum { mixer, ffn };
