@@ -432,3 +432,4 @@
 | [round 169] (round 169) VOID #7 DIGESTED; THE UNION CORRECTED; THE V138VAL | docs/LAUNCH.md | — | VOID |
 | [round 170] (round 170) VOID #8: THE LOST SPLICE — THE ATOMIC-SPLICE RULE; | docs/LAUNCH.md | — | VOID |
 | [round 171] (round 171) VOID #9: THE HAND-TYPED UNION BODY — THE FORK- | docs/LAUNCH.md | — | VOID |
+| [round 172] (round 172) VOID #10 WAS NOT A VOID: THE #3041 GATE FIRED AS | docs/LAUNCH.md | — | VOID |

@@ -5648,3 +5648,41 @@ verbatim audit: fill IDENTICAL, the body/shared deltas named.
 layers: the pin, the replay, the markers, the parse, the union
 structure, the arity surface, and now the fork-verbatim body rule.
 The next poke carries the v138val verdict.
+
+## (round 172) VOID #10 WAS NOT A VOID: THE #3041 GATE FIRED AS
+## DESIGNED — THE SITE PLUMBING LANDED; THE BATTERY RELAUNCHED
+## (2026-12-02)
+
+**The ninth attempt** (campaign-20261202-100028; the poke late, the
+manual read preceded it — the poke cron path checked, alive) **crossed
+every compile layer for the first time**: the fatbin, the Zig engine,
+all of it. The serve then refused at the rank bootstrap: "tp: a
+connection from [the worker's rail address] to the liveness port
+proved no key and is ignored: ranks on more than one host need a
+shared key". This is v1.3.8's #3041 multi-host rank authentication —
+the release's documented breaking change, staged in the brief's kill
+criteria as "the rank-secret plumbing fails on our pair → the bump is
+voided; the secret path is fixed site-side first". The gate did its
+job; production came back healthy on 8000 (v1.3.6).
+
+**The site plumbing landed**:
+1. The key: openssl rand -hex 32 (48 hex chars, past the engine's
+   32-byte minimum), owner-only 0600 root:root at
+   /etc/tensorfold/rank-secret on BOTH hosts, the sha256 compared
+   IDENTICAL (770639c9…) — never the content itself in any receipt.
+2. The wiring: RANK_SECRET_FILE in local.sh (git-ignored, the site
+   value); start.sh bind-mounts it read-only into BOTH containers at
+   /run/tensorfold/rank-secret and exports
+   TF_RANK_SECRET_FILE=/run/tensorfold/rank-secret into both ranks.
+   The guard: unset/empty = no mount, no export (the pre-#3041
+   semantics — a single-host serve or an older engine unaffected).
+   Both paths proven by DRY_RUN (the set path: the mount + the env on
+   both ranks; the unset path: zero hits).
+3. local.sh.example documents the generation recipe and the engine's
+   refusals (the group/other bits, the 32-byte minimum).
+4. The 80-col ratchet held: the new lines wrapped before the commit.
+
+**The battery relaunched** on the wired site: the tenth attempt, the
+first with the rank-secret path in place. The next poke carries the
+v138val verdict — the witness 80cc3802 IDENTICAL, the §2 gates,
+hardmode 94, the vision 4/4, the walls.
