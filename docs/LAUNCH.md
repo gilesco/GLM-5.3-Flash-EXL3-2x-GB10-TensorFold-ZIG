@@ -6088,3 +6088,43 @@ closed with structural + live verification.
 **Owed next** (not this sitting): the production-side decode
 re-pair to re-date the anchor honestly (the restore config's
 −3.6% value finding; the row stands at 77.3 until then).
+
+## (round 183) THE BENCHCARD320 WINDOW STAGED AND LAUNCHED: THE
+## v3.2.0 FULL RESULTS CARD (THE (USER) 2026-12-04 REQUEST)
+## (2026-12-04)
+
+**The request** (the user): run tool-eval-bench v3.2.0 on the
+promoted stack through the autonomous workflow on the clean 8001
+port — `--perf`, `--hardmode`, `--needle` (the NEW needle-in-a-
+haystack), and render the full results card; the card then replaces
+the README's `perf-vs-production.svg` (the python-era comparison is
+retired — the round-139 (user) directive; the native line rebases
+as releases land, so the chart's premise is gone).
+
+**The stage brief**: docs/STAGE_BRIEF_benchcard320.md — the value
+gate (the README's headline artifact becomes the v3.2.0 card; the
+needle grid is NEW retrieval evidence at 1K..522K × 5 depths), the
+kill criteria (no score claim crosses the v3.1.0 94 chain — the
+eras are labeled), the closest prior instrument (the v138cand
+battery's bench_cell, same shape, the needle + the card are the
+diff).
+
+**The desk calibration BEFORE the window** (the w52 rule): the
+bench version gate (refuses without v3.2.0 — verified 3.2.0 on the
+head); the storage path (CWD-relative data/benchmarks.sqlite — the
+v138cand session landed there and the card REHEARSED from it on the
+desk); the needle's timeout auto-scale (747 s at the 522K cell — no
+cell can time out at the measured 1,524 tok/s prefill); the
+thinking-aware grader (final_answer_text handles the reasoning
+model, retries at 2048); the cell count (5 depths × 4 lengths = 20
+cells ≈ 5.24 M prefill tokens ≈ ~60 min; the window ~2 h).
+
+**The credential incident**: the gh token died between the Dec 2
+poke and this sitting — the push, the head's sync, the launcher's
+origin gate, and the release watch all refused (could not read
+Username). The user re-authenticated; the sequence ran clean.
+
+**The launch**: DRY_RUN passed (phase-lint: 0 failing classes);
+the window launched with the benchcard320 phase. The receipt is
+33-benchcard.md; the card lands as docs/results-card.svg and the
+README embed swaps in the digest sitting.
