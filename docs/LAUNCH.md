@@ -6153,3 +6153,42 @@ void, exactly per the flow.
 **The fix**: parse the last whitespace token from --version; the
 gate now accepts exactly 3.2.0. DRY_RUN passed; the window
 relaunches.
+
+## (round 185) BENCHCARD320 QUALIFIES: THE v3.2.0 CARD RENDERS, THE
+## NEEDLE IS 20/20 — THE README'S HEADLINE SWAPS TO THE CARD
+## (2026-12-04)
+
+**The battery** (campaign-20261204-152458, w359189; the relaunch
+after the round-184 void): the standing restart on the qualified
+config — load 89 s, the serve line carries FOUR 524K windows in
+the pool (v1.3.8 freed the fourth: 4362 pages, 14.48 GiB), zero
+strict-TF_ refusals — then ONE v3.2.0 invocation, --perf
+--hardmode --needle --parallel 2 --seed 42, exit 0, ~80 min.
+
+**The scores**: hardmode **94/100 (204/218)** on the v3.2.0 frame —
+the boundary HOLDS at the new instrument (the v3.1.0 chain's 94 on
+208 does not cross-compare; each era's receipts stand alone;
+98 pass / 8 partial / 3 fail, the P category 62/70 priced by the
+receipted TC-98 flag). Deployability **75**. **The needle-in-a-
+haystack: 20/20 — 100% retrieval** across 1K..510K tokens × 5
+depths at the 524,288-window — the NEW long-context evidence on
+the v3.2.0 instrument, and the first needle receipt on this line.
+
+**The card**: rendered from the stored session (the perf panels,
+the needle grid, the hardmode smarts — one image,
+docs/results-card.svg). **The README's headline embed swaps from
+the retired perf-vs-production chart** (the python-era comparison
+is history; the round-139 (user) re-target; the user's 2026-12-04
+request). The anchors' TSV stays as the definitive pairs; the
+chart SVG retires with the guard's --check.
+
+**The phase bug caught in the receipt**: the card section printed
+SKIPPED — the phase read result.json for a session_id field that
+only exists in the DB (scenario_runs.session_id). The card render
+ran post-hoc from the stored session (the receipt carries the
+completion). The lesson: an extraction from a schema the desk
+rehearsal did not pin — the rehearsal rendered the card but never
+validated the phase's field plumbing against it.
+
+**The window's cost**: production stopped 15:25→16:45 (~80 min);
+restored healthy (81 s wall); the crash-net idle; no gate FAIL.

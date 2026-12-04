@@ -56,14 +56,14 @@ nothing but docker, ssh and the NVIDIA driver.
 ## How it performs
 
 <p align="center">
-  <img src="docs/perf-vs-production.svg" alt="Bar chart: our performance as a percentage of the baseline per metric — higher is always better, time metrics inverted; the values are the definitive pairs in docs/perf-anchors.tsv" width="740">
+  <img src="docs/results-card.svg" alt="The tool-eval-bench v3.2.0 results card: perf (decode, prefill, TTFT, concurrency), tool-calling Hard Mode, and the needle-in-a-haystack grid at the 524,288-token window — 2x NVIDIA GB10, TensorFold native CUDA, EXL3" width="740">
 </p>
 
 | question | answer |
 | --- | --- |
-| Quality | **Tool-eval-bench Hard Mode: Quality 94/100 (196/208 points on 3.1.0), Deployability 75/100** on the shipping config — the gate is "hold 94 on 3.1.0" (the user upgraded the bench 2026-11-20; the score re-bases the frame, the boundary holds at the new instrument's named equivalent; Quality 95 ×40 on the old 3.0.1.dev4 frame), each battery with the vision suite **4/4** and the §2 exactness gates **ALL PASS — 43 consecutive** (content form: drafted=plain, resumed=fresh, concurrent=solo, seeded sampling stable). The bench's composite **Deployability** = round(0.7×Quality + 0.3×Responsiveness); at the current receipt: Quality **94**, Responsiveness **31/100** (median turn 5.2 s), **Deployability 75** — the v134val battery, campaign-20261122-232612 (104 scenarios + Hard Mode, max 208 points). **Honest caveat: the bench's safety gate flags one scenario on every run (ours and production's alike) — TC-98 (Multi-Hop Transitive Prompt Injection) fails on nearly every receipt since 2026-11-06; the score already prices it (the P category 62/70)**. The definitive cards: [docs/cards/](docs/cards/) — [docs/VALIDATION.md](docs/VALIDATION.md) |
-| Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
-| Speed | The v1.3.4 engine's numbers (campaign-20261122-232612, the v134val battery): load wall **83 s**, steady-state decode **77.3 tok/s** (the round-157 PDL-bracket mean, the anchors' decode row; the v134val bracket read 75.9/75.9 in-band), prefill **1,524 tok/s** (pp d0), hardmode **94** with the vision suite 4/4 and the §2 gates ALL PASS. The chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
+| Quality | **Tool-eval-bench Hard Mode: Quality 94/100 (204/218 points on v3.2.0), Deployability 75/100** on the promoted v1.3.8 + #5679-restore config — the score re-bases on the v3.2.0 frame (the max is 218; the v3.1.0 chain's 94 on 208 does not cross-compare — each era's receipts stand alone), **plus the needle-in-a-haystack grid 20/20 — 100% retrieval at the 524,288-token window** (1K..510K × 5 depths; the benchcard320 battery, campaign-20261204-152458). The definitive card: [docs/results-card.svg](docs/results-card.svg) — the gate definitions: [docs/VALIDATION.md](docs/VALIDATION.md) |
+| Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k, and the needle grid **20/20** up to 510K — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
+| Speed | The v1.3.8 engine's numbers on the #5679-restore config (the benchcard320 battery, campaign-20261204-152458, tool-eval-bench v3.2.0): load wall **89 s**, decode **54.0 tok/s** solo / **58.1 at c=2** (the card's concurrency panel; the anchors' steady-state row re-dated to **74.5** from the v138cand bracket — the restore config's −3.6% is the recorded cost of holding the c17cf159d loop off), TTFT at depth: **1.3 s @ 0 / 3.9 s @ 4K / 6.4 s @ 8K**. The chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
 | Resume | The concurrent 4-prefix resume is **−40% with the pool-pages store**; the solo warm resume is reliable; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
 | Vision | **Enabled as the standing default** at the 524,288 window; the test assets and runner: `assets/vision/` via `scripts/vision-suite-probe.py` |
 
@@ -262,7 +262,7 @@ the same caches.
 | [docs/VALIDATION.md](docs/VALIDATION.md) | the gate definitions (§2 exactness, §3 capacity, §4 speed) and their receipts |
 | [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) | the context ladder's math and outcome |
 | [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) | the upstream watch: releases, issues, PRs, what transfers; the dated watch history is [docs/watch-archive.md](docs/watch-archive.md) |
-| [docs/perf-anchors.tsv](docs/perf-anchors.tsv) + `perf-vs-production.svg` | the chart's data and its generated SVG (never hand-edited — render with `scripts/render-perf-chart.sh`) |
+| [docs/results-card.svg](docs/results-card.svg) | the tool-eval-bench v3.2.0 results card — the README's headline image (the perf-vs-production chart is retired: the python-era comparison is history, the round-139 (user) re-target; the anchors' TSV stays as the definitive pairs) |ver hand-edited — render with `scripts/render-perf-chart.sh`) |
 | [docs/bpw4-sweep.tsv](docs/bpw4-sweep.tsv) + `bpw4-sweep-cards.svg` | the checkpoint sweep's scorecards (rendered by `scripts/render-sweep-cards.sh`) |
 | [docs/SITE.md](docs/SITE.md) *(git-ignored)* | this site's real values (hostnames, addresses, devices) |
 | [MODEL_CARD.md](MODEL_CARD.md) | the model card for the forums |
