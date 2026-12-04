@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary benchcard320}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung benchcard320; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3089,120 +3089,6 @@ except Exception as e:
     "question closes; ANY gate FAIL holds the pin at v1.3.6 until" \
     "understood" >> "$P"
   touch "$OUT/.v138cand.done"
-fi
-
-# ---------------------------------------------------------------------------
-# benchcard320 — the tool-eval-bench v3.2.0 full results card: ONE bench
-# invocation (--perf --hardmode --needle) against the qualified config on
-# the clean testing port, then the card renders from the stored run and
-# lands as docs/results-card.svg (the README's embed moves from the
-# retired perf-vs-production chart — the python-era comparison is history,
-# the round-139 (user) directive; the card is the native line's own
-# artifact). Session-specific phase (the (user) 2026-12-04 request);
-# retires after its receipt + the README swap.
-# ---------------------------------------------------------------------------
-if want benchcard320 && ! phase_done benchcard320; then
-  log "=== benchcard320 (the v3.2.0 full results card: perf + hardmode" \
-    "+ needle; the card replaces the retired perf-vs-production chart)"
-  P="$OUT/33-benchcard.md"; : > "$P"
-  echo "# benchcard320 (tool-eval-bench v3.2.0: --perf --hardmode --needle" \
-    "on the qualified v1.3.8 + #5679-restore config; the card render)" >> "$P"
-  echo "- the brief: docs/STAGE_BRIEF_benchcard320.md" >> "$P"
-  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version 2>/dev/null \
-    | awk '{print $NF}')
-  echo "- the bench version: ${BV:-UNKNOWN}" >> "$P"
-  [ "$BV" = "3.2.0" ] || { echo \
-    "- REFUSED: the bench is not v3.2.0 (the brief names the version)" \
-    >> "$P"; die "benchcard320: bench version mismatch (${BV:-none})"; }
-  # the qualified-config restart: the #5679 knobs ride it (the run_gates
-  # discipline — every restart in a candidate battery is knobbed; the
-  # round-181 lesson)
-  echo "## the standing restart (the qualified config)" >> "$P"
-  S=$(date +%s)
-  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
-      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
-    echo "- load $(( $(date +%s) - S )) s" >> "$P"
-    echo "- the serve line: $(serve_line)" >> "$P"
-    N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
-      "malformed\|BadSetting" || true)
-    echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
-  else
-    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
-    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
-    die "benchcard320: the qualification arm refused to serve"
-  fi
-  # ONE bench invocation: perf + hardmode + needle (the card's panels feed
-  # from one session; the needle runs at the run's --parallel 2 — two cells
-  # in flight against the 3-window pool)
-  echo "## the run (perf + hardmode + needle; --parallel 2)" >> "$P"
-  mkdir -p "$OUT/bc320"
-  BRC=0
-  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
-    --base-url "http://127.0.0.1:$PORT/v1" \
-    --model "$SERVED_NAME" \
-    --format openai \
-    --tokenizer "$MODEL_ID" \
-    --seed 42 --perf --hardmode --needle --parallel 2 --timeout 240 \
-    --no-live \
-    --label "benchcard320" --output-dir "$OUT/bc320" \
-    --json-file "$OUT/bc320/result.json" \
-    2>&1 | tee "$OUT/bc320/bench.log" | tail -20 || BRC=$?
-  echo "- the bench exit: $BRC" >> "$P"
-  [[ $BRC -ne 0 ]] && echo \
-    "- NOTE: the bench exited $BRC (the receipt may be partial; the card" \
-    "renders from what landed)" >> "$P" || true
-  # the scores from the stored run (the run id + the session id recorded
-  # for the card; the score does NOT cross-compare v3.1.0's 94 chain —
-  # the eras are labeled)
-  RID=$(python3 -c "
-import json
-try: print(json.load(open('$OUT/bc320/result.json'))['run_id'])
-except Exception: print('')")
-  SID=$(python3 -c "
-import json
-try: print(json.load(open('$OUT/bc320/result.json')).get('session_id', ''))
-except Exception: print('')")
-  echo "- the run id: $RID" >> "$P"
-  echo "- the session id: $SID" >> "$P"
-  python3 -c "
-import json
-try:
-    d = json.load(open('$OUT/bc320/result.json'))
-    s = d.get('scores', {})
-    print('- final_score:', s.get('final_score'),
-          '(total', s.get('total_points'), '/', s.get('max_points'), ')')
-    print('- the categories:', d.get('deployability'),
-          'deployability,', d.get('responsiveness'), 'responsiveness')
-    n = d.get('needle') or {}
-    if n:
-        print('- the needle: found',
-              n.get('found'), '/', n.get('total'),
-              '(the grid in the card)')
-except Exception as e:
-    print('- the scores parse failed:', e)
-" >> "$P" 2>&1 || true
-  # the card render (from the stored session; committed as the README's
-  # image — the swap itself lands in the digest sitting, per the brief)
-  if [ -n "$SID" ]; then
-    echo "## the card" >> "$P"
-    mkdir -p "$OUT/card" docs
-    # the card command runs from the repo root: the storage db is
-    # CWD-relative (data/benchmarks.sqlite) — the run stored there must
-    # be the session the card reads
-    if "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" card \
-        "$SID" --hardware "2x NVIDIA GB10 (unified memory, 128 GB each)" \
-        -o "$OUT/card/results-card.svg" 2>&1 | tail -3 >> "$P"; then
-      cp "$OUT/card/results-card.svg" docs/results-card.svg
-      echo "- the card: docs/results-card.svg (copied from the render)" \
-        >> "$P"
-    else
-      echo "- the card render FAILED (the svg absent; the README keeps" \
-        "the old chart until a clean render)" >> "$P"
-    fi
-  else
-    echo "- the card: SKIPPED (no session id — the run did not store)" >> "$P"
-  fi
-  touch "$OUT/.benchcard320.done"
 fi
 
 
