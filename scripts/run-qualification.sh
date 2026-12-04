@@ -3108,7 +3108,8 @@ if want benchcard320 && ! phase_done benchcard320; then
   echo "# benchcard320 (tool-eval-bench v3.2.0: --perf --hardmode --needle" \
     "on the qualified v1.3.8 + #5679-restore config; the card render)" >> "$P"
   echo "- the brief: docs/STAGE_BRIEF_benchcard320.md" >> "$P"
-  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version 2>/dev/null)
+  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version 2>/dev/null \
+    | awk '{print $NF}')
   echo "- the bench version: ${BV:-UNKNOWN}" >> "$P"
   [ "$BV" = "3.2.0" ] || { echo \
     "- REFUSED: the bench is not v3.2.0 (the brief names the version)" \
