@@ -6128,3 +6128,28 @@ Username). The user re-authenticated; the sequence ran clean.
 the window launched with the benchcard320 phase. The receipt is
 33-benchcard.md; the card lands as docs/results-card.svg and the
 README embed swaps in the digest sitting.
+
+## (round 184) BENCHCARD320 VOIDED IN ONE SECOND — THE VERSION GATE
+## COMPARED THE WHOLE --version STRING; FIXED AND RELAUNCHED
+## (2026-12-04)
+
+**The void** (campaign-20261204-151633, w354892): the phase died at
+my own version gate — `tool-eval-bench --version` prints
+"tool-eval-bench 3.2.0" and the gate compared the WHOLE string
+against "3.2.0". The refusal path worked exactly as designed (the
+receipt caught the mismatch, the flow restored production healthy
+in 80 s, the port discipline held) — but the gate itself was
+wrong: I measured the constant on the desk (the output WAS in front
+of me earlier this session) and still wrote the comparison against
+the bare number. **The desk-measured constant must be transcribed
+in the form the comparison consumes** — a value measured but
+mis-transformed at the last step is the same burn class as one
+never measured.
+
+**The user's report** ("whatever started, started on port 8000")
+was the restore doing its job: production back on 8000 after the
+void, exactly per the flow.
+
+**The fix**: parse the last whitespace token from --version; the
+gate now accepts exactly 3.2.0. DRY_RUN passed; the window
+relaunches.
