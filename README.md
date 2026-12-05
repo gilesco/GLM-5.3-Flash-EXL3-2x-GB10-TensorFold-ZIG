@@ -19,25 +19,20 @@ nothing but docker, ssh and the NVIDIA driver.
 - **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`,
   resharded locally to 55 shards) with the **DFlash2 drafter**; **vision on** as the
   standing default; **524,288-token window, 4 concurrent streams, fp8 paged KV**.
-- **Engine**: TensorFold **v1.3.8** + **the adopted 17-patch store re-anchored**
+- **Engine**: TensorFold **v1.3.10** + **the adopted 17-patch store re-anchored**
   (`PATCHES` below; each patch's full record: [patches/README.md](patches/README.md);
-  the store replay is proven byte-exact — pristine v1.3.8 + the 17 patches =
+  the store replay is proven byte-exact — pristine v1.3.10 + the 17 patches =
   the composed tree; the fp8-pages marriage holds on every release — upstream
   still refuses fp8-on-pages, so the fork's paged path stays load-bearing).
   The v1.3.8 shared-expert overlap defect is held off by the **#5679 restore
   knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in local.sh — the
-  bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round 177). The v1.3.8
-  serve swap is **staged and verified**: the pin, the re-anchored store,
-  the rank-secret plumbing (5ca6b14), the #5679 knobs EXPORTED in
-  local.sh (the unexported form never reached the ranks — the first
-  switch-back served defect-live and looped), and the fingerprint now
-  carries the pin + a store-body hash (ce9a929) so a stale serve can
-  never happen silently again. Production's engine binary is
-  byte-identical to the battery's (ce27901f…), and the assembled
-  next-start env matches the qualified serve knob-for-knob. **The
-  user's switch-back landed (2026-12-02): the serve is healthy on
-  8000, fp8 paged KV live, and the multi-turn coherence check PASSES
-  (stop-finished reasoning, correct continuation — no loop).**
+  bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round 177; the knobs ride
+  v1.3.10 too — no upstream repair landed). **The fifteenth bump (v1.3.10,
+  2026-12-05) QUALIFIED and is promoted live**: the witness `80cc3802…`
+  IDENTICAL (the fourteenth consecutive), the §2 gates ALL PASS, hardmode
+  94 on the v3.2.0 frame, the vision 4/4, the walls 84/83, the value
+  bracket mean 77.3 (the bump gave back part of the restore cost; no row
+  move). Production serves it on 8000 — coherence-verified live.
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a start FOR
   TESTING serves 8001 (intent-keyed ports). Opencode never touches 8001; the quality
   gates never touch 8000. The lifecycle is autonomous — see *The autonomous loop*.
