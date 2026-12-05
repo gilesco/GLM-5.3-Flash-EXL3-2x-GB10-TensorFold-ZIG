@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -2914,6 +2914,150 @@ except Exception as e:
     "question closes; ANY gate FAIL holds the pin at v1.3.6 until" \
     "understood" >> "$P"
   touch "$OUT/.v138val.done"
+fi
+if want v1310val && ! phase_done v1310val; then
+  log "=== v1310val (the fifteenth bump: v1.3.10, two releases in one"
+  log "rebase — the graphs path + the per-rank load prefetch arrive;" \
+    "the value bracket rides)"
+  P="$OUT/32-v1310val.md"; : > "$P"
+  echo "# v1310val (v1.3.10 45aae07be + the re-anchored 17-member store;" \
+    "the value bracket: the steady-state decode default(1) -> default(2))" \
+    >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_bump138.md" >> "$P"
+  log "v1310val: explicit prepare (the fingerprint moved: TF_COMMIT + the" \
+    "patch bodies)"
+  if ! scripts/prepare.sh </dev/null >>"$LOG" 2>&1; then die \
+    "v1310val: the image rebuild (prepare) failed - see the log"; fi
+  echo "## the standing restart (the v1.3.10 engine + the re-anchored" \
+    "store)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s (first load after prepare)" \
+      >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
+      "malformed\|BadSetting" || true)
+    echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
+    req_file "$OUT/v1310-req.json" "$REF_PROMPT" '{"max_tokens": 1024}'
+    chat "$OUT/v1310-req.json" > "$OUT/v1310-greedy.json" || true
+    SHA=$(content_sha "$OUT/v1310-greedy.json")
+    echo "- the greedy content sha: $SHA" >> "$P"
+    WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
+    WANTED+="0216a89e5a226566d"
+    if [ "$SHA" = "$WANTED" ]; then WITNESS=IDENTICAL; else
+      WITNESS=DIFFERENT; fi
+    echo "- the same-bits witness: $WITNESS" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "v1310val: the qualification arm refused to serve"
+  fi
+  echo "## the section-2 content gates" >> "$P"
+  run_gates v138 DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+    || true
+  echo "## hardmode (the v3.2.0 frame; --parallel 2; NO cross-compare" \
+    "with the v3.1.0 chain)" \
+    >> "$P"
+  mkdir -p "$OUT/v138hm"
+  model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+    | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    --base-url "http://127.0.0.1:$PORT" --model "$model" \
+    --format openai --tokenizer "$MODEL_ID" --hardmode \
+    --label "v1310val" --output-dir "$OUT/v138hm" --parallel 2 \
+    --json-file "$OUT/v138hm/hm.json" > "$OUT/v138hm/hm.log" 2>&1 \
+    || true
+  grep -o '"final_score": [0-9]*' "$OUT/v138hm/hm.json" \
+    >> "$P" 2>/dev/null || true
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v138hm/hm.json'))
+    print('- the bench version: %s' %
+          d.get('tool_eval_bench_version', 'NOT RECORDED'))
+except Exception: pass
+" >> "$P"
+  echo "## the vision suite (4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/v138vision"
+  if [ -f scripts/vision-suite-probe.py ]; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/v138vision/vision.json" > "$OUT/v138vision/vision.log" \
+      2>&1 || true
+    tail -6 "$OUT/v138vision/vision.log" >> "$P" 2>/dev/null || true
+  else
+    echo \
+      "- the vision-suite runner is MISSING at" \
+      "scripts/vision-suite-probe.py" >> "$P"
+  fi
+  echo "## the value bracket — order-matched (the steady-state decode)" \
+    >> "$P"
+  v138_decode_cell() {  # $1 tag — the steady-state decode probe per arm
+    local tag="$1" bf model S W
+    bf=$(mktemp /tmp/v1310d.XXXXXX.json)
+    python3 -c "
+import json, sys
+print(json.dumps({'model': sys.argv[1],
+  'messages': [{'role': 'user',
+                'content': 'Write a 400-word essay about '
+                            'lighthouses.'}],
+  'max_tokens': 2048, 'temperature': 0, 'seed': 42}))" \
+      "$SERVED_NAME" > "$bf"
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+    python3 -c "import json,sys
+b = json.load(open(sys.argv[1]))
+b['model'] = sys.argv[2]
+json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
+    S=$(date +%s)
+    curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H 'Content-Type: application/json' \
+      --data @"$bf" -o "$OUT/v1310-$tag-decode.json" || true
+    W=$(( $(date +%s) - S )); rm -f "$bf"
+    python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v1310-$tag-decode.json'))
+    ct = d['usage']['completion_tokens']
+    print('- steady-state decode: %d tokens in %d s'
+          ' = %.1f tok/s (wall incl. prefill)'
+          % (ct, $W, ct / max($W, 1)))
+except Exception as e:
+    print('- the decode probe FAILED: ' + repr(e))
+" >> "$P"
+  }
+  echo "### the default(1) arm" >> "$P"
+  v138_decode_cell def1
+  echo "### the default(2) arm (the bracket's close)" >> "$P"
+  v138_decode_cell def2
+  echo "## the timed load walls (the loading row's re-take on" \
+    "v1.3.10; the #5455 per-rank prefetch may move them)" \
+    >> "$P"
+  for r in a b; do
+    ./scripts/stop.sh </dev/null >/dev/null 2>&1 || true
+    S=$(date +%s)
+    restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 || \
+      { echo "- wall $r: the restart REFUSED" >> "$P"; continue; }
+    echo "- wall $r: $(( $(date +%s) - S )) s" >> "$P"
+  done
+  echo "- VERDICT: the same-bits greedy + the gates content-PASS" \
+    "+ hardmode holds on the v3.2.0 frame" \
+    "+ the vision 4/4 + the walls in band = the fifteenth bump QUALIFIES" \
+    "(the pin holds at 45aae07be; the promotion sync follows; the" \
+    "release watch's PIN_TAG moves). THE VALUE READ: the steady-state" \
+    "probe beyond the ±5% order-matched band with both bracket arms" \
+    "agreeing = the decode row re-dates; in-band = no row move, the" \
+    "question closes; ANY gate FAIL holds the pin at v1.3.8 until" \
+    "understood" >> "$P"
+  touch "$OUT/.v1310val.done"
 fi
 
 # ---------------------------------------------------------------------------
