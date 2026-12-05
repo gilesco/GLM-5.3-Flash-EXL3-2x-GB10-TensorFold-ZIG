@@ -6192,3 +6192,68 @@ validated the phase's field plumbing against it.
 
 **The window's cost**: production stopped 15:25→16:45 (~80 min);
 restored healthy (81 s wall); the crash-net idle; no gate FAIL.
+
+## (round 186) THE FIFTEENTH BUMP STAGED: v1.3.10 (TWO RELEASES IN
+## ONE REBASE — THE FOURTEENTH BY-RELEASE COUNT) (2026-12-05)
+
+**The release read** (the CHANGELOG end-to-end, both sections; the
+poke named the expected headlines and each was checked):
+- **#2843's grouped-experts decode-grid fix LANDED IN 1.2.8** —
+  already in our line (the changelog line: "CUDA EXL3 grouped
+  experts launch and size their storage at the caller's tile and
+  pair count, so decode no longer launches three quarters of its
+  grid empty" — section 1.2.8).
+- **#2856 (batched shared MTP)**: still desk-adjudicated DEAD on our
+  line (the EXL3 pairing structurally cannot engage; the round-160
+  receipt stands).
+- **#3064 (paged FP8 KV)**: did not land as such; the release
+  carries `TF_KV_PAGE_DISK=1` instead (prompt pages persist to disk
+  per page; opt-in; a different mechanism from #3064's).
+- **What v1.3.9/1.3.10 actually carry for our line**:
+  `TF_GLM_GRAPHS=1` (#2279 — the PERF_PLAN's longest-waited gated
+  item: verify windows replayed as CUDA graphs, same replies as
+  eager), `TF_LOAD_PREFETCH` per-rank reads (#5455 — the loading
+  wall candidate), `TF_KV_PAGE_DISK` (the COLD-resume candidate),
+  #4698 (the vocabulary gathered once), #4665 (the unused
+  probability output not written).
+- **The #5679 knobs STAY** — no upstream repair of the shared-
+  expert overlap order landed in either release; the −3.6% decode
+  cost persists until upstream fixes `combineShared()`.
+
+**The topology**: v1.3.9 has no GH release object (the tags list
+jumps v1.3.10 → v1.3.8) but the tag exists and 1.3.10 includes
+every 1.3.9 change; the pin moves fb00ac31 → 45aae07be (655
+commits).
+
+**The compose** (the scratch rebuilt — /tmp was ephemeral; the
+skill's release-rebase method): the composed v1.3.8 ground rebuilt
+first (pristine fb00ac31 + the active 17 applied alphabetically =
+commit a542d4537), then v1.3.10 merged into it — the merge-base
+verified fb00ac31 exactly. **Four conflict unions resolved**:
+- registry_joins: BOTH members (our glm_kv_paged records + their
+  qwen4_moe records).
+- the engine init line: our `.moe_fuse` + their `.group`/`.graphs`.
+- verifyShared: THEIR module (the superset — the #2279 graphs path +
+  the #4698 batched sampling) with OUR absorb_mma/moe_fuse fields
+  spliced back into its Forward line (the union splice; the fields
+  default false in Forward and the fork needs them ON).
+- load_ahead: our 008 direct branch KEPT as the TF_LOAD_DIRECT
+  opt-in; their per-rank #5455 prefetch (with the moe-aware begin
+  call) as the else-branch.
+- tool_parse: our envelopeCloser (011-zclose) with their #6031
+  openedBefore guards around all three call sites.
+
+**The store re-gen**: the four drifted members re-cut against the
+composed tree (001 + the verify module file, 003, 008, 010), the
+rest verbatim or provenance markers, git-native from immutable
+history (the regen-v2 script: the pre-state committed once, the
+member's files copied from the compose, ONE unified diff per
+member). **The round-trip gate GREEN: pristine v1.3.10 + the store
+= the composed tree, 0 diffs** (the first regen attempt failed the
+gate at 35 diffs — the missing verify-module ownership was the
+root; the lesson is the state-chain rule, again).
+
+**The gates**: the store synced (2de0974), the pin flipped
+(45aae07be, 40 chars); the fingerprint moved → the prepare rebuild
+is running (the image builds the composed v1.3.10 tree). The
+v1310val battery stages next; the launch is LAST.
