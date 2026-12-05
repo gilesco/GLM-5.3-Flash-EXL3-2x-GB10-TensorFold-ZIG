@@ -1731,4 +1731,15 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   binaries proven byte-identical between production's image and the
   battery's (ce27901f…); the assembled next-start env matches the
   qualified container knob-for-knob. The swap is staged; awaiting
-  the user's switch-back.
+  the user's switch-back. **THE FIFTEENTH BUMP (v1.3.10): QUALIFIED
+  AND PROMOTED** (rounds 183–187, 2026-12-05): the two-releases-in-
+  one rebase (1.3.9+1.3.10, 655 commits) — the compose's four
+  conflict unions, the store re-anchored (the round-trip GREEN),
+  the v1310val battery: the witness 80cc3802 IDENTICAL (the
+  fourteenth consecutive), the §2 gates ALL PASS, hardmode 94 on the
+  v3.2.0 frame, the vision 4/4, the walls 84/83 (the #5455 per-rank
+  prefetch did not move the loading row), the value bracket mean
+  77.3 (the bump gave back part of the restore cost; no row move).
+  Production serves v1.3.10 live (coherence-verified; the
+  fingerprint gate re-prepared on the pin + store change
+  automatically — the round-181 fix working).
