@@ -6257,3 +6257,43 @@ root; the lesson is the state-chain rule, again).
 (45aae07be, 40 chars); the fingerprint moved → the prepare rebuild
 is running (the image builds the composed v1.3.10 tree). The
 v1310val battery stages next; the launch is LAST.
+
+## (round 187) THE FIFTEENTH BUMP QUALIFIES AND IS PROMOTED:
+## v1.3.10 SERVES PRODUCTION — THE FOURTEENTH CONSECUTIVE WITNESS
+## (2026-12-05)
+
+**The v1310val battery** (campaign-20261205-014102, w1220411; the
+window rc=0, production restored healthy in 81 s):
+- **The witness 80cc3802 IDENTICAL — the fourteenth consecutive.**
+  The compose union (four conflict unions, the store re-anchored,
+  the round-trip byte-exact) preserved the fork's bit-exactness
+  through 655 upstream commits.
+- The §2 gates ALL PASS (g1-g4; g5 NOTE) — the knobs rode every
+  restart.
+- **Hardmode 94 on the v3.2.0 frame** — the boundary holds at the
+  new instrument, now on the new engine.
+- **The vision 4/4.**
+- **The walls 84/83 s** — the #5455 per-rank prefetch did NOT move
+  the loading row (83 → 84/83, in band; the row stands at 83).
+- **The value bracket 75.9/78.8 — the mean 77.3** vs the re-dated
+  anchor 74.5: **the bump gave back part of the restore cost** (the
+  −3.6% narrowed toward −0.3%). The bracket rule: the row moves only
+  when BOTH arms agree beyond the band; arm 1 is in-band — **no row
+  move**, but the drift is the value finding and it is recorded.
+
+**The promotion sequence** (the round-157/159/161/182 pattern):
+1. The production pin moved — and caught MY OWN transcription slip:
+   I typed the hash from memory and mangled two middle blocks (43
+   chars); the length check flagged it on the next line and the
+   rev-parse-into-a-variable form fixed it. **The lesson: a hash
+   reaches its destination only through git's own output.**
+2. The store synced (the four re-cut members ride).
+3. The knobs + the rank secret verified present in the production
+   local.sh.
+4. The promotion commit (6cb662f).
+5. The serving swap: the fingerprint (pin + store hash) moved →
+   production's start re-prepares and serves v1.3.10. The coherence
+   check follows the healthy marker.
+
+**The state**: the promotion is live pending the coherence check;
+the state docs sweep follows it.
