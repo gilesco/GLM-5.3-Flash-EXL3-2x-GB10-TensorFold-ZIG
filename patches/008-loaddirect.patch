@@ -43,7 +43,7 @@ replay state at this member's stack position to the composed tree at 5b6b8ae32
 build's own base (pristine v1.3.8) is the gate.
 
 diff --git a/zig/src/families/glm/cuda_load_ahead.zig b/zig/src/families/glm/cuda_load_ahead.zig
-index bb2b914cf..c46ac42b7 100644
+index bb2b914cf..3ae140aee 100644
 --- a/zig/src/families/glm/cuda_load_ahead.zig
 +++ b/zig/src/families/glm/cuda_load_ahead.zig
 @@ -1,4 +1,4 @@
@@ -65,7 +65,6 @@ index bb2b914cf..c46ac42b7 100644
          if (i >= L.w.config.layers) return error.BadLayer;
 -        {
 -            const moe: @TypeOf(L.w.share.moe) = L.w.share.moeAt(&L.w.config, i) catch .{ .lo = 0, .hi = 0 }; // a prefetch never refuses a load
--            var reading = try @import("cuda_load_prefetch.zig").begin(L.ck, prefix, i, count, .{ .lo = moe.lo, .hi = moe.hi });
 +        if (direct.on()) {
 +            const p = try std.fmt.bufPrint(&pb[0], "model.language_model.layers.{d}.", .{i});
 +            const np: ?[]const u8 = if (j + 1 < ids.len)
@@ -76,7 +75,7 @@ index bb2b914cf..c46ac42b7 100644
 +            l.* = try L.layer(i);
 +        } else {
 +            const moe: @TypeOf(L.w.share.moe) = L.w.share.moeAt(&L.w.config, i) catch .{ .lo = 0, .hi = 0 };
-+            var reading = try @import("cuda_load_prefetch.zig").begin(L.ck, prefix, i, count, moe);
+             var reading = try @import("cuda_load_prefetch.zig").begin(L.ck, prefix, i, count, .{ .lo = moe.lo, .hi = moe.hi });
              defer reading.deinit();
              l.* = try L.layer(i);
              ahead += try reading.check();
