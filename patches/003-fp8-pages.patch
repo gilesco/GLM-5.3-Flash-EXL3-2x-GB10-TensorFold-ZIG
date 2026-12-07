@@ -883,10 +883,10 @@ index 9218f31c8..f6c1f4080 100644
  
  test "the plan's window, the context and a verify window, takes the pages of a stream's table at that capacity" {
 diff --git a/zig/src/families/glm/cuda_pages.zig b/zig/src/families/glm/cuda_pages.zig
-index 7dd0a5a34..e12c98dab 100644
+index 7dd0a5a34..82c49cc65 100644
 --- a/zig/src/families/glm/cuda_pages.zig
 +++ b/zig/src/families/glm/cuda_pages.zig
-@@ -14,15 +14,27 @@ pub fn tableLen(capacity: usize) usize {
+@@ -14,15 +14,26 @@ pub fn tableLen(capacity: usize) usize {
      return (capacity + state.page_rows - 1) / state.page_rows;
  }
  
@@ -899,7 +899,6 @@ index 7dd0a5a34..e12c98dab 100644
      // TF_GLM_KV_HOST: a page costs the device only its pooled keys (the pages themselves are in host memory)
 -    const page = if (kv_host.onHost()) state.pkPageBytes(&e.w) else state.pageBytes(&e.w);
 +    const page = if (kv_host.onHost()) state.pkPageBytes(&e.w) else pageBytes(e);
-+    return .{ .fixed_bytes = fixed + extra, .token_bytes = page / state.page_rows, .page_tokens = state.page_rows, .snap_bytes = 0 };
      const classes: u32 = if (e.settings.kv_split) @intCast(e.share.world) else 1; // TF_GLM_KV_SPLIT: an owner class a rank
      return .{ .fixed_bytes = fixed + extra, .token_bytes = page / state.page_rows, .page_tokens = state.page_rows, .snap_bytes = 0, .classes = classes };
  }
@@ -917,7 +916,7 @@ index 7dd0a5a34..e12c98dab 100644
  /// TF_KV_SHARE: a kept state's slot (`e.share_pages`: its prefix's pages left to the store), at the window's last mark.
  pub fn shareSlot(e: *const Engine) u64 {
      return e.stateBytes(e.capacity - e.capacity % @import("cuda_native.zig").snap_grid);
-@@ -39,7 +51,7 @@ pub fn ownSequence(e: *Engine) !void {
+@@ -39,7 +50,7 @@ pub fn ownSequence(e: *Engine) !void {
      if (e.seqs.items[0] != null) return error.SlotTaken;
      const q = try e.gpa.create(types.Seq);
      errdefer e.gpa.destroy(q);
@@ -926,7 +925,7 @@ index 7dd0a5a34..e12c98dab 100644
      e.seqs.items[0] = q;
      e.cur = q;
      e.slot = 0;
-@@ -68,6 +80,7 @@ pub const Pages = struct {
+@@ -68,6 +79,7 @@ pub const Pages = struct {
      used: []bool,
      leader: bool,
      poison: bool, // TF_KV_POISON=1: a stream's pages start as NaN, so a row read before its write shows in the reply
@@ -934,7 +933,7 @@ index 7dd0a5a34..e12c98dab 100644
      prompts: ?kp.Prompts = null, // TF_KV_SHARE: the shared prompt store over this pool (rank 0's), from the server
  
      /// `streams` sequences from slot 0 on `pages` pages: the engine's own (`ownSequence`) placed, the others made now.
-@@ -125,7 +138,7 @@ pub const Pages = struct {
+@@ -125,7 +137,7 @@ pub const Pages = struct {
              if (q.* != null) return error.SlotTaken; // attach comes before any stream
              const s = try e.gpa.create(types.Seq);
              errdefer e.gpa.destroy(s);
@@ -943,7 +942,7 @@ index 7dd0a5a34..e12c98dab 100644
              q.* = s;
              made += 1;
          }
-@@ -192,11 +205,32 @@ pub const Pages = struct {
+@@ -192,11 +204,32 @@ pub const Pages = struct {
          return slot < p.used.len;
      }
  
@@ -980,7 +979,7 @@ index 7dd0a5a34..e12c98dab 100644
      }
  
      /// Rank 0: paged slot `slot` takes the pages of a prompt, its reply and a last window; LaneMemory: not yet.
-@@ -226,7 +260,8 @@ pub const Pages = struct {
+@@ -226,7 +259,8 @@ pub const Pages = struct {
          if (!p.paged(slot) or p.used[slot]) return error.SlotTaken;
          const n = need(p.layout, prompt, max_tokens);
          if (n > tableLen(p.e.capacity) or adopted.len > n) return error.PromptTooLong;
@@ -990,7 +989,7 @@ index 7dd0a5a34..e12c98dab 100644
          const in = owner orelse if (adopted.len > 0) adopted[0] % p.pool.classes else null; // a resume keeps its class
          if (in) |c| if (c >= p.pool.classes) return error.BadStep;
          for (adopted) |id| if (id % p.pool.classes != in.?) return error.ResidueMismatch; // one class a lease
-@@ -267,6 +302,9 @@ pub const Pages = struct {
+@@ -267,6 +301,9 @@ pub const Pages = struct {
  
      /// The slot's sequence reaches its pages' rows (past the `kept` first, NaN first under TF_KV_POISON).
      fn mapped(p: *Pages, slot: u32, ids: []const u32, kept: usize) !void {
@@ -1070,7 +1069,7 @@ index 384b54df5..6932bdbda 100644
          try p.add(st, st.rings[2 * j + 1], ring);
          try p.addCache(st, x, x.pk, pooled, s.pkBytes(), if (x.pks != 0) x.pks else x.ps);
 diff --git a/zig/src/families/glm/cuda_sparse.zig b/zig/src/families/glm/cuda_sparse.zig
-index 1abdd45aa..98e5ee0a8 100644
+index 1abdd45aa..3967d7565 100644
 --- a/zig/src/families/glm/cuda_sparse.zig
 +++ b/zig/src/families/glm/cuda_sparse.zig
 @@ -142,7 +142,9 @@ pub fn splitAt(start: usize, from: usize, world: usize) bool {
@@ -1084,17 +1083,15 @@ index 1abdd45aa..98e5ee0a8 100644
  pub fn selectTokens(set: glue.Set, ops: cuda.Module, stream: cuda.Stream, qi: u64, wts: u64, w_stride: usize, pk: u64, t: latent.Table, pos: u64, host_pos: usize, rows: usize, heads: usize, d: usize, g: Geometry, np_max_cap: usize, s: Scratch, tokens: u64, counts: u64) !void {
      return selectTokensProfile(set, ops, stream, qi, wts, w_stride, pk, t, t, pos, host_pos, rows, heads, d, g, np_max_cap, s, tokens, counts, null, null);
  }
-@@ -211,8 +213,8 @@ pub fn selectTokensProfile(set: glue.Set, ops: cuda.Module, stream: cuda.Stream,
+@@ -211,7 +213,7 @@ pub fn selectTokensProfile(set: glue.Set, ops: cuda.Module, stream: cuda.Stream,
      args.add(@as(c_int, @intCast(g.topk)));
      args.add(tokens);
      args.add(counts);
 -    args.add(lt.pt);
--    args.add(@as(i64, @intCast(lt.page_rows)));
-+    args.add(if (t.logical) @as(u64, 0) else t.pt); // an E4M3 cache's lists stay positions; its chunks take the table
-+    args.add(@as(i64, @intCast(t.page_rows)));
++    args.add(if (lt.logical) @as(u64, 0) else lt.pt); // an E4M3 cache's lists stay positions; its chunks take the table
+     args.add(@as(i64, @intCast(lt.page_rows)));
      args.add(@as(c_int, @intCast(g.pool)));
      try cuda_pdl.launch(assemble, .{ .grid = .{ .x = @intCast(rows) }, .block = .{ .x = 256 } }, stream, &args);
- }
 diff --git a/zig/src/families/glm/cuda_start.zig b/zig/src/families/glm/cuda_start.zig
 index a3403603c..34aa26c2d 100644
 --- a/zig/src/families/glm/cuda_start.zig
@@ -1160,7 +1157,7 @@ index 5e421af98..c05509384 100644
          try std.testing.expect(w.connected[0]);
          try std.testing.expect(w.constructed[0]);
 diff --git a/zig/src/families/glm/cuda_state.zig b/zig/src/families/glm/cuda_state.zig
-index 7c962c9a7..b3b1806f1 100644
+index 7c962c9a7..ea702653a 100644
 --- a/zig/src/families/glm/cuda_state.zig
 +++ b/zig/src/families/glm/cuda_state.zig
 @@ -70,14 +70,40 @@ pub fn latentPageBytes(w: *const weights.Weights) u64 {
@@ -1220,7 +1217,7 @@ index 7c962c9a7..b3b1806f1 100644
      pages: []const u32 = &.{}, // on pages: the page ids its table holds, in row order (none while no stream holds it)
  
      pub fn init(gpa: std.mem.Allocator, d: *const cuda.Driver, w: *const weights.Weights, capacity: usize) !State {
-@@ -432,24 +460,37 @@ pub const State = struct {
+@@ -432,24 +460,38 @@ pub const State = struct {
      }
  
      pub fn initFormat(gpa: std.mem.Allocator, d: *const cuda.Driver, w: *const weights.Weights, capacity: usize, kv8: bool) !State {
@@ -1251,6 +1248,7 @@ index 7c962c9a7..b3b1806f1 100644
 +    }
 +
 +    pub fn pagedBytesOf(gpa: std.mem.Allocator, w: *const weights.Weights, capacity: usize, pages: usize, kv8: bool, head: bool, split: bool) !usize {
++        _ = head; // the head's rows are the pages' part on this tree: the flag does not move the fixed bytes
 +        const sizes = try stateSizes(gpa, w, capacity, kv8, pages, split);
          defer gpa.free(sizes);
          var total: usize = 0;
@@ -1263,7 +1261,7 @@ index 7c962c9a7..b3b1806f1 100644
          const c = &w.config;
          const s = &w.share;
          const nk = w.layers.len - mlaLayers(w);
-@@ -473,7 +514,7 @@ pub const State = struct {
+@@ -473,7 +515,7 @@ pub const State = struct {
          const rings = try gpa.alloc(u64, 2 * (nd + 1));
          for (0..nd + 1) |j| rings[2 * j ..][0..2].* = .{ p[9 + 4 * j], p[10 + 4 * j] };
          const ring_rows = @min(capacity, shapeOf(w).keys);
@@ -1272,7 +1270,7 @@ index 7c962c9a7..b3b1806f1 100644
          if (paged) |q| {
              st.table = p[14 + 4 * nd];
              if (q.split) st.ltable = p[15 + 4 * nd];
-@@ -486,8 +527,8 @@ pub const State = struct {
+@@ -486,8 +528,8 @@ pub const State = struct {
      /// A paged sequence's caches on the pages of `p` (the engine's own, made before its pool, placed when it is made).
      pub fn place(st: *State, w: *const weights.Weights, p: Paged) void {
          const s = shapeOf(w);
