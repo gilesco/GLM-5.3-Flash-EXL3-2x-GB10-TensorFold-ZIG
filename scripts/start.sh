@@ -106,6 +106,9 @@ fi
 
 env_args
 read -r -a ARGS <<< "$(serve_args)"
+# 1.4.0: --tp replaces the TF_GLM_WORLD alias (both ranks); --rank is
+# per-rank and joins each rank's own tail
+ARGS+=("--tp" "$TP")
 rank0_flags=(--name "$SERVED_NAME" --host "$HOST" --port "$PORT")
 [[ -z "$API_KEY" ]] || rank0_flags+=(--api-key "$API_KEY")
 [[ "$RECALL" != 1 ]] || rank0_flags+=(--recall)
@@ -149,8 +152,10 @@ fi
 rank_env() { # $1 rank id, $2 name of the array to append to; the ranks rendezvous on the
              # head's rail address
   local -n _out=$2
-  _out+=(-e "TF_GLM_RANK=$1" -e "TF_GLM_WORLD=$TP" -e \
-    "NCCL_COMM_ID=$HEAD_FABRIC_ADDR:$NCCL_PORT")
+  # 1.4.0: the rank aliases (TF_GLM_WORLD/RANK) are refused — the
+  # identity rides the serve flags: --tp in ARGS (shared), --rank in
+  # the per-rank tails below
+  _out+=(-e "NCCL_COMM_ID=$HEAD_FABRIC_ADDR:$NCCL_PORT")
 }
 mount_args=(-v "$HF_CACHE:/root/.cache/huggingface")
 # v1.3.8's multi-host rank authentication (#3041): ranks on more than one host
@@ -223,9 +228,9 @@ if [[ -n "$RANK1_WRAP" ]]; then
   RANK1_WRAP_STR=""
   for _tok in "${RANK1_WRAP_ARR[@]}"; do \
     RANK1_WRAP_STR+=" $(printf '%q' "$_tok")"; done
-  rank1_cmd="docker rm -f $CONTAINER_NAME 2>/dev/null; docker run -d --name $CONTAINER_NAME ${RUN_ARGS[*]} --cap-add SYS_ADMIN --entrypoint ${RANK1_WRAP_ARR[0]} ${ENV_ARGS[*]} ${RANK1_ENV[*]} ${mount_args[*]} $RANK1_IMAGE_REF${RANK1_WRAP_STR} ${IMG_EP} ${ARGS[*]} ${rank_both_flags[*]}"
+  rank1_cmd="docker rm -f $CONTAINER_NAME 2>/dev/null; docker run -d --name $CONTAINER_NAME ${RUN_ARGS[*]} --cap-add SYS_ADMIN --entrypoint ${RANK1_WRAP_ARR[0]} ${ENV_ARGS[*]} ${RANK1_ENV[*]} ${mount_args[*]} $RANK1_IMAGE_REF${RANK1_WRAP_STR} ${IMG_EP} ${ARGS[*]} ${rank_both_flags[*]} --rank 1"
 else
-  rank1_cmd="docker rm -f $CONTAINER_NAME 2>/dev/null; docker run -d --name $CONTAINER_NAME ${RUN_ARGS[*]} ${ENV_ARGS[*]} ${RANK1_ENV[*]} ${mount_args[*]} $PREPARED_IMAGE_REF ${ARGS[*]} ${rank_both_flags[*]}"
+  rank1_cmd="docker rm -f $CONTAINER_NAME 2>/dev/null; docker run -d --name $CONTAINER_NAME ${RUN_ARGS[*]} ${ENV_ARGS[*]} ${RANK1_ENV[*]} ${mount_args[*]} $PREPARED_IMAGE_REF ${ARGS[*]} --rank 1 ${rank_both_flags[*]}"
 fi
 if [[ -n "$RANK0_WRAP" ]]; then
   # the wrapper needs GPU performance-counter permission — this driver loads
@@ -236,11 +241,11 @@ if [[ -n "$RANK0_WRAP" ]]; then
   rank0_cmd=(docker run -d --name "$CONTAINER_NAME" "${RUN_ARGS[@]}" --cap-add \
     SYS_ADMIN --entrypoint "${RANK0_WRAP_ARR[0]}" "${ENV_ARGS[@]}" \
     "${RANK0_ENV[@]}" "${mount_args[@]}" "$IMAGE_REF" "${RANK0_WRAP_ARR[@]:1}" \
-    ${IMG_EP} "${ARGS[@]}" "${rank_both_flags[@]}" "${rank0_flags[@]}")
+    ${IMG_EP} "${ARGS[@]}" --rank 0 "${rank_both_flags[@]}" "${rank0_flags[@]}")
 else
   rank0_cmd=(docker run -d --name "$CONTAINER_NAME" "${RUN_ARGS[@]}" \
     "${ENV_ARGS[@]}" "${RANK0_ENV[@]}" "${mount_args[@]}" "$IMAGE_REF" \
-    "${ARGS[@]}" "${rank_both_flags[@]}" "${rank0_flags[@]}")
+    "${ARGS[@]}" --rank 0 "${rank_both_flags[@]}" "${rank0_flags[@]}")
 fi
 
 if [[ "$DRY" == 1 ]]; then
