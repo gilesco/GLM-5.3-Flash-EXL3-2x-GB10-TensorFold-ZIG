@@ -6400,3 +6400,37 @@ merged code must be REACHABLE and every param USED — zig rejects
 both classes"; (b) a re-cut body covers the member's FULL file list,
 never a subset — the round-trip catches it, but the regen script
 should assert it.
+
+## (round 191) V140VAL VOID #3: THE COMPILE-FIX 003 NEVER COMMITTED —
+## THE ROUND-190 SITTING COMMITTED THE DIGEST ONLY; THE BUILD'S
+## PATCH-OVERLAY LAYER ALSO CACHED STALE (2026-12-07)
+
+**The void** (campaign-20261207-213309, w1770412; rc=1): the SAME
+four compile errors as void #2 — the build never saw the fix. Two
+compounding causes:
+
+1. **The round-190 sitting committed the DIGEST only** — the
+   compile-fix 003 (the round-trip-green regen copy, 06c34b64)
+   never reached the store. The relaunch命令 chain synced the head
+   to origin/main BEFORE the fix commit propagated.
+2. **Docker cached the `COPY patches/` layer** from the void #2
+   build — buildkit's layer cache keyed the unchanged build context
+   (`image/build-native.sh` touched to bust it; the overlay files
+   themselves were identical bytes because the STALE store was
+   staged both times).
+
+**The fix chain**: the all-17 cmp against the regen store (the
+round-189 standing checklist) found 003 differing; the compile-fix
+003 pulled into the repo and committed (ed82341); the head synced
+AFTER the push landed; the build context touched to bust the cached
+layer. ALL 17 verified matching. DRY_RUN green; the relaunch went
+out.
+
+**The lessons**: (a) the round-190 rule extends — the fix AND its
+commit land in the SAME sitting as the digest, and the head syncs
+AFTER the push completes (a compound command's ordering cost a
+window here); (b) a patch-overlay change must bust the docker
+layer cache deliberately when the overlay files' bytes were
+previously staged from a stale store — the fingerprint gate sees
+the STORE hash change but buildkit's COPY layer keys on the staged
+bytes it last saw.
