@@ -6340,3 +6340,33 @@ diffs.**
 chars, the rev-parse-into-a-variable form — the round-187 lesson
 applied), the v140val battery staged (the knobs riding every
 restart). DRY_RUN green. The launch follows the digest.
+
+## (round 189) V140VAL VOID #1: THE STORE COMMIT CARRIED THE PRE-REGEN
+## 002 — THE DESK SCP LOOP NAMED TWO MEMBERS, NOT SEVENTEEN; FIXED AND
+## RELAUNCHED (2026-12-07)
+
+**The void** (campaign-20261207-204917, w1682459; rc=1): the build's
+patch stage refused 002-exl3prompt at cuda_exl3.zig:343 — the
+commit d078ae5 ("the store re-anchored onto v1.4.0") recorded the
+PRE-REGEN 002. The round-trip gate had been green against the regen
+store in /tmp — but the commit never carried it: the desk scp loop
+named TWO members (001, 003) instead of the full seventeen, and the
+head (which holds the complete regen copies and cannot commit) sat
+on the difference. The build then applied the old 002 against
+pristine v1.4.0 and its drifted anchor failed — exactly the
+guard doing its job.
+
+**The diagnosis chain**: the build log named the failing member;
+the pristine-tree apply check separated the two 002s (the repo's
+ea95e2b1 FAILS, the regen's f97a9239 APPLIES); the all-17 cmp
+against the store140 found the one differing member; the fix pulled
+the regen 002 into the repo and committed (0695a20). ALL 17 now
+match the store, verified member by member.
+
+**The lesson**: a store sync that runs on TWO hosts with a
+commit-push only on ONE must be verified by comparing the COMMITTED
+tree against the regen output — not by watching the scp loop's
+silence. The all-member cmp (which caught this) is now part of the
+bump protocol's staging checklist.
+
+**The relaunch**: DRY_RUN green; the window relaunches.
