@@ -6370,3 +6370,33 @@ silence. The all-member cmp (which caught this) is now part of the
 bump protocol's staging checklist.
 
 **The relaunch**: DRY_RUN green; the window relaunches.
+
+## (round 190) V140VAL VOID #2: THE UNION COMPILE ERRORS (4) — FIXED,
+## THE 003 BODY RE-CUT COMPLETE, THE ROUND-TRIP GREEN AGAIN (2026-12-07)
+
+**The void** (campaign-20261207-210716, w1694186; rc=1): the build
+compiled the union and found 4 errors — three classes:
+1. `cuda_pages.zig:24/25 unreachable code`: my pages R1 union put
+   the classes line + a second return AFTER the return (the first
+   return exited first). The union: the classes line merges into ONE
+   return carrying `.classes`.
+2. `cuda_sparse.zig:153 unused function parameter`: the `lt` param
+   — ours passed `t` twice (the one-table kernel reads one table);
+   upstream passed `lt`. The union: `lt` is now used for the
+   assemble args (the pooled-keys table) with our E4M3 positions
+   rule applied to it.
+3. `cuda_state.zig:485 unused function parameter`: `head` in my
+   pagedBytesOf signature — the fork note says the flag does not
+   move the fixed bytes on this tree; `_ = head;` discards it.
+
+**The re-cut completion**: the first fix attempt re-cut the 003 body
+over THREE files only — the round-trip caught it at 18 diffs (the
+003 member covers 21 files). The re-cut now diffs the pre-003 state
+(001+002 applied) against the compose over ALL 21 files. **The
+round-trip gate GREEN: 0 diffs.**
+
+**The lessons**: (a) the union compile-risk audit now includes "the
+merged code must be REACHABLE and every param USED — zig rejects
+both classes"; (b) a re-cut body covers the member's FULL file list,
+never a subset — the round-trip catches it, but the regen script
+should assert it.

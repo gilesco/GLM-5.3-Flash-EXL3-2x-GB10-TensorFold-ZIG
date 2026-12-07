@@ -450,3 +450,4 @@
 | [round 187] (round 187) THE FIFTEENTH BUMP QUALIFIES AND IS PROMOTED: | docs/LAUNCH.md | — | qualified |
 | [round 188] (round 188) THE SIXTEENTH BUMP STAGED: v1.4.0 — THE MINOR GATE, | docs/LAUNCH.md | — | — |
 | [round 189] (round 189) V140VAL VOID #1: THE STORE COMMIT CARRIED THE PRE-REGEN | docs/LAUNCH.md | — | VOID |
+| [round 190] (round 190) V140VAL VOID #2: THE UNION COMPILE ERRORS (4) — FIXED, | docs/LAUNCH.md | — | VOID |
