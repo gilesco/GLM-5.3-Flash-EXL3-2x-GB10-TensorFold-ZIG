@@ -6297,3 +6297,46 @@ window rc=0, production restored healthy in 81 s):
 
 **The state**: the promotion is live pending the coherence check;
 the state docs sweep follows it.
+
+## (round 188) THE SIXTEENTH BUMP STAGED: v1.4.0 — THE MINOR GATE,
+## THE RANK ALIASES RETIRED AND MIGRATED (2026-12-07)
+
+**The release read** (the release body + the 335-entry changelog):
+- **The breaking change, proven live on the release archive**: the
+  boot warning's "TF_GLM_WORLD and TF_GLM_RANK are aliases of --tp
+  and --rank until 1.4.0" has FIRED — the engine's retired() check
+  refuses the aliases at the open on 1.4.0+ (`TF_GLM_WORLD was
+  replaced by --tp in 1.4.0; launch with --tp`). Tested both ways on
+  the desk: the alias form refused by name, the flag form accepted.
+- **The migration landed in start.sh**: --tp $TP rides the shared
+  serve args; --rank N joins each rank's own command tail (both
+  command branches per rank); zero alias env names left.
+- **What 1.4.0 carries for our line**: TF_GLM_KV_SPLIT=1 (#3676,
+  the KV owner classes — opt-in), TF_GLM_PRICED_WINDOWS=1 (#4573,
+  the DFlash2 verify windows priced from measured startup timings —
+  opt-in, outputs unchanged), the mul1 EXL3 expert loader (an
+  all-mul1 checkpoint refuses with a reason; our mcg loads as
+  before), TF_CUDA_HOST_WFE=1 (the aarch64 RoCE proxy wait — our
+  exact hardware path), the prompt-cache spill/restore pinning.
+- **The #5679 knobs stay** — no repair of the shared-expert overlap
+  order landed; the c17cf159d carrier stands.
+
+**The compose** (the release-rebase method): the composed v1.3.10
+ground rebuilt (pristine 45aae07b + the active 17), v1.4.0 merged —
+**17 conflict regions in 9 files resolved**, the headline union
+being the fp8-pages marriage re-threaded through upstream's
+kv-split rework: upstream rebuilt the Paged/State layout around the
+KV owner classes (split/ltable/classCap) while our 003 rebuilt it
+around the fp8 page layout (kv8/ls/pageBytesOf) — the union fuses
+both (the kv8 layout carries when !split; the classes ride beside;
+the pagedBytesOf signature grew the split param).
+
+**The store re-gen**: five members re-cut (001, 002, 003, 010,
+012), the rest verbatim/markers. **The round-trip gate GREEN on the
+first replay: pristine v1.4.0 + the store = the composed tree, 0
+diffs.**
+
+**The gates**: the store synced, the pin flipped (ebc4d296e, 40
+chars, the rev-parse-into-a-variable form — the round-187 lesson
+applied), the v140val battery staged (the knobs riding every
+restart). DRY_RUN green. The launch follows the digest.

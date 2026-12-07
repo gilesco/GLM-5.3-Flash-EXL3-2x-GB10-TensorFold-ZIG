@@ -448,3 +448,4 @@
 | [round 185] (round 185) BENCHCARD320 QUALIFIES: THE v3.2.0 CARD RENDERS, THE | docs/LAUNCH.md | — | qualified |
 | [round 186] (round 186) THE FIFTEENTH BUMP STAGED: v1.3.10 (TWO RELEASES IN | docs/LAUNCH.md | — | — |
 | [round 187] (round 187) THE FIFTEENTH BUMP QUALIFIES AND IS PROMOTED: | docs/LAUNCH.md | — | qualified |
+| [round 188] (round 188) THE SIXTEENTH BUMP STAGED: v1.4.0 — THE MINOR GATE, | docs/LAUNCH.md | — | — |
