@@ -63,7 +63,7 @@ the composed tree (branch compose-v136) — the before-state anchors at the
 tree the earlier members left; the round-trip verifies byte-exact
 (pristine v1.3.6 + the store = the composed tree, zero diffs).
 diff --git a/zig/kernels/cuda/exl3_experts.cu b/zig/kernels/cuda/exl3_experts.cu
-index 24736efa7..84a2faedc 100644
+index a2a440dbd..c8e5d853a 100644
 --- a/zig/kernels/cuda/exl3_experts.cu
 +++ b/zig/kernels/cuda/exl3_experts.cu
 @@ -7,6 +7,7 @@
@@ -74,7 +74,7 @@ index 24736efa7..84a2faedc 100644
  
  // ---------------------------------------------------------------------------------------------------------------
  
-@@ -25,16 +26,52 @@ extern "C" __global__ void tf_exl3_grouped_1(tf_exl3::GroupedArgs a) {  // mcg,
+@@ -30,16 +31,52 @@ extern "C" __global__ void tf_exl3_grouped_1(tf_exl3::GroupedArgs a) {  // mcg,
      tf_exl3::grouped_body<1, 8, 4, GROUPED_LOAD>(a, blockIdx.x, blockIdx.y, blockIdx.z);
  }
  
@@ -131,7 +131,7 @@ index 24736efa7..84a2faedc 100644
  struct GroupArgs {
      const int* pick; // int32 [rows * slots]
      int* uids; // int32 [nexp_max]
-@@ -45,54 +82,10 @@ struct GroupArgs {
+@@ -50,54 +87,10 @@ struct GroupArgs {
  
  extern "C" __global__ void __launch_bounds__(GROUP_THREADS) tf_exl3_group(const GroupArgs a) {
      extern __shared__ int sh_pick[];
@@ -187,7 +187,7 @@ index 24736efa7..84a2faedc 100644
  }
  
  // Program (slot, 128-block of K, matrix): Xh = fp16((x * suh) @ H) for gate and up of every routed slot (pick < E).
-@@ -109,6 +102,8 @@ struct RotInArgs {
+@@ -114,6 +107,8 @@ struct RotInArgs {
  };
  
  extern "C" __global__ void tf_exl3_experts_rot_in(const RotInArgs a) {
@@ -196,15 +196,16 @@ index 24736efa7..84a2faedc 100644
      const int p = blockIdx.x, blk = blockIdx.y, mat = blockIdx.z;
      const int e = a.pick[p];
      if (e < 0 || e >= a.experts) return;
-@@ -176,5 +171,7 @@ void gateup_store(const GateUpArgs& a, int p, int n, int lane, float (&v)[4]);
-
+@@ -176,6 +171,8 @@ __device__ __forceinline__ void gateup_store(const GateUpArgs& a, int p, int n,
+ }
+ 
  extern "C" __global__ void tf_exl3_gateup_epilogue(const GateUpArgs a) {
 +    pdl_wait();  // a dependent launch on the decode chain: z is the grid before's; no-op otherwise
 +    pdl_trigger();
      const int p = blockIdx.x, blk = blockIdx.y;
      const int e = a.pick[p];
      if (e < 0 || e >= a.experts) return;
-@@ -193,9 +190,11 @@ struct DownArgs {
+@@ -237,9 +234,11 @@ struct DownArgs {
      const int* pick; // int32 [P]
      const half* svh_d; // fp16 [E, D]
      float* y; // fp32 [P, D]
@@ -217,7 +218,7 @@ index 24736efa7..84a2faedc 100644
  };
  
  extern "C" __global__ void tf_exl3_down_combine(const DownArgs a) {
-@@ -230,13 +229,21 @@ extern "C" __global__ void tf_exl3_down_combine(const DownArgs a) {
+@@ -274,13 +273,21 @@ extern "C" __global__ void tf_exl3_down_combine(const DownArgs a) {
      if (k != 0) return;
      float acc[4] = {0.f, 0.f, 0.f, 0.f};
      for (int q = 0; q < a.slots; ++q) {
@@ -240,7 +241,7 @@ index 24736efa7..84a2faedc 100644
  #pragma unroll
      for (int j = 0; j < 4; ++j) a.out[(size_t)r * a.d + n + j] = acc[j];
  }
-@@ -282,9 +289,8 @@ extern "C" __global__ void tf_exl3_prompt_rotate(const __nv_bfloat16* __restrict
+@@ -326,9 +333,8 @@ extern "C" __global__ void tf_exl3_prompt_rotate(const __nv_bfloat16* __restrict
      for (int j = 0; j < 4; ++j) o[j] = __float2half_rn(v[j] * HAD_SCALE);
  }
  
@@ -252,7 +253,7 @@ index 24736efa7..84a2faedc 100644
          const uint64_t* __restrict__ Tg, const uint64_t* __restrict__ Tu, const int* __restrict__ items, const int* __restrict__ counts,
          const int* __restrict__ members, const half* __restrict__ svh_g, const half* __restrict__ svh_u, const half* __restrict__ suh_d,
          half* __restrict__ xd, int K, int N, int xdiv, float limit, int act_mode, int skip) {
-@@ -294,34 +300,95 @@ __device__ __forceinline__ void prompt_gu(const half* __restrict__ Xg, const hal
+@@ -338,34 +344,95 @@ __device__ __forceinline__ void prompt_gu(const half* __restrict__ Xg, const hal
      const int e = items[3 * item];
      if (e == skip) return;
  
@@ -363,7 +364,7 @@ index 24736efa7..84a2faedc 100644
      __shared__ int rows_sh[TPM];
      const int cb = blockIdx.x, item = blockIdx.y;
      if (item >= counts[0]) return;
-@@ -331,12 +398,40 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
+@@ -375,12 +442,40 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
      if (threadIdx.x < TPM) rows_sh[threadIdx.x] = (int)threadIdx.x < cnt ? members[first + threadIdx.x] : -1;
      __syncthreads();
      const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
@@ -406,7 +407,7 @@ index 24736efa7..84a2faedc 100644
          __syncthreads();
          for (int i = warp; i < TPH && hf * TPH + i < cnt; i += TNW) {
              const int p = rows_sh[hf * TPH + i];
-@@ -355,17 +450,25 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
+@@ -399,17 +494,25 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
      }
  }
  
@@ -442,7 +443,7 @@ index 24736efa7..84a2faedc 100644
  }
  
  // Mixed widths (a K2 an expert: full GLM-5.3's EXL3): one launch a width over every item, the others' items left alone.
-@@ -404,20 +507,56 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_gu_m8(const
+@@ -448,20 +551,56 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_gu_m8(const
  // Down of the layer's 2-bit experts (tf_exl3_prompt_down's arguments, then each expert's width).
  extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_m4(const half* __restrict__ Xd, const uint64_t* __restrict__ Td,
          const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members, const half* __restrict__ svh_d,
@@ -505,7 +506,6 @@ index 24736efa7..84a2faedc 100644
 +        prompt_down<8>(Xd, Td, svh_d, y, K, D, ys, yrow, smem_raw, rows_sh, cb, e, cnt, warp, lane);
 +    }
  }
-
 diff --git a/zig/src/cuda/exl3_prompt.zig b/zig/src/cuda/exl3_prompt.zig
 index a9733bf04..c9540dd69 100644
 --- a/zig/src/cuda/exl3_prompt.zig
@@ -561,12 +561,11 @@ index a9733bf04..c9540dd69 100644
          if (built(w.d)) {
              try go(if (w.d == 6) k.down_k6 else k.down, s, .{ l.dims / 256, items, 1 }, 256, dn);
          } else for (k.down_m, mixed_widths) |f, k2| {
-
 diff --git a/zig/src/families/glm/cuda_exl3.zig b/zig/src/families/glm/cuda_exl3.zig
-index fe7b80e8e..4c732e04b 100644
+index c46e5d47e..57963bb6a 100644
 --- a/zig/src/families/glm/cuda_exl3.zig
 +++ b/zig/src/families/glm/cuda_exl3.zig
-@@ -343,6 +343,31 @@ fn compact(k: *const Kernels, stream: cuda.Stream, w: Experts, sc: Scratch, x: u
+@@ -367,6 +367,31 @@ fn compact(k: *const Kernels, stream: cuda.Stream, w: Experts, sc: Scratch, x: u
      }
  }
  
@@ -597,4 +596,4 @@ index fe7b80e8e..4c732e04b 100644
 +
  test {
      _ = @import("cuda_exl3_test.zig");
- }
+     _ = @import("cuda_admit.zig");
