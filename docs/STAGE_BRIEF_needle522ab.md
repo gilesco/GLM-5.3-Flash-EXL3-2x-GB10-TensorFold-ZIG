@@ -32,14 +32,17 @@ PRISTINE v1.4.0 arm (no patches) — same window, same discipline.
 - The arms: the promoted store arm (the standing restart) vs the
   PRISTINE arm (PATCHES="" — config.sh's own default; the
   prepare fingerprint changes, the image rebuilds — ~7 min).
-- The load: the bench's `--needle-only --needle-lengths 522240
-  --needle-depths 2` gives exactly the two-giant-cells shape
-  that crashed (d0% then d25% at 522K, sequential, parallel 1,
-  thinking-on) — the crash boundary reproduced in 2 cells
-  (~13 min) instead of the full column. The d0 cell completed
-  cleanly in round 198; the d25 cell crashed. If BOTH arms
-  complete the two cells, the full column runs on the survivor
-  arm as the extension (the same window's phase continues).
+- The load: `--needle-only --needle-lengths 1 --needle-depths 5`
+  — the 522K column at all five depths (~29 min/arm). CORRECTED
+  from the first staging (the round-199 lesson):
+  `--needle-lengths`/`--needle-depths` are STEP COUNTS, not
+  values — the first staging passed `--needle-lengths 522240
+  --needle-depths 2`, which built 522,240 sizes × 2 depths =
+  over ONE MILLION cases and sat "working with zero output"
+  for 40 minutes building the grid before the first request
+  (the (user) killed it; the bench log held one line). The
+  corrected load IS the round-198 boundary: d0% completed
+  there, d25% crashed.
 - The engine-log capture rides (the position-marked method).
 - The engines must be BYTE-DIFFERENT only in the store: both
   arms' serve lines recorded; the pristine arm's boot line must
