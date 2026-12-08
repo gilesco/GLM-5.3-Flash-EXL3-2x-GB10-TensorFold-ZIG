@@ -6768,3 +6768,56 @@ receipt wrote, both python subshells parsed and ran — the same
 verification that caught the round-196 quote mangling caught
 nothing this time). DRY_RUN green; phase-lint 0 classes; the
 80-col baseline holds.
+
+## (round 198 cont.) THE CARD BATTERY: THE 522K COLUMN CRASHED THE
+## ENGINE AGAIN — SEQUENTIAL THIS TIME; THE PATCH-VALUE AUDIT ANSWERS
+## THE (USER) QUESTION (2026-12-08)
+
+**The receipt** (campaign-20261208-142223, w192918; rc=0): part 1
+(the battery: perf long + hardmode at parallel 2) ran CLEAN —
+hardmode 94 (204/218) on the promoted engine a third time, the
+long grid reproducing within noise (the d131K cold 84.5 s, the
+cached follow-up 1.55 s). Part 2 (the needle at parallel 1,
+thinking-on) reached **80% (16/20) — the d0%-510K cell RETRIEVED
+(the largest successful prompt on the line: 432,240 tokens)** —
+and then the engine CRASHED mid-prefill of the NEXT ~432K cell
+(died 242 s in, `CUDA_ERROR_ILLEGAL_ADDRESS` in a REAL compute
+kernel, grid 2048x32x1 — not the round-197 idler). The card
+stitch was correctly skipped (the phase's own guard).
+
+**The crash shape, now precise**: parallel 1 rules the round-197
+concurrency mechanism OUT. The boundary is GIANT CELL → GIANT
+CELL: 144K cells fine, 288K cells fine, the FIRST 432K cell
+completed, the SECOND 432K cell crashed. The KV store grew
+monotonically across the run (820 → 1,100 → 1,368 → 1,648 →
+1,928 → 2,212 pages of kept states) — each giant cell leaves a
+kept state behind, and no instrument on this line has ever run
+two 430K+ prefills back to back before this week. The round-197
+A/A never completed its 522K column either (the request-failed
+cells died before/at the same class) — so the store's record
+here: 0 completed second-giant-cells in 3 attempts.
+
+**The (user) patch-value audit — the answer**: the store is NOT
+redundant on receipts; every member carries a measured
+contribution (the per-patch table is now in ECOSYSTEM.md's new
+audit section). BUT the crash class is unreceipted territory —
+no instrument ever exercised it — so the patch hypothesis needs
+its A/B, and it is staged: `needle522ab` runs the needle's
+522K-column cells back to back on BOTH arms — the promoted
+store arm and the PRISTINE v1.4.0 arm (no patches) — same
+window, same serve discipline. Whichever arm survives (or both)
+attributes the crash.
+
+**Mia's repo re-read at its current head** (the (user) pointer):
+their issue #32 is OUR failure class (a 619,938-token retrieval
+returned `</think>` garbage with thinking off; thinking on
+fixed it — their troubleshooting row). Their 0015 (the E4M3
+pooled-keys .logical, 2026-11-20) is ALREADY in our store —
+ours landed 2026-11-06 in the composed marriage (verified: the
+003 body's tables() carries `.logical = c.ls != 0` on BOTH
+tables), two weeks before theirs. Their 0014's DFlash vocab
+check rides upstream `checkTokenIds` (927e5d2bb), absorbed at
+our v1.3.x mainlines. Their 0016 (KV_SHARD) we never ported
+(scoped in PORT_QUEUE). Their engine is TF 1.1.9 + 121 patches;
+ours is v1.4.0 + 17 members — "the direction has reversed: Ash
+mains, Mia backports" (round 143's inventory).

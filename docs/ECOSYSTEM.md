@@ -651,3 +651,45 @@ compensating reorder or a knob default flip would restore the
 +3% without the loop. We post nothing; this section is the
 receipt (campaigns 20261202-125123/-131323/-132830, LAUNCH rounds
 166–179).
+
+## The patch-value audit (the (user) 2026-12-08 question: do our
+## patches still contribute, or are they redundant on v1.4.0?)
+
+Every member of the 17-patch store carries a RECEIPTED contribution —
+the question is answered per-patch from the adoption and bump receipts,
+not from memory. The provenance: 11 of 17 port from Mia's fork recipes
+(the RTX PRO 6000 recipe's series + the 1104 recipe), 3 are this line's
+own fixes (005 pagerows, 006 selist, 011 zclose), 3 are ported from the
+sibling recipe's ports of upstream ideas (010 tools256, 018 callquote)
+— and 2 of the fork's own later fixes we independently pre-empted
+(the Mia-0015 E4M3 pooled-keys `.logical` landed in our composed
+marriage 2026-11-06, two weeks before their 2026-11-20 patch; the Mia-
+0014 DFlash vocab check rides upstream's `checkTokenIds` absorbed at
+our v1.3.x mainlines).
+
+| Patch | Provenance | Receipted contribution | Status on v1.4.0 |
+|---|---|---|---|
+| 001-absorb-mma | Mia 0041 | +8.0% prefill, outputs bit-equal | load-bearing (the marriage's host) |
+| 002-exl3prompt | Mia 0007+0008 | routed experts −28%; the prefill lever | load-bearing |
+| 003-fp8-pages | Mia 1104 0017-0025, composed | fp8 KV on pages: 6,380 B/token vs 13,056 bf16 — the pool doubles; upstream still refuses fp8-on-pages | LOAD-BEARING (upstream has not landed the mode) |
+| 004-packed-s2 | Mia 0009 | 1.07-1.09x on GLM's mm kernels | load-bearing |
+| 005-pagerows-fix | ours | the pool page-rows fix (the canary) | load-bearing |
+| 006-selist-fix | ours | the E4M3 selection-Table fix; the hardmode battery's 75→94 | load-bearing (a correctness fix, not perf) |
+| 007-attnfetch8 | Mia 0005+0011 | decode dense chunks 58→35 µs, sparse 72→41-44 | load-bearing |
+| 008-loaddirect | Mia 0006+0010 | the load wall 103→83 s | load-bearing |
+| 009-moeside | Mia 0005+0011 | a MoE layer 70.6→60.6 µs (1 row), 96.5→84.9 (2) | load-bearing |
+| 010-tools256 | fork 0110-class | the unoffered-tool-call loop fix | quality |
+| 011-zclose | ours | the halt/self-improvement loop fix | quality |
+| 012-zmoe-fuse | Mia 0031-class | c4 +4.2%, c2 +1.0%, ITL −1.5% | load-bearing |
+| 013-zprompt | Mia 0078+0079 | gate/up 1.177x, down 1.161x, energy −9-10%/call | load-bearing |
+| 014-zs2 | Mia fork | the prompt GEMM loads −8-12%/call | load-bearing |
+| 015-zshfl | Mia 0081 | gate/up, down −14.0% at 1-32 rows | load-bearing |
+| 016-zstep | Mia 0082 | the chain −6.9 to −14.5% at 1-32 rows | load-bearing |
+| 018-callquote | fork 0103 | the quoted-call parse fix | quality |
+
+The honest gap in the record: the crash class the needle's giant
+cells exposed (the second ~432K prefill faulting with a grown KV
+store) is UNRECEIPTED — no instrument on the line has ever run it
+before this week, on any engine version. The needle522ab A/B (the
+store arm vs the pristine arm) attributes it. The 017-topk4b sweep
+cell is opt-in and out of the serving default.
