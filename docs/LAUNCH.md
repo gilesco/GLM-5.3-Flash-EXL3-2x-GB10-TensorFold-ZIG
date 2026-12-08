@@ -6434,3 +6434,35 @@ layer cache deliberately when the overlay files' bytes were
 previously staged from a stale store — the fingerprint gate sees
 the STORE hash change but buildkit's COPY layer keys on the staged
 bytes it last saw.
+
+## (round 192) THE v1.4.0 PROMOTION START FAILED — THE RANK-ALIAS
+## MIGRATION NEVER REACHED THE PRODUCTION REPO'S start.sh; FIXED (2026-12-07)
+
+**The failure**: the promotion's serving swap (the pin moved to
+ebc4d296e, the store synced, the image built clean —
+`tensorfold-native 1.4.0`) died at the engine open: rank 0's
+container exited with `TF_GLM_WORLD was replaced by --tp in 1.4.0`.
+The start.sh migration (c71b80e) landed in the TESTING repo only —
+the production repo's start.sh still carried
+`-e TF_GLM_RANK -e TF_GLM_WORLD` in rank_env, and 1.4.0 refuses the
+aliases at the open (proven live on the release binary earlier in
+the bump).
+
+**The fix**: the same migration applied to the production repo's
+start.sh (its copy is pre-rewrap, so the hunks were re-applied, not
+lifted): `--tp $TP` in the shared ARGS, `--rank 0`/`--rank 1` in
+each rank's own command tail, the alias envs gone. bash -n clean;
+DRY_RUN verified: both ranks carry `--tp 2`, each its own `--rank`,
+zero alias env in the docker commands. Committed in the production
+repo (0073cf6).
+
+**The state**: production is DOWN; the failsafe (vllm_node) holds
+8000 (host networking). The crash-net retries every 5 min with the
+fixed script — each attempt fails on the held port and cleans up.
+The user stops the failsafe and starts production manually.
+
+**The lesson**: the promotion checklist's start.sh-migration item is
+per-repo — a migration committed to the testing repo does not reach
+the production repo's copy (the repos share no scripts); every
+promotion step that touches a script must name the production
+checkout's ACTUAL file (the round-180 rule, now with receipts).
