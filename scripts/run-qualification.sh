@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val stdmetrics}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val stdmetrics needle510}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val stdmetrics; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val stdmetrics needle510; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3171,6 +3171,92 @@ except Exception as e:
       >> "$P"
   fi
   touch "$OUT/.stdmetrics.done"
+fi
+
+# ---------------------------------------------------------------------------
+# needle510 — the reproduction: the stdmetrics battery's needle section lost
+# the whole ~510K column (5 cells "(request failed)" — is_error, not a
+# retrieval miss; the same grid passed 20/20 on v1.3.8 four days earlier,
+# campaign-20261204-152458, configs byte-identical incl. the fingerprint).
+# The v140val battery never ran the needle — this is the first needle read
+# on the promoted engine, and it regressed. The engine's own logs died with
+# the testing container; the bench's error detail is debug-level (suppressed).
+# This phase re-runs ONLY the 510K column (--needle-lengths 522240: 5 cells
+# ~32 min at parallel 2), captures the engine's docker logs during the cells
+# (an admission refusal prints its own arithmetic — a refusal is a receipt),
+# and records the HTTP status of a direct fill attempt. Session-specific
+# phase; retires with its receipt.
+# ---------------------------------------------------------------------------
+if want needle510 && ! phase_done needle510; then
+  log "=== needle510 (the reproduction: the 510K column that errored"
+  log "on the promoted engine — the engine's own logs captured)"
+  P="$OUT/35-needle510.md"; : > "$P"
+  echo "# needle510 (the needle 510K column reproduction on the promoted" \
+    "v1.4.0 config; the engine logs captured during the cells)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_stdmetrics.md (the kill criteria:" \
+    "no anchors re-dating from a partial; the receipt records it)" >> "$P"
+  echo "- the prior: the stdmetrics needle 15/20 — the 522K column" \
+    "(request failed) x5; v1.3.8 passed 20/20 (campaign-20261204-152458," \
+    "the configs byte-identical)" >> "$P"
+  # the standing restart: the promoted config; the #5679 knobs ride it
+  echo "## the standing restart (the promoted config)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "needle510: the qualification arm refused to serve"
+  fi
+  # the engine-log capture: mark the position now, read the delta after
+  echo "## the cells (only the 522K column; --parallel 2)" >> "$P"
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+  mkdir -p "$OUT/n510"
+  NRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" \
+    run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai \
+    --tokenizer "$MODEL_ID" \
+    --seed 42 --needle --needle-only --needle-lengths 522240 \
+    --parallel 2 --timeout 240 --no-live \
+    --label "needle510" --output-dir "$OUT/n510" \
+    --json-file "$OUT/n510/result.json" \
+    2>&1 | tee "$OUT/n510/bench.log" | tail -12 || NRC=$?
+  echo "- the bench exit: $NRC" >> "$P"
+  # the needle score from the stored run
+  python3 -c "
+import sqlite3, json
+try:
+    db = sqlite3.connect('data/benchmarks.sqlite')
+    r = db.execute('select scores_json from scenario_runs'
+                   ' order by rowid desc limit 1').fetchone()
+    s = json.loads(r[0])
+    print('- the needle:', s.get('retrieved'), '/', s.get('total'),
+          '| errors:', s.get('errors'),
+          '| incomplete:', s.get('incomplete'))
+    for c in s.get('cells') or []:
+        if c.get('context_tokens', 0) > 500000:
+            print('  522K@d%s: found %s is_error %s' % (
+                c.get('depth_percent'), c.get('found'),
+                c.get('error')))
+except Exception as e:
+    print('- the needle parse failed:', e)
+" >> "$P" 2>&1 || true
+  # the engine's OWN lines during the cells: the admission refusals print
+  # their arithmetic; the errors/warnings are the receipt
+  echo "## the engine's lines during the cells" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    | grep -viE "GET /metrics|POST /v1/chat" | head -40 \
+    | cut -c1-190 | sed 's/^/  /' >> "$P"
+  echo "- (the full delta: $OUT/n510-engine.log)" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    > "$OUT/n510-engine.log"
+  touch "$OUT/.needle510.done"
 fi
 
 if want v140val && ! phase_done v140val; then

@@ -6521,3 +6521,42 @@ campaign-20261204-152458 — the same restart discipline and
 one-invocation shape; the diff: the LONG preset and the extraction),
 the alternatives rejected. DRY_RUN green; the phase-lint 0 failing
 classes; the 80-col ratchet holds at the baseline.
+
+## (round 194) STDMETRICS RAN CLEAN ON THE PERF PANELS BUT THE NEEDLE
+## LOST THE 510K COLUMN ON THE PROMOTED ENGINE — THE REPRODUCTION
+## STAGED (2026-12-08)
+
+**The battery** (campaign-20261208-084415, w2559956; rc=0): the
+stdmetrics phase ran the bench's own pipeline end to end on the
+promoted v1.4.0 config — the LONG perf preset (the card's
+long-context panel fed for the first time: depth 0/16K/32K/64K/
+131K at c=1 with prefix caching — the cold TTFT grows 1.3 s →
+20.7 s → 41.7 s → 84.9 s while the CACHED follow-up holds
+1.47-1.56 s at every depth; the prefill holds ~1,545-1,590 t/s
+cold and ~1,356-1,390 cached), hardmode **94 (204/218) holds on
+the promoted engine**, and the card re-rendered from the stored
+session (9ddc8e13) into docs/results-card.svg — the README's
+headline now shows the promoted engine. The long-grid extraction
+for the anchors' re-dating is in the receipt (34-stdmetrics.md).
+
+**The regression**: the needle section read **75% (15/20)** — the
+entire ~510K column failed as `(request failed)` (is_error: all
+five cells error:true, not retrieval misses). The same grid passed
+**20/100% on v1.3.8 four days earlier** (campaign-20261204-152458)
+with **byte-identical configs** (same fingerprint 44b59d79e7c9,
+seed 42, lengths 1024/174762/348501/522240). The v140val battery
+never ran the needle — this is the first needle read on the
+promoted engine. The engine's own logs died with the testing
+container; the bench's error detail went to a debug-level logger
+(suppressed) — the failure mode is UNRESOLVED on this receipt.
+
+**The verdict against the brief**: the kill criterion holds — no
+anchors re-dating from a partial; the perf panels and the card
+stand, the needle 75 is recorded as the promoted engine's first
+needle read with the 510K column unmeasured. **The reproduction
+is staged**: `needle510` re-runs ONLY the 522K column (--needle-
+lengths 522240, 5 cells, ~32 min), captures the engine's docker
+logs during the cells (an admission refusal prints its own
+arithmetic — a refusal is a receipt), and records the score from
+the stored run. If the column errors again, the receipt carries
+the engine's own lines this time.
