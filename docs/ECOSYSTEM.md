@@ -652,6 +652,33 @@ compensating reorder or a knob default flip would restore the
 receipt (campaigns 20261202-125123/-131323/-132830, LAUNCH rounds
 166–179).
 
+## The giant-cell crash attribution (the round-200 A/B,
+## campaign-20261208-172028): the store's fp8-pages + kept-state path,
+## NOT upstream
+
+The needle's 522K column crashed the engine four times this week
+(parallel 2, parallel 1 twice, and a third sequential instance in
+the bisect's store arm) — the A/B attributes it: **the pristine
+v1.4.0 arm (no patches, upstream bf16-pages KV) ran the same
+522K column 5/5 CLEAN with zero CUDA errors** — at HALF the pool
+size (2,213 pages vs the store arm's 4,362), so memory pressure
+is exonerated too. The promoted store arm crashed at d50% its
+third time (the same `CUDA_ERROR_ILLEGAL_ADDRESS`, grid
+2048x32x1, both ranks). The boundary shifts one cell later on a
+fresher kept-state store (d25 on a full store, d50 on a fresh
+one) — the signature of a stale-state interaction on the fp8
+page path, not a capacity or concurrency one.
+
+**Finding quality for upstream** (data, not filed — the no-
+posting rule): upstream's bf16-pages KV survives back-to-back
+~432K prefills with kept states; our fp8-pages marriage's
+page-table path does not when kept states accumulate. The
+suspect class is the same one our own 006-selist-fix was (the
+E4M3 page tables bit-clean while pages allocate in order,
+corrupting once they recycle — the marriage's later page
+lifecycle). The bisect (giantbisect, staged): the kept-state
+knob surface against the marriage.
+
 ## The patch-value audit (the (user) 2026-12-08 question: do our
 ## patches still contribute, or are they redundant on v1.4.0?)
 
