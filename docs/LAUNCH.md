@@ -6876,3 +6876,54 @@ prefill), not a capacity one.
 arm-2 re-run needs the KV_CACHE fix (committed) — the next
 window completes the A/B's pristine arm and closes the
 attribution.
+
+## (round 200) THE A/B CLOSES: THE GIANT-CELL CRASH RIDES THE STORE,
+## NOT UPSTREAM — THE PRISTINE ARM RAN 5/5 CLEAN; THE BISECT NARROWS
+## TO THE MARRIAGE (2026-12-08)
+
+**The receipt** (campaign-20261208-172028, w407067; rc=0): both
+arms ran in one window. **Arm 1 (the promoted 17-patch store,
+fp8-pages)**: the d50 crash AGAIN — d0/d25 retrieved, d50 died
+mid-prefill (`CUDA_ERROR_ILLEGAL_ADDRESS`, grid 2048x32x1, both
+ranks lost; 432,118 tokens in). Its third instance, byte-for-byte
+the same signature. **Arm 2 (PRISTINE v1.4.0, no patches,
+upstream bf16-pages KV)**: **ALL FIVE giant cells completed and
+RETRIEVED — 5/5, zero errors, zero CUDA lines** — with the pool
+at HALF the fp8 pool's size (2,213 pages vs 4,362; the bf16
+latent cache holds half the tokens per page). The needle on the
+pristine arm read **100% at 522K at every depth — the first
+100% giant-column read on this line**.
+
+**The attribution**: the crash rides OUR STORE, not upstream.
+And the memory-pressure explanation is DEAD — the pristine arm
+survived five giant cells on half the pool. The defect is a
+store-correctness interaction: kept states from earlier giant
+cells + the next giant prefill, on the fp8-pages path. The
+fp8-pages marriage (003) is the load-bearing suspect (the E4M3
+page path with the kept-state store — the class our own
+006-selist-fix was: bit-clean while pages allocate in order,
+corrupting once they recycle); the boundary shifting one cell
+later on a fresher store fits exactly.
+
+**The bisect plan** (staged next window): the store's members
+split into two candidate classes — (a) the marriage's page-table
+path (003 + 005 + 006), (b) the kept-state/store-path members
+(011 zclose touches the halt path; the store grew via the kept
+states). The A/B: the marriage-minus-store knobs is not
+available (the store IS the marriage), so the first bisect arm
+runs the store with `TF_GLM_PROMPT_STEPS=0` already set... the
+real instrument: the giant-column load on the marriage with the
+KEPT-STATE path disabled (the engine's kept-states knob, if the
+surface exists) vs the full store — the receipt names the knob
+after the desk check of the engine's env surface.
+
+**The user-visible state**: the 522K column stays OUT of the
+gate (the (user) round-195 ruling holds — the gate is 348K,
+15/15, and the store arm passed d0+d25 at 522K before the
+crash). The needle gate is UNCHANGED; the finding is the
+engine-side defect record + the bisect.
+
+**The receipts corrections from this run**: the round-199 arm-2
+refusal was my staging error (KV_CACHE=bf16 — the gate takes
+empty or fp8 only); the pristine arm served at KV_CACHE unset.
+The bisect's first A/B is staged as `giantbisect` next sitting.

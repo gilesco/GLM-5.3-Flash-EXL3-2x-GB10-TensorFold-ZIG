@@ -461,3 +461,4 @@
 | [round 198] (round 198) THE STANDING CARD BATTERY STAGED — TWO SESSIONS, ONE | docs/LAUNCH.md | — | — |
 | [(round 198 cont.) THE CARD BATTERY: THE ] (round 198 cont.) THE CARD BATTERY: THE 522K COLUMN CRASHED THE | docs/LAUNCH.md | — | — |
 | [round 199] (round 199) THE PARAMETER VOID + THE CORRECTED A/B: THE CRASH IS | docs/LAUNCH.md | — | VOID |
+| [round 200] (round 200) THE A/B CLOSES: THE GIANT-CELL CRASH RIDES THE STORE, | docs/LAUNCH.md | — | — |
