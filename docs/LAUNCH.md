@@ -6664,3 +6664,63 @@ discipline and grid; the diff: needle-only + the flag + the
 updated bench). DRY_RUN green; phase-lint 0 failing classes;
 the phase's python block compile-verified against the real DB
 before any launch; the 80-col baseline holds.
+
+## (round 197) NEEDLENOTHINK: THE ENGINE CRASHED — TWO CONCURRENT
+## ~288K PREFILLS KILLED BOTH RANKS; THE (USER) PARALLEL RULING IS
+## THE MECHANISM (2026-12-08)
+
+**The receipt** (campaign-20261208-133147, w116301; rc=0 — the flow
+restored production cleanly): the needle under `--no-think` read
+11/20 with 9 errors — but the engine's own captured log (the
+position-marked capture the needle510 method) shows the run ended
+in a CRASH, not a score: `cuStreamSynchronize:
+CUDA_ERROR_ILLEGAL_ADDRESS (700)` at the d25%-340K cell, two
+~288K-token prefills in flight simultaneously (`--parallel 2`),
+`CudaContextLost` propagating to both ranks within seconds. The
+engine completed a 288,475-token cell fine (sequential), then
+died while TWO ~288K prefill-concurrently — the largest
+engine-fatal event the line has recorded from a bench load
+pattern, and the first crash of the promoted v1.4.0 engine.
+
+**The (user) ruling, extended by the mechanism**: `--parallel 2`
+on the needle means two whole grid cells' prefills in flight (the
+bench's `--parallel` is a semaphore over plugin cells — verified
+in `plugins/_runner.py::run_concurrent_items`). The needle md
+itself warns parallel is "faster, at the cost of loading the
+server with concurrent long prompts". On this pair the cost is
+engine-fatal at large cells. **The needle runs at `--parallel 1`
+from here**; hardmode keeps parallel 2 (short scenarios, and it
+speeds the wall — the user's own framing).
+
+**The thinking question closes inverted**: `--no-think` did not
+save the 340K column — it died 4/5 (vs thinking-on's clean 15/15
+at 348K in the stdmetrics batteries) and the crash happened
+DURING it. The honest read: thinking-off changed the request
+pattern (faster cell turnover, tighter back-to-back large
+prefills) and removed nothing that mattered; the concurrency was
+the killer. The 348K gate (15/15, thinking-on, parallel 2 from
+the stdmetrics batteries) STANDS — both stdmetrics runs passed
+348K cleanly WITH parallel 2 and thinking on; this run's 340K
+failures are the crash cohort, not a retrieval read.
+
+**The invalid numbers**: this run's 55% / ★★ Weak / effective
+context ~174,762 is a crash-cohort read, not a gate measurement —
+the receipt records it as such; nothing re-dates from it.
+
+**The bench skill** (the (user) request, same sitting): the
+complete operating study became the `tool-eval-bench` skill
+(~/.config/opencode/skills/tool-eval-bench/) — the flag
+semantics (--parallel vs --concurrency), the timeout/thinking
+model, the needle reading rules (estimates run 10-17% small;
+request failures ARE needle misses), the fingerprint/session/
+resume model, the card pipeline, the engine-crash triage
+pattern, and this incident's lessons log.
+
+**Next battery** (staged next sitting): the best-practice full
+card line — `--hardmode --perf --perf-preset long` at parallel 2
++ the needle as its OWN `--needle-only` run at parallel 1, then
+`card --run <battery> --run <needle>` (the card takes repeatable
+--run ids from different sessions) — plus the accuracy plugins
+the card's tip names (--gsm8k --mmlu --mmlu-pro --ifeval), the
+anchors' re-dating from the bench's long grid riding the same
+receipt.
