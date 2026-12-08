@@ -7120,3 +7120,44 @@ docs/STAGE_BRIEF_giantlaunchsync.md; the three candidates: the fp8 page
 writer, the KDA prep, the PAGED8 chunk reader). The #6975 admission
 refusals now ride production — the giant-cell crash surface carries
 upstream's admission shape for the first time since the bisect.
+
+## (round 202, cont. 2) THE GIANTLAUNSYNC VOID: THE KNOB DIED ON THE
+## ENV-FORWARD PREFIX RULE — RENAMED TF_GLM_LAUNCH_SYNC, THE STORE
+## REGENERATED, THE INSTRUMENT RE-ARMS (2026-12-08)
+
+**The void** (campaign-20261208-225739, w911236; the window itself
+rc=0 but the instrument never armed): the two back-to-back 522K cells
+ran and the crash REPRODUCED — d0 and d25 completed (✅✅), d50/d75/d100
+all died "(request failed)", the engine log carries the sticky-700
+signature again (`cuLaunchKernel: CUDA_ERROR_ILLEGAL_ADDRESS; kernel ?,
+grid 2048x32x1, block 512x1x1`), the second cell died mid-prefill at
+432,118 tokens after 156 s. But **the sync-each never armed**: the
+container env read `TF_LAUNCH_SYNC=1: 0` — the phase's K=V pair reached
+config.sh's environment (the same path KV_CACHE rides), but
+`env_args()`'s prefix filter (`TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV
+|NCCL_`) drops `TF_LAUNCH_` — no prefix matches. The round-139 knob name
+predates the filter's discipline; the instrument has no observable on
+the outside, and the receipt's own desk-check line ("a zero-count is
+the env-forward path failing") is what caught it.
+
+**The fix**: the knob renamed `TF_LAUNCH_SYNC` → `TF_GLM_LAUNCH_SYNC`
+(the TF_GLM prefix the rule carries natively; the GLM-line diagnostic's
+natural home). The compose tree's launch.zig renamed (4 sites), the
+store regenerated from the renamed compose `a9efe7023` (the round-trip
+GREEN on a fresh worktree — zero diffs), the phase body renames with
+it, and the 023 header's provenance notes the rename. The stage brief's
+knob name updates.
+
+**The lessons**: (a) **the env-forward prefix rule is the contracts
+surface** — a knob outside the prefixes dies silently at the docker
+boundary; the round-181 lesson's decisive comparison (the CONTAINER's
+env, not the config files) is now written into the phase itself as the
+arm-check; (b) an instrument's failure mode includes "the instrument
+did not arm" — the receipt must record the arm-check BEFORE the load
+verdict, and this one does now.
+
+**The state**: production is healthy on v1.4.1 (the promotion holds —
+the void is the instrument window's knob plumbing, not the bump); the
+re-armed instrument window launches next (the brief:
+docs/STAGE_BRIEF_giantlaunchsync.md; the three kernel candidates
+stand).

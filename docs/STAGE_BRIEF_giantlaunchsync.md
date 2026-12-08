@@ -7,7 +7,7 @@ died at `cuLaunchKernel: CUDA_ERROR_ILLEGAL_ADDRESS (700); kernel ?, grid
 2048x32x1, block 512x1x1` — the `?` because a sticky 700 surfaces at the
 FIRST launch after the fault: the submission-ordered ring names the next
 launch, not the one faulting in execution. The round-139 instrument
-(TF_LAUNCH_SYNC: sync the stream after EVERY launch) names the kernel that
+(TF_GLM_LAUNCH_SYNC: sync the stream after EVERY launch) names the kernel that
 faults IN EXECUTION — it pinned plan_scatter exactly this way. It runs on the
 v1.4.1-based testing serve after the bump window's gates land.
 
@@ -31,7 +31,7 @@ needed). The E4M3 page path carries the defect (the three-arm table, round
 ## The cost
 
 One window, the needle522ab store arm's load (the two 522K cells back to
-back) with TF_LAUNCH_SYNC=1 in the arm's env: every launch syncs, the first
+back) with TF_GLM_LAUNCH_SYNC=1 in the arm's env: every launch syncs, the first
 failing sync names the kernel. The sync-each cost ~seconds a prefill at
 round 139; the two-cell run costs its wall plus that. The window rides the
 v141val window's serve when the bump qualifies (one serve batch, fewer
@@ -44,8 +44,8 @@ bigger windows).
   instrument lands there once). The round-139 instrument landed as a tranche
   patch on the then-compose; this time it lands as `023-launchsync.patch`
   against v1.4.1 (the compose tree rebuilt at compose-v141), gated on
-  TF_LAUNCH_SYNC env — the env-forward path (TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE
-  |TF_KV|NCCL prefix rule) carries `TF_LAUNCH_SYNC` natively.
+  TF_GLM_LAUNCH_SYNC env — the env-forward path (TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE
+  |TF_KV|NCCL prefix rule) carries `TF_GLM_LAUNCH_SYNC` natively.
 - **The sticky-error surface**: the sync point is AFTER `launched()` records
   the launch; the first `cuStreamSynchronize` that returns 700 prints the
   LAST launch's name+shape plus the launch NUMBER — the exact-culprit line
@@ -54,10 +54,10 @@ bigger windows).
   an INERT member BEFORE the bump window — the round-191 lesson applied to
   the instrument itself: the compile gate must cover the FINAL tree in the
   staging sitting, not first compile inside a GPU window. The knob defaults
-  off — no serve path reads TF_LAUNCH_SYNC, the launch path's only change
+  off — no serve path reads TF_GLM_LAUNCH_SYNC, the launch path's only change
   is one lazy env read per process, so the v141val gates measure the bump's
   content with the instrument present-but-inert. The giant window runs the
-  SAME image with TF_LAUNCH_SYNC=1 explicitly (one image for both windows;
+  SAME image with TF_GLM_LAUNCH_SYNC=1 explicitly (one image for both windows;
   no fingerprint churn mid-round). DECIDED: 023-launchsync.patch joins the
   store and config.sh's PATCHES default NOW; production's promotion sync
   carries it (knob off) with the bump.
