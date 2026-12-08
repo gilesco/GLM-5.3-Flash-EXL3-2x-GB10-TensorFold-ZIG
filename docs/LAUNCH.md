@@ -7074,3 +7074,49 @@ for the fix design).
 sitting on the FINAL tree; the v141val window launches on green (the
 launch is the last action). The fix research (the giant-cell hunt)
 resumes ON the new base — the round-139 instrument rides with it.
+
+## (round 202, cont.) THE V141VAL WINDOW RAN — THE SEVENTEENTH BUMP
+## QUALIFIES: THE WITNESS 80cc3802 IDENTICAL (THE SEVENTEENTH
+## CONSECUTIVE), PRODUCTION PROMOTED LIVE ON v1.4.1 (2026-12-08)
+
+**The window** (campaign-20261208-220006, w823450, rc=0): the battery ran
+every gate on the v1.4.1 + the re-anchored store + the inert instrument —
+the same-bits greedy witness `80cc3802…` IDENTICAL (the seventeenth
+consecutive), the §2 content gates ALL PASS (g1 determinism, g2
+drafted=plain, g3 resumed=fresh, g4 concurrent=solo, g5 sampled), hardmode
+**94 ×2** on the v3.2.0 frame, the vision suite **4/4**, the walls
+**83/84 s**, the value bracket **75.9/75.9 tok/s** — +1.9% over the 74.5
+anchor, inside the ±5% order-matched band: **no row move**. Zero
+strict-TF_ refusals at boot. The compile gate's three staging-sitting
+catches (the pages-test seam, the launch wrapper's 11th arg, the
+tool_custom double prefix) held — **no void, first window green**: the
+round-190/191 void classes did not fire.
+
+**The promotion sync** (the same sitting): the production repo's store
+`patches/` and the image staging carry the testing store byte-for-byte
+(ALL 18 MEMBERS MATCH, the all-member cmp — the round-190 checklist); the
+production `local.sh` pin moved to `2ff9f5c33` with the qualifying receipt
+cited; the production `config.sh` PATCHES default carries the
+023-launchsync member; production restarted through its own scripts — the
+prepare's commit line `2ff9f5c33`, **18 patches staged**, the served
+version string `1.4.1`, healthy on 8000 in 133 s. The release watch's
+PIN_TAG moved to v1.4.1.
+
+**The discipline notes**: (a) the v141val phase's first landing committed
+patches but NOT the phase body — the commit message claimed it and the
+phase never rode the window's first staging; the launch DRY_RUN caught the
+phase name as unknown in the earlier sitting and the phase landed properly
+only after the diff-vs-message check (the staging checklist now reads the
+diff, not the message); (b) the guard's own SIGPIPE race
+(`ls -t results | head -1` under pipefail — exit 141 after every check
+passed, 93/200 reps) was fixed in the staging sitting; both lessons are
+the round-191 class applied to the staging path itself.
+
+**The next step** (the fix research resumes on the new base): the
+giant-cell window runs the same image with `TF_LAUNCH_SYNC=1` (the
+023-launchsync member rides; no fingerprint churn) — the faulting kernel
+named IN EXECUTION decides the fix design (the brief:
+docs/STAGE_BRIEF_giantlaunchsync.md; the three candidates: the fp8 page
+writer, the KDA prep, the PAGED8 chunk reader). The #6975 admission
+refusals now ride production — the giant-cell crash surface carries
+upstream's admission shape for the first time since the bisect.

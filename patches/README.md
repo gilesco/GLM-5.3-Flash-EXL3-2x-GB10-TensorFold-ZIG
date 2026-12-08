@@ -758,3 +758,30 @@ promoted repo follows on its next promotion sync.
   stagebrief'd in LAUNCH.md round 141 cont. 15 — the value gate reads the
   CONCURRENT steady-state instruments: c2/c4 decode, the ITL, hardmode holding
   95; QUALIFIED = joins config.sh's PATCHES default).
+
+## 023-launchsync.patch — ADOPTED 2026-12-08 (round 202; the round-139 instrument re-anchored)
+
+The sync-each diagnostic instrument: `TF_LAUNCH_SYNC=1` makes the launch
+wrapper (zig/src/cuda/launch.zig — every plain and cuLaunchKernelEx launch
+funnels through it) synchronize the stream after EVERY launch, so the first
+failing sync names the kernel that faulted IN EXECUTION — the line the
+round-139 kshardcheck receipt carried (`TF_LAUNCH_SYNC: launch #2893
+faulted IN EXECUTION: CUDA_ERROR_ILLEGAL_ADDRESS (700); kernel ?, grid
+30x1x1, block 256x1x1`). A CUDA error is sticky: without the sync,
+cuLaunchKernel returns 700 at the first launch AFTER the fault and the
+submission ring names the wrong kernel — the giant-cell crash's three
+instances all logged `kernel ?, grid 2048x32x1, block 512x1x1`, the shape
+of the launch AFTER the fault, not the culprit's.
+
+- The knob defaults OFF: no serve path reads TF_LAUNCH_SYNC; the launch
+  path's only change is one lazy env read per process — bit-inert.
+- Landed WITH the v1.4.1 rebase (not after) so the compile gate covers the
+  final tree in the staging sitting — the round-191 lesson applied to the
+  instrument itself: the compile gate must never first run inside a GPU
+  window.
+- Its first consumer: the giant-cell hunt
+  (docs/STAGE_BRIEF_giantlaunchsync.md) — the faulting kernel's name
+  decides the fix design (the fp8 page writer, the KDA prep, or the PAGED8
+  chunk reader).
+- OWNER: this line; STATUS: the instrument rides the store inert; the
+  giant window sets the knob explicitly.

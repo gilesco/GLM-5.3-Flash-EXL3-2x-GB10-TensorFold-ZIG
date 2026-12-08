@@ -10,27 +10,31 @@
 > never cross-compare). The section below the separator is the pre-re-target
 > record, kept for its receipts.
 
-**The current state (round 192, 2026-12-07, the v1.4.0 promotion)**: the engine is TensorFold
-**v1.4.0** (`ebc4d296e`, 2158 commits past v1.3.10; the alias retirement + the
-per-rank load prefetch ride) + the
-**adopted 17-patch store re-anchored** (the round-trip proven byte-exact — pristine
-v1.4.0 + the 17 patches = the composed tree; the fp8-pages marriage holds — upstream still refuses
-fp8-on-pages). The v140val battery QUALIFIED the sixteenth bump on every
-instrument (campaign-20261207-214837): the same-bits greedy witness IDENTICAL
-(the `80cc3802…` sha holds across all fifteen bumps), the §2 gates ALL PASS,
-**hardmode Quality 94/100 on the v3.2.0 frame** (204/218; no cross-compare
-with the v3.1.0 chain), the vision 4/4, zero strict-TF_ refusals,
-the walls 84/83 s. The rank aliases retired upstream — the identity rides
-`--tp`/`--rank` (the start.sh migration, both repos). **The v1.3.8 shared-expert overlap defect is held off by
+**The current state (round 202, 2026-12-08, the v1.4.1 promotion)**: the engine is TensorFold
+**v1.4.1** (`2ff9f5c33`, 1,137 commits past v1.4.0; the #6975 admission
+refusals — the giant-cell surface's first upstream change since the
+round-201 bisect — plus the request-side float32 repetition_penalty and
+the #2856 batched MTP drafts ride; the fp8-pages marriage holds — #3064
+stayed closed on the no-lossy-format policy) + the
+**adopted 17-patch store re-anchored + the 023-launchsync instrument
+inert** (the round-trip proven byte-exact — pristine v1.4.1 + the store =
+the composed tree; the instrument's knob defaults off). The v141val
+battery QUALIFIED the seventeenth bump on every instrument
+(campaign-20261208-220006): the same-bits greedy witness IDENTICAL
+(the `80cc3802…` sha holds across all seventeen bumps), the §2 gates ALL
+PASS, **hardmode Quality 94/100 on the v3.2.0 frame** (×2; no
+cross-compare with the v3.1.0 chain), the vision 4/4, zero strict-TF_
+refusals, the walls 83/84 s. **The v1.3.8 shared-expert overlap defect is held off by
 the #5679 restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0`,
 EXPORTED in local.sh; the bisect matrix: LAUNCH round 177; the upstream
 finding: ECOSYSTEM.md) — the restore costs the fork's moeside +3%: **the
-decode row 74.5** (the v140val bracket mean 73.1/75.9 — the bump landed
-on the anchor exactly; no row move). Production serves opencode on 8000
-from this repo's config — live and coherence-verified 2026-12-07 on
-v1.4.0 (the witness `80cc3802…` IDENTICAL live: the sixteenth
-consecutive; the served binary `4b502e82…` byte-identical to the
-battery's). **Vision is ON as the
+decode row 74.5** (the v141val bracket 75.9/75.9 — +1.9% over the anchor,
+inside the ±5% order-matched band; no row move, the row stands). The
+compile gate ran in the staging sitting on the final tree — three defects
+caught before any window (the round-190/191 void classes, none fired).
+Production serves opencode on 8000 from this repo's config — live and
+coherence-verified 2026-12-08 on v1.4.1 (the served version string
+`1.4.1`, 18 patches staged, the prepare's commit line `2ff9f5c33`). **Vision is ON as the
 standing default and receipted** (the vision suite 4/4 in every battery since
 round 132). **The #2699 prompt-cache question is CLOSED** (window 36,
 campaign-20261110-215136): the value-first battery ran end to end — the flag

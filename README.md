@@ -28,18 +28,20 @@ nothing but docker, ssh and the NVIDIA driver.
   The v1.3.8 shared-expert overlap defect is held off by the **#5679
   restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in
   local.sh — the bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round
-  177). **The seventeenth bump (v1.4.1, 2ff9f5c33, 2026-12-08) is
-  STAGED**: the round-trip green, the pin flipped, the compile gate run
-  in the staging sitting; the v141val window judges it (the brief:
-  docs/STAGE_BRIEF_bump141.md). The sixteenth bump (v1.4.0) stays the
-  promoted live state until the window qualifies — production serves
-  v1.4.0 on 8000. The v1.4.1 carry-forward set: #6975's admission
-  refusals (the giant-cell surface's first upstream change since the
-  bisect), request-side float32 repetition_penalty, #2856's batched MTP
-  drafts; TF_GLM_INDEX_SHARE stays off (knobs-qual candidate). The
-  023-launchsync instrument (the round-139 sync-each re-anchored)
-  rides the store inert (knob off) so the giant window needs no
-  fingerprint churn.
+  177). **The seventeenth bump (v1.4.1, 2ff9f5c33, 2026-12-08)
+  QUALIFIED and is promoted live**: the witness `80cc3802…` IDENTICAL
+  (the seventeenth consecutive), the §2 gates ALL PASS, hardmode 94 ×2
+  on the v3.2.0 frame, the vision 4/4, the walls 83/84, the value
+  bracket 75.9/75.9 — in-band (±5% of the 74.5 anchor), no row move.
+  The carry-forward set: #6975's admission refusals (the giant-cell
+  surface's first upstream change since the bisect), request-side
+  float32 repetition_penalty, #2856's batched MTP drafts;
+  TF_GLM_INDEX_SHARE stays off (knobs-qual candidate). The
+  023-launchsync instrument (the round-139 sync-each re-anchored) rides
+  the store inert (knob off) so the giant window needs no fingerprint
+  churn. Production serves it on 8000 — coherence-verified live
+  (`version: 1.4.1`, 18 patches staged, the prepare's commit line
+  `2ff9f5c33`).
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
   start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
   8001; the quality gates never touch 8000. The lifecycle is autonomous —
