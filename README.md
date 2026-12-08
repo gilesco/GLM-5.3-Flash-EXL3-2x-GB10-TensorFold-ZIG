@@ -19,25 +19,31 @@ nothing but docker, ssh and the NVIDIA driver.
 - **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`,
   resharded locally to 55 shards) with the **DFlash2 drafter**; **vision on** as the
   standing default; **524,288-token window, 4 concurrent streams, fp8 paged KV**.
-- **Engine**: TensorFold **v1.4.0** + **the adopted 17-patch store re-anchored**
-  (`PATCHES` below; each patch's full record: [patches/README.md](patches/README.md);
-  the store replay is proven byte-exact — pristine v1.4.0 + the 17 patches =
-  the composed tree; the fp8-pages marriage holds on every release — upstream
-  still refuses fp8-on-pages, so the fork's paged path stays load-bearing).
-  The v1.3.8 shared-expert overlap defect is held off by the **#5679 restore
-  knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in local.sh — the
-  bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round 177; the knobs ride
-  v1.4.0 too — no upstream repair landed). **The sixteenth bump (v1.4.0,
-  2026-12-07) QUALIFIED and is promoted live**: the witness `80cc3802…`
-  IDENTICAL (the fifteenth consecutive), the §2 gates ALL PASS, hardmode
-  94 on the v3.2.0 frame, the vision 4/4, the walls 84/83, the value
-  bracket mean 74.5 (the bump gave back part of the restore cost; no row
-  move). The rank aliases retired upstream — the identity rides `--tp`/
-  `--rank` (the start.sh migration, both repos). Production serves it on
-  8000 — coherence-verified live.
-- **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a start FOR
-  TESTING serves 8001 (intent-keyed ports). Opencode never touches 8001; the quality
-  gates never touch 8000. The lifecycle is autonomous — see *The autonomous loop*.
+- **Engine**: TensorFold **v1.4.1** + **the adopted 17-patch store
+  re-anchored + the 023-launchsync instrument** (`PATCHES` below; each
+  patch's full record: [patches/README.md](patches/README.md); the store
+  replay is proven byte-exact — pristine v1.4.1 + the store = the composed
+  tree; the fp8-pages marriage holds on every release — upstream still
+  refuses fp8-on-pages, so the fork's paged path stays load-bearing).
+  The v1.3.8 shared-expert overlap defect is held off by the **#5679
+  restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in
+  local.sh — the bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round
+  177). **The seventeenth bump (v1.4.1, 2ff9f5c33, 2026-12-08) is
+  STAGED**: the round-trip green, the pin flipped, the compile gate run
+  in the staging sitting; the v141val window judges it (the brief:
+  docs/STAGE_BRIEF_bump141.md). The sixteenth bump (v1.4.0) stays the
+  promoted live state until the window qualifies — production serves
+  v1.4.0 on 8000. The v1.4.1 carry-forward set: #6975's admission
+  refusals (the giant-cell surface's first upstream change since the
+  bisect), request-side float32 repetition_penalty, #2856's batched MTP
+  drafts; TF_GLM_INDEX_SHARE stays off (knobs-qual candidate). The
+  023-launchsync instrument (the round-139 sync-each re-anchored)
+  rides the store inert (knob off) so the giant window needs no
+  fingerprint churn.
+- **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
+  start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
+  8001; the quality gates never touch 8000. The lifecycle is autonomous —
+  see *The autonomous loop*.
 - **Comparisons are native-vs-native**: the duel's baseline arm is this repo's own
   promoted config on 8001; a candidate arm carries the window's `PATCHES`. The old
   Python-based recipe is retired ([its repo](https://github.com/gilesco/GLM-5.3-Flash-EXL3-2x-DGX-Sparks-TensorFold)
