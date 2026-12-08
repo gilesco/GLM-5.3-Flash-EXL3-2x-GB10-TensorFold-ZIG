@@ -10,24 +10,27 @@
 > never cross-compare). The section below the separator is the pre-re-target
 > record, kept for its receipts.
 
-**The current state (round 187, 2026-12-05, the v1.3.10 promotion)**: the engine is TensorFold
-**v1.3.10** (`45aae07be`, 655 commits past v1.3.8; the 1.3.9 changes ride) + the
+**The current state (round 192, 2026-12-07, the v1.4.0 promotion)**: the engine is TensorFold
+**v1.4.0** (`ebc4d296e`, 2158 commits past v1.3.10; the alias retirement + the
+per-rank load prefetch ride) + the
 **adopted 17-patch store re-anchored** (the round-trip proven byte-exact — pristine
-v1.3.10 + the 17 patches = the composed tree; the fp8-pages marriage holds — upstream still refuses
-fp8-on-pages). The v1310val battery QUALIFIED the fifteenth bump on every
-instrument (campaign-20261205-014102): the same-bits greedy witness IDENTICAL
-(the `80cc3802…` sha holds across all fourteen bumps), the §2 gates ALL PASS,
+v1.4.0 + the 17 patches = the composed tree; the fp8-pages marriage holds — upstream still refuses
+fp8-on-pages). The v140val battery QUALIFIED the sixteenth bump on every
+instrument (campaign-20261207-214837): the same-bits greedy witness IDENTICAL
+(the `80cc3802…` sha holds across all fifteen bumps), the §2 gates ALL PASS,
 **hardmode Quality 94/100 on the v3.2.0 frame** (204/218; no cross-compare
 with the v3.1.0 chain), the vision 4/4, zero strict-TF_ refusals,
-the walls 84/83 s (the #5455 per-rank prefetch did not move them). **The v1.3.8 shared-expert overlap defect is held off by
+the walls 84/83 s. The rank aliases retired upstream — the identity rides
+`--tp`/`--rank` (the start.sh migration, both repos). **The v1.3.8 shared-expert overlap defect is held off by
 the #5679 restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0`,
 EXPORTED in local.sh; the bisect matrix: LAUNCH round 177; the upstream
 finding: ECOSYSTEM.md) — the restore costs the fork's moeside +3%: **the
-decode row re-dated to 74.5** (the bracket mean 73.1/75.9; the prior
-round-157 PDL mean 77.3). Production serves opencode on 8000 from this
-repo's config — live and coherence-verified 2026-12-05 (the fingerprint
-gate re-prepared on the pin + store change automatically; the served
-binary proven byte-identical `4b502e82…` to the battery's). **Vision is ON as the
+decode row 74.5** (the v140val bracket mean 73.1/75.9 — the bump landed
+on the anchor exactly; no row move). Production serves opencode on 8000
+from this repo's config — live and coherence-verified 2026-12-07 on
+v1.4.0 (the witness `80cc3802…` IDENTICAL live: the sixteenth
+consecutive; the served binary `4b502e82…` byte-identical to the
+battery's). **Vision is ON as the
 standing default and receipted** (the vision suite 4/4 in every battery since
 round 132). **The #2699 prompt-cache question is CLOSED** (window 36,
 campaign-20261110-215136): the value-first battery ran end to end — the flag
