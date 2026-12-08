@@ -124,6 +124,9 @@ build's own base (pristine v1.3.8) is the gate.
 
 REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
 
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 42aca7626 — the pages-test seam fixed) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/build/glm_family_host.zig b/zig/build/glm_family_host.zig
 index f81026f14..4ec305160 100644
 --- a/zig/build/glm_family_host.zig
@@ -1003,7 +1006,7 @@ index fdd164155..ba0bc7594 100644
          if (p.poison) for (ids[kept..]) |id| for (p.parts()) |r| if (r.bytes > 0) try p.e.d.check(p.e.d.api.cuMemsetD32Async(r.at + id * r.bytes, 0xFFFF_FFFF, r.bytes / 4, p.e.stream.handle), "cuMemsetD32Async");
          st.pages = ids;
 diff --git a/zig/src/families/glm/cuda_pages_test.zig b/zig/src/families/glm/cuda_pages_test.zig
-index d916ce501..989bb1989 100644
+index d916ce501..ca14a2ff5 100644
 --- a/zig/src/families/glm/cuda_pages_test.zig
 +++ b/zig/src/families/glm/cuda_pages_test.zig
 @@ -91,6 +91,7 @@ const Fake = struct {
@@ -1014,7 +1017,7 @@ index d916ce501..989bb1989 100644
          f.e.w = undefined;
          f.e.w.config = .{};
          f.e.w.share = try shard.Share.of(&f.e.w.config, 0, 2);
-@@ -538,6 +539,41 @@ test "capacity keeps a verify window past the context and a multiple of 64" {
+@@ -538,6 +539,42 @@ test "capacity keeps a verify window past the context and a multiple of 64" {
      try expect(native.capacity(330529) % 64 == 0);
  }
  
@@ -1053,6 +1056,7 @@ index d916ce501..989bb1989 100644
 +    try expect(p.fits(3000, 100)); // still refused at once, not left waiting
 +    p.close(1);
 +    try expect(p.fits(600, 100));
++}
  test "GLM CUDA admission: a request within a table and pool is not refused; past either it is" {
      var f: Fake = undefined;
      try f.init(std.testing.allocator);

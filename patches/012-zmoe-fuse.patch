@@ -69,6 +69,9 @@ build's own base (pristine v1.3.8) is the gate.
 
 REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
 
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 42aca7626 — the pages-test seam fixed) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/kernels/cuda/exl3_group.cuh b/zig/kernels/cuda/exl3_group.cuh
 new file mode 100644
 index 000000000..b354caa33
