@@ -687,6 +687,25 @@ this line's own composition (Mia's 0017-0025 adapted; upstream
 refuses the mode) — the finding is the receipt for WHY the
 upstream caution may be warranted, and the fix path is ours.
 
+**The upstream #3064 closure, read in full (2026-12-08)**: the
+PR that would have made fp8-on-pages first-class (gilp456,
+2026-11-12..17) was closed by the maintainer on POLICY —
+"TensorFold takes no lossy weight or cache formats, even as an
+opt-in; we want the full quality of the model in every reply"
+(#3064's closing comment, 2026-11-17; restated at #4107,
+2026-11-22). The legacy `--kv-cache fp8` flags (GLM, Qwen 3.5)
+predate the rule and still exist in main at v1.4.0 (our bisect
+ran the pristine arm's fp8 mode live) — but no NEW fp8 path
+will ever be accepted, and the old ones are slated for removal.
+Consequences recorded: (a) the marriage is PERMANENT — no
+upstream fix for its page-lifecycle defect will ever arrive;
+(b) if a future release removes the legacy fp8 base, our
+rebase surface grows; (c) the #4107 thread carries independent
+fp8-page-path bug prior art from BadAd84's Flash Next port —
+including a boot-time cache-buffer byte-size assertion that
+caught a constructor building bf16 while the memory line priced
+fp8 — a candidate instrument for our giant-bisect follow-up.
+
 ## The patch-value audit (the (user) 2026-12-08 question: do our
 ## patches still contribute, or are they redundant on v1.4.0?)
 
