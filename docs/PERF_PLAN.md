@@ -127,6 +127,37 @@ upstream-gated**:
   O_DIRECT), the release cost refuted (1-10 ms), the per-tensor marks (reads 7.3 s,
   uploads 29 s — the loop's interior), the fault rate measured (~840 MiB/s).
 
+## The metrics standardization (round 193-195, the (user) 2026-12-08
+## request): the bench owns the headline; the duel instruments stay for
+## the A/B questions
+
+The (user) call: the line measured performance in multiple ways (the
+A/A re-grounds, the steady-state bracket, the benchy cells, the
+warmttft probe, the boot wall) while the headline card carried
+tool-eval-bench's own numbers — and should standardize on the bench
+("the standard outside our repo"). The stdmetrics battery
+(campaign-20261208-084415, re-ground A/A campaign-20261208-100900)
+ran the bench's own pipeline end to end on the promoted engine: the
+LONG perf preset (the depth ladder 0/16K/32K/64K/131K with prefix
+caching — cold + cached follow-up at every depth), hardmode 94
+(204/218) twice, the card re-rendered on the promoted engine.
+
+**The scope, settled**:
+- The README's headline card + the future round summaries quote the
+  bench's stored cells (the long grid for depth×TTFT, hardmode for
+  quality, the needle for retrieval at the tested operating point).
+- The anchors table stays the perf plan's working ledger; its next
+  re-dating pass takes its numbers FROM the bench's long-grid
+  extraction (the receipts carry it) instead of the bespoke
+  instruments. The A/A and the duel remain the instruments for
+  A/B arm questions (an adoption A/B still needs both arms in one
+  window) — the standardization ends the two-vocabulary HEADLINE,
+  not the A/B toolkit.
+- The needle gate re-grounds at 348K (15/15): the 522K column
+  presses the served window's edge and the failure sits before the
+  engine's admission — the (user) ruling: not the tested operating
+  point; the column is recorded unmeasured, not defended.
+
 ## The scoreboard
 
 The current scoreboard lives in [DELTAS.md](DELTAS.md) (the comparison's
