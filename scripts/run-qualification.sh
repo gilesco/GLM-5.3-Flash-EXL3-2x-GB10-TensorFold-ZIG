@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val needlenothink}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val needlenothink; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3059,6 +3059,87 @@ except Exception as e:
     "understood" >> "$P"
   touch "$OUT/.v1310val.done"
 fi
+if want needlenothink && ! phase_done needlenothink; then
+  log "=== needlenothink (the needle full grid under --no-think on the"
+  log "updated bench; the (user) hypothesis: the 522K column dies on"
+  log "the thinking budget at the window's edge)"
+  P="$OUT/36-needlenothink.md"; : > "$P"
+  echo "# needlenothink (the needle 20-cell grid with --no-think on the" \
+    "updated bench (3.2.1.dev4); the (user) hypothesis: the 522K" \
+    "column fails on the reasoning budget at the window's edge)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_needlenothink.md" >> "$P"
+  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version \
+    2>/dev/null); BV=${BV##* }
+  echo "- the bench version: ${BV:-UNKNOWN}" >> "$P"
+  case "$BV" in
+    3.2.*) : ;;
+    *) echo "- REFUSED: the bench is not 3.2.x (the brief names the" \
+       "version class; the 3.2.1.dev4 build is accepted)" >> "$P"
+       die "needlenothink: bench version mismatch (${BV:-none})" ;;
+  esac
+  # the standing restart: the promoted config; the #5679 knobs ride it
+  echo "## the standing restart (the promoted config)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "needlenothink: the qualification arm refused to serve"
+  fi
+  echo "## the cells (the full 20-cell grid; --no-think; --parallel 2)" \
+    >> "$P"
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+  mkdir -p "$OUT/nnt"
+  NRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" \
+    run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai \
+    --tokenizer "$MODEL_ID" \
+    --seed 42 --needle --needle-only --no-think \
+    --parallel 2 --timeout 240 --no-live \
+    --label "needlenothink" --output-dir "$OUT/nnt" \
+    --json-file "$OUT/nnt/result.json" \
+    2>&1 | tee "$OUT/nnt/bench.log" | tail -12 || NRC=$?
+  echo "- the bench exit: $NRC" >> "$P"
+  # the needle score from the stored run (the newest needle run)
+  python3 -c "
+import sqlite3, json
+try:
+    db = sqlite3.connect('data/benchmarks.sqlite')
+    r = db.execute(\"select scores_json from scenario_runs\"
+                   \" where run_type='needle'\"
+                   \" order by rowid desc limit 1\").fetchone()
+    s = json.loads(r[0])
+    print('- the needle (--no-think):', s.get('retrieved'), '/',
+          s.get('total'), '| errors:', s.get('errors'),
+          '| incomplete:', s.get('incomplete'))
+    print('- by_length:', s.get('by_length'))
+    big = [c for c in (s.get('cells') or [])
+           if c.get('context_tokens', 0) > 500000]
+    for c in big:
+        print('  522K@d%s: found %s error %s' % (
+            c.get('depth_percent'), c.get('found'),
+            c.get('error')))
+except Exception as e:
+    print('- the needle parse failed:', e)
+" >> "$P" 2>&1 || true
+  # the engine's lines during the cells (the needle510 capture method)
+  echo "## the engine's lines during the cells" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+    | head -40 | cut -c1-190 | sed 's/^/  /' >> "$P"
+  echo "- (the full delta: $OUT/nnt-engine.log)" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    > "$OUT/nnt-engine.log"
+  touch "$OUT/.needlenothink.done"
+fi
+
 if want v140val && ! phase_done v140val; then
   log "=== v140val (the sixteenth bump: v1.4.0, the minor gate"
   log "rebase — the graphs path + the per-rank load prefetch arrive;" \

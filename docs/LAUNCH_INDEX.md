@@ -456,3 +456,4 @@
 | [round 193] (round 193) THE METRICS STANDARDIZE ON TOOL-EVAL-BENCH — THE | docs/LAUNCH.md | — | — |
 | [round 194] (round 194) STDMETRICS RAN CLEAN ON THE PERF PANELS BUT THE NEEDLE | docs/LAUNCH.md | — | — |
 | [round 195] (round 195) THE NEEDLE REGRESSION REPRODUCED (A/A) — AND THE | docs/LAUNCH.md | — | — |
+| [round 196] (round 196) THE NEEDLE HYPOTHESIS: THINKING EATS THE BUDGET AT THE | docs/LAUNCH.md | — | — |

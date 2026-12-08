@@ -6610,3 +6610,57 @@ done-marker — the latter is the fix worth making); (b) a bench
 section that can grind for ~90 min unattended deserves its own
 timeout line in the phase (the user's kill was the manual
 timeout the phase lacked).
+
+## (round 196) THE NEEDLE HYPOTHESIS: THINKING EATS THE BUDGET AT THE
+## WINDOW'S EDGE — THE BENCH'S OWN --no-think IS THE SWITCH; THE
+## NEEDLENOTHINK WINDOW STAGED (2026-12-08)
+
+**The (user) hypothesis, now desk-proven instrumentable**: the
+needle's answer budget is 256 tokens (one retry at 2048, capped to
+window headroom). At a 522,240-token prompt the headroom IS the
+retry budget — and the engine warned during the needle510 cells:
+"a reply reached max_tokens while still thinking, so its content
+is empty and its text is all in reasoning_content". The bench has
+its own switch: `--no-think` builds
+`chat_template_kwargs: {enable_thinking: false}` into every
+request — desk-proven against our live engine (content only, no
+reasoning, 3 completion tokens). The arithmetic fits every
+observation: thinking eats the budget, the retry breaches the
+window, the request fails before the engine logs a prompt.
+
+**The updated bench does not change the needle**: the head is now
+3.2.1.dev4 (the (user) updated it); the four commits past 3.2.0
+are MMLU-Pro (#383/#384/#385 — a new plugin), CodeQL fixes, and
+dependency bumps. The phase's version gate accepts the 3.2.x
+class. MMLU-Pro and the card's PNG path (the `[card]` extra)
+noted for the next full-card battery.
+
+**The best-practice card line** (the (user) request, from the
+upstream docs): ONE run carrying everything the card's panels
+feed — `--seed 42 --perf --perf-preset long --needle` plus
+`--gsm8k --mmlu --ifeval` (the card's own empty-sections tip
+names them) — then `card --hardware "..."`. Our line adds
+`--hardmode` (the 94 chain). Staged as the NEXT battery after
+this window's needle question closes — a card rendered from a
+run whose needle section is the open question would carry an
+answer the next window could invalidate.
+
+**The window**: `needlenothink` — needle-only, the FULL 20-cell
+grid under `--no-think` on the updated bench. The (user) reopened
+the 522K column with this hypothesis after ruling it outside the
+tested operating point; this window MEASURES the column under
+thinking-off, it does not re-open the gate (the 348K gate's
+15/15 read rides the same run). The kill criteria: the column
+errors again under --no-think → the column is confirmed outside
+the operating point regardless of thinking, the question closes
+with the engine-side difference named; the receipt records it.
+
+**The brief**: docs/STAGE_BRIEF_needlenothink.md — the desk
+checks, the alternatives rejected (the full card battery here;
+the single-column shape; thinking-off as a standing default —
+the hardmode 94 chain is a thinking-on receipt and stays one),
+the closest prior instrument (stdmetrics, the same restart
+discipline and grid; the diff: needle-only + the flag + the
+updated bench). DRY_RUN green; phase-lint 0 failing classes;
+the phase's python block compile-verified against the real DB
+before any launch; the 80-col baseline holds.
