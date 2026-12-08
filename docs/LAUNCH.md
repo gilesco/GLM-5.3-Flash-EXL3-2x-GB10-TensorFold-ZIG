@@ -6724,3 +6724,47 @@ card line — `--hardmode --perf --perf-preset long` at parallel 2
 the card's tip names (--gsm8k --mmlu --mmlu-pro --ifeval), the
 anchors' re-dating from the bench's long grid riding the same
 receipt.
+
+## (round 198) THE STANDING CARD BATTERY STAGED — TWO SESSIONS, ONE
+## CARD; THE WORKFLOW IS THE REFERENCE NOW (2026-12-08)
+
+**The (user) request**: the full performance card with the 510K
+needle column INCLUDED (without parallelism), and the correct
+workflow defined for future runs as reference.
+
+**The workflow, desk-proven before staging** (the adversarial-
+verification rule): one invocation carries one `--parallel`, and
+the (user) policy needs hardmode at parallel 2 but the needle at
+parallel 1 — so the card battery SPLITS into two runs: the
+battery (`--perf --perf-preset long --hardmode --parallel 2`)
+then the needle alone (`--needle-only --parallel 1`, thinking-on
+— the gate is a thinking-on receipt). The stitch is
+`card --run <battery-id> --run <needle-id>` — desk-proven
+against the stored A/A runs (the SESSION-vs---run mutual
+exclusion caught first; the repeatable --run form renders every
+panel with no NOT-MEASURED sections). The skill
+(~/.config/opencode/skills/tool-eval-bench/) now carries this
+exact line as the reference workflow — future runs follow it.
+
+**The 522K column gets its first SAFE read**: parallel 1 means
+sequential cells — the round-197 crash was TWO concurrent ~288K
+prefills, and sequential 288K completed fine. If the column
+still fails request-level sequential, the receipt carries the
+engine-log capture and the 348K gate stands (the (user)
+round-195 ruling holds); if it retrieves, the column re-enters
+the gate and the needle claim re-grounds at the window's edge.
+
+**Scope**: the accuracy plugins (--gsm8k --mmlu --mmlu-pro
+--ifeval) are deliberately out — the (user) asked for the
+PERFORMANCE card + the needle; the knowledge panels are a
+separate window (~1,700 questions would double the cost).
+
+**The phase**: `cardbattery` — STANDING (not session-specific):
+the card battery re-runs on demand (FORCE=1 re-runs), the
+reference every future card re-render follows. The phase body
+executed end-to-end on the desk through its refusal paths (the
+neutralized body ran: the version gate refused correctly, the
+receipt wrote, both python subshells parsed and ran — the same
+verification that caught the round-196 quote mangling caught
+nothing this time). DRY_RUN green; phase-lint 0 classes; the
+80-col baseline holds.

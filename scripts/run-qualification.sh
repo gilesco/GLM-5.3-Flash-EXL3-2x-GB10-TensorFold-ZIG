@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val cardbattery}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val cardbattery; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3059,6 +3059,155 @@ except Exception as e:
     "understood" >> "$P"
   touch "$OUT/.v1310val.done"
 fi
+if want cardbattery && ! phase_done cardbattery; then
+  log "=== cardbattery (the standing full-performance-card battery:"
+  log "the LONG perf grid + hardmode at parallel 2, then the needle"
+  log "at parallel 1 in its own run; the card stitches both sessions)"
+  P="$OUT/37-cardbattery.md"; : > "$P"
+  echo "# cardbattery (the standing full card: --perf --perf-preset long" \
+    "--hardmode at --parallel 2 + the needle 20-cell grid at --parallel 1;" \
+    "the card stitches the two sessions)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_cardbattery.md" >> "$P"
+  echo "- the concurrency policy (the (user) round-197 ruling): hardmode" \
+    "parallel 2 (the wall speed + the cross-session read), needle" \
+    "parallel 1 (never concurrent long prefills — the round-197 crash" \
+    "was two concurrent ~288K prefills killing both ranks)" >> "$P"
+  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version \
+    2>/dev/null); BV=${BV##* }
+  echo "- the bench version: ${BV:-UNKNOWN}" >> "$P"
+  case "$BV" in
+    3.2.*) : ;;
+    *) echo "- REFUSED: the bench is not 3.2.x" >> "$P"
+       die "cardbattery: bench version mismatch (${BV:-none})" ;;
+  esac
+  # the standing restart: the promoted config; the #5679 knobs ride it
+  echo "## the standing restart (the promoted config)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
+      "malformed\|BadSetting" || true)
+    echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "cardbattery: the qualification arm refused to serve"
+  fi
+  # ---- part 1: the battery (perf long + hardmode; parallel 2)
+  echo "## part 1: the battery (perf long + hardmode; --parallel 2)" >> "$P"
+  mkdir -p "$OUT/cb1"
+  BRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" \
+    run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai \
+    --tokenizer "$MODEL_ID" \
+    --seed 42 --perf --perf-preset long --hardmode \
+    --parallel 2 --timeout 240 --no-live \
+    --label "cardbattery-battery" --output-dir "$OUT/cb1" \
+    --json-file "$OUT/cb1/result.json" \
+    2>&1 | tee "$OUT/cb1/bench.log" | tail -12 || BRC=$?
+  echo "- the battery exit: $BRC" >> "$P"
+  [[ $BRC -ne 0 ]] && echo \
+    "- NOTE: the battery exited $BRC (the receipt may be partial; no" \
+    "re-dating from a partial)" >> "$P" || true
+  BATTERY_RID=$(python3 -c "
+import json
+try:
+    print(json.load(open('$OUT/cb1/result.json'))['run_id'])
+except Exception:
+    print('')")
+  echo "- the battery run id: $BATTERY_RID" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/cb1/result.json'))
+    s = d.get('scores', {})
+    print('- final_score:', s.get('final_score'),
+          '(total', s.get('total_points'), '/',
+          s.get('max_points'), ')')
+    t = (s.get('throughput') or {}).get('results') or []
+    print('- the long-grid cells:', len(t))
+    for r in t:
+        print('  d%(depth)s c%(concurrency)s:' % r,
+              'pp', round(r['pp_tps'], 1), 'tg',
+              round(r['tg_tps'], 1), 'ttft',
+              round(r['ttft_ms']), 'ms')
+except Exception as e:
+    print('- the scores parse failed:', e)
+" >> "$P" 2>&1 || true
+  # ---- part 2: the needle at parallel 1 (its own run; thinking-on;
+  # the engine-log capture rides — the round-197 method)
+  echo "## part 2: the needle (20 cells; --parallel 1; thinking-on)" >> "$P"
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+  mkdir -p "$OUT/cb2"
+  NRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" \
+    run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai \
+    --tokenizer "$MODEL_ID" \
+    --seed 42 --needle --needle-only \
+    --parallel 1 --timeout 240 --no-live \
+    --label "cardbattery-needle" --output-dir "$OUT/cb2" \
+    --json-file "$OUT/cb2/result.json" \
+    2>&1 | tee "$OUT/cb2/bench.log" | tail -12 || NRC=$?
+  echo "- the needle exit: $NRC" >> "$P"
+  NEEDLE_RID=$(python3 -c "
+import json
+try:
+    print(json.load(open('$OUT/cb2/result.json'))['run_id'])
+except Exception:
+    print('')")
+  echo "- the needle run id: $NEEDLE_RID" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/cb2/result.json'))
+    n = d.get('scores', {})
+    print('- the needle:', n.get('retrieved'), '/', n.get('total'),
+          '| errors:', n.get('errors'),
+          '| incomplete:', n.get('incomplete'))
+    print('- by_length:', n.get('by_length'))
+except Exception as e:
+    print('- the needle parse failed:', e)
+" >> "$P" 2>&1 || true
+  echo "## the engine's lines during the needle cells" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 \
+    | tail -n +"$((LOGPOS + 1))" \
+    | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+    | grep -iE "error|warning|refus|reject" | head -20 \
+    | cut -c1-190 | sed 's/^/  /' >> "$P"
+  echo "- (the full delta: $OUT/cb2-engine.log)" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 \
+    | tail -n +"$((LOGPOS + 1))" > "$OUT/cb2-engine.log"
+  # ---- the card: stitch BOTH run ids (the desk-proven form)
+  if [ -n "$BATTERY_RID" ] && [ -n "$NEEDLE_RID" ]; then
+    echo "## the card (stitched: the battery + the needle)" >> "$P"
+    mkdir -p "$OUT/card" docs
+    if "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" card \
+        --run "$BATTERY_RID" --run "$NEEDLE_RID" \
+        --hardware "2x NVIDIA GB10 (unified memory, 128 GB each)" \
+        -o "$OUT/card/results-card.svg" 2>&1 | tail -3 >> "$P"; then
+      cp "$OUT/card/results-card.svg" docs/results-card.svg
+      echo "- the card: docs/results-card.svg (stitched from both" \
+        "runs; the README embed updates in the digest sitting)" >> "$P"
+    else
+      echo "- the card render FAILED (the svg absent; the README keeps" \
+        "the old card until a clean render)" >> "$P"
+    fi
+  else
+    echo "- the card: SKIPPED (a run id missing — the battery rc=$BRC," \
+      "the needle rc=$NRC)" >> "$P"
+  fi
+  touch "$OUT/.cardbattery.done"
+fi
+
 if want v140val && ! phase_done v140val; then
   log "=== v140val (the sixteenth bump: v1.4.0, the minor gate"
   log "rebase — the graphs path + the per-rank load prefetch arrive;" \
