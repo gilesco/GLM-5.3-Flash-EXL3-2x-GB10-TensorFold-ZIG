@@ -3208,6 +3208,98 @@ except Exception as e:
   touch "$OUT/.cardbattery.done"
 fi
 
+if want needle522ab && ! phase_done needle522ab; then
+  log "=== needle522ab (the giant-cell crash A/B: the store arm vs"
+  log "the PRISTINE v1.4.0 arm — the same back-to-back 522K cells)"
+  P="$OUT/38-needle522ab.md"; : > "$P"
+  echo "# needle522ab (the giant-cell crash A/B: the promoted store arm" \
+    "vs the PRISTINE arm; the load is the bench needle's two 522K" \
+    "cells back to back — the round-198 crash boundary)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_needle522ab.md" >> "$P"
+  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version \
+    2>/dev/null); BV=${BV##* }
+  echo "- the bench version: ${BV:-UNKNOWN}" >> "$P"
+  case "$BV" in
+    3.2.*) : ;;
+    *) echo "- REFUSED: the bench is not 3.2.x" >> "$P"
+       die "needle522ab: bench version mismatch (${BV:-none})" ;;
+  esac
+  # ---- arm 1: the promoted store arm (the standing restart)
+  echo "## arm 1: the promoted store arm" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "needle522ab: the store arm refused to serve"
+  fi
+  arm_cells() { # $1 the tag; the two-cell boundary: d0 then d25 at 522K
+    local tag=$1
+    local LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+    echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+    mkdir -p "$OUT/ab-$tag"
+    local RC=0
+    PYTHONUNBUFFERED=1 \
+      "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
+      --base-url "http://127.0.0.1:$PORT/v1" \
+      --model "$SERVED_NAME" \
+      --format openai \
+      --tokenizer "$MODEL_ID" \
+      --seed 42 --needle --needle-only --needle-lengths 522240 \
+      --needle-depths 2 \
+      --parallel 1 --timeout 240 --no-live \
+      --label "needle522ab-$tag" --output-dir "$OUT/ab-$tag" \
+      --json-file "$OUT/ab-$tag/result.json" \
+      2>&1 | tee "$OUT/ab-$tag/bench.log" | tail -8 || RC=$?
+    echo "- the $tag arm bench exit: $RC" >> "$P"
+    echo "## the $tag arm engine's lines during the cells" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((LOGPOS + 1))" \
+      | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+      | grep -iE "error|warning|refus|reject|kv pool" | head -20 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+    echo "- (the full delta: $OUT/ab-$tag-engine.log)" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((LOGPOS + 1))" > "$OUT/ab-$tag-engine.log"
+  }
+  arm_cells store
+  # ---- arm 2: the PRISTINE arm (PATCHES=""; the fingerprint changes,
+  # the image rebuilds; the KV mode is upstream bf16 pages — the receipt
+  # records the arm KV difference explicitly)
+  echo "## arm 2: the PRISTINE arm (no patches; the upstream KV mode" \
+    "-- the fp8-pages marriage is ours; the A/B measures the" \
+    "giant-cell crash, not the KV format)" >> "$P"
+  S=$(date +%s)
+  if restart PATCHES="" DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=bf16 \
+      CONTEXT=524288 PARALLEL=4; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail — a refusal IS a" \
+      "receipt; the A/B falls back to the store-arm-only read):" >> "$P"
+    tail -8 "$LOG" | sed 's/^/  /' >> "$P"
+    echo "- the arm-2 verdict: the pristine arm could not serve; the" \
+      "attribution rests on arm 1 alone (the two cells' outcome)" >> "$P"
+    touch "$OUT/.needle522ab.done"
+    exit 0
+  fi
+  arm_cells pristine
+  # ---- the verdict
+  echo "## the verdict" >> "$P"
+  echo "- arm 1 (the store): the bench log + the engine log decide —" \
+    "a CUDA error in the capture = the store arm reproduces the" \
+    "crash; both cells complete = the store arm SURVIVES the" \
+    "boundary this time (the load-shape read)" >> "$P"
+  echo "- arm 2 (the pristine): the same read — the crash on BOTH" \
+    "arms = the defect is upstream's; the store arm alone = the" \
+    "store carries it; neither = the earlier faults were" \
+    "load-shaped" >> "$P"
+  touch "$OUT/.needle522ab.done"
+fi
+
 if want v140val && ! phase_done v140val; then
   log "=== v140val (the sixteenth bump: v1.4.0, the minor gate"
   log "rebase — the graphs path + the per-rank load prefetch arrive;" \
