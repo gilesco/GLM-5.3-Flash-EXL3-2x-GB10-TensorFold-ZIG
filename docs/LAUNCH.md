@@ -6927,3 +6927,67 @@ engine-side defect record + the bisect.
 refusal was my staging error (KV_CACHE=bf16 — the gate takes
 empty or fp8 only); the pristine arm served at KV_CACHE unset.
 The bisect's first A/B is staged as `giantbisect` next sitting.
+
+## (round 201) THE BISECT CLOSES: THE FP8-PAGES MARRIAGE'S E4M3 PAGE
+## PATH CARRIES THE GIANT-CELL CRASH — EVERY OTHER MEMBER EXONERATED
+## (2026-12-08)
+
+**The receipt** (campaign-20261208-182617, w499849; rc=0): the
+three-arm A/B completed. **Arm 3 (the full 17-patch store, the
+fp8-pages path OFF — KV_CACHE unset, the bf16 engine default)
+ran the 522K column 5/5 CLEAN — zero CUDA errors, 100%
+retrieval at every depth** — the same clean read as the
+pristine arm, with every other store member present. The three
+arms now:
+
+| Arm | KV mode | Members | 522K column | CUDA errors |
+|---|---|---|---|---|
+| 1 | fp8-pages | the full store | d0/d25 ok, d50 💥 ×3 | yes |
+| 2 | bf16-pages | pristine v1.4.0 | 5/5, 100% | none |
+| 3 | bf16-pages | the full store | 5/5, 100% | none |
+
+**The attribution is closed**: the fp8-pages marriage (003, the
+composed E4M3-on-pages mode) carries the giant-cell defect —
+the kept-states store growing across back-to-back ~432K
+prefills corrupts the E4M3 page-table path, and the second-or-
+later giant prefill faults (`CUDA_ERROR_ILLEGAL_ADDRESS`,
+grid 2048x32x1, both ranks). The boundary shifts one cell
+later on a fresher store — the stale-state signature. Memory
+pressure is dead (arm 2 survived at HALF the pool); the other
+16 members are exonerated (arm 3).
+
+**The context**: the marriage is OURS (Mia's 0017-0025 composed
+onto the fork's base; upstream still refuses fp8-on-pages —
+this A/B is exactly why their refusal may be caution, not
+stubbornness). The 006-selist-fix was the same defect class
+(bit-clean while pages allocate in order; corrupting once they
+recycle) — fixed for the selection tables in 2026-11-06; the
+giant-cell path is a second instance of the class, in the
+kept-state/page-lifecycle interaction the line had never
+exercised before this week.
+
+**The user-visible state — unchanged and honest**: the 522K
+column stays OUT of the needle gate (the (user) round-195
+ruling holds; the gate is 348K/15-15 — and the gate's arm reads
+348K clean on every engine this week). The fp8-pages serving
+mode remains the qualified optimum at every TESTED operating
+point: every gate, the walls, hardmode 94 ×3, the long grid,
+and the 348K-capped needle — the defect lives only past ~432K
+with accumulated giant kept states. The A/B's bf16 arms'
+5/5-at-522K reads are recorded as the upstream-comparison
+data, not a gate move: bf16 KV halves the pool (2,213 pages vs
+4,362 — the fp8 mode is why the line has a 2.1M-token pool)
+and its KV cost is the recorded trade.
+
+**Next sitting's work item** (the ledger): the marriage's page-
+lifecycle defect is now a RECEIPTED finding with a bisect
+behind it — the candidate instruments: (a) the kept-states
+slots reduced (the engine surface has no knob — the 16 slots
+are fixed; the surface question is open), (b) the giant-cell
+load against the marriage with the store PRE-CLEARED between
+cells (a --recall-free restart between cells — crude but
+discriminative), (c) the upstream watch: whether Ash's
+fp8-on-pages work (#3064's class) lands with a kept-state
+lifecycle fix we can port. No window launches tonight — the
+attribution is complete and the next step is a design choice
+for the user.

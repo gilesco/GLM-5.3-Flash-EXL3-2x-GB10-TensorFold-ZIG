@@ -462,3 +462,4 @@
 | [(round 198 cont.) THE CARD BATTERY: THE ] (round 198 cont.) THE CARD BATTERY: THE 522K COLUMN CRASHED THE | docs/LAUNCH.md | — | — |
 | [round 199] (round 199) THE PARAMETER VOID + THE CORRECTED A/B: THE CRASH IS | docs/LAUNCH.md | — | VOID |
 | [round 200] (round 200) THE A/B CLOSES: THE GIANT-CELL CRASH RIDES THE STORE, | docs/LAUNCH.md | — | — |
+| [round 201] (round 201) THE BISECT CLOSES: THE FP8-PAGES MARRIAGE'S E4M3 PAGE | docs/LAUNCH.md | — | — |
