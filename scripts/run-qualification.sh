@@ -3214,13 +3214,13 @@ fi
 
 if want giantlaunchsync && ! phase_done giantlaunchsync; then
   log "=== giantlaunchsync (the giant-cell faulting-kernel instrument: the"
-  log "522K-column store-arm load with TF_LAUNCH_SYNC=1 — the sync-each" \
+  log "522K-column store-arm load with TF_GLM_LAUNCH_SYNC=1 — the sync-each" \
     "instrument names the kernel that faults IN EXECUTION; the" \
     "round-139 method, the round-201 bisect's next step)"
   P="$OUT/39-giantlaunchsync.md"; : > "$P"
   echo "# giantlaunchsync (the giant-cell faulting-kernel instrument:" \
     "the two back-to-back 522K cells — the round-198 boundary — under" \
-    "TF_LAUNCH_SYNC=1; the first failing sync names the kernel" \
+    "TF_GLM_LAUNCH_SYNC=1; the first failing sync names the kernel" \
     "faulting IN EXECUTION instead of the sticky 700 naming the" \
     "launch AFTER the fault)" >> "$P"
   echo "- the brief: docs/STAGE_BRIEF_giantlaunchsync.md" >> "$P"
@@ -3228,34 +3228,136 @@ if want giantlaunchsync && ! phase_done giantlaunchsync; then
     "carries the defect (the round-201 three-arm table); the store" \
     "grew 844->1684 pages per giant cell; page-pressure ruled out" \
     "(2,680 free at the d50 crash vs ~1,020 needed)" >> "$P"
-  echo "- the instrument: TF_LAUNCH_SYNC=1 syncs the stream after EVERY" \
+  echo "- the instrument: TF_GLM_LAUNCH_SYNC=1 syncs the stream after EVERY" \
     "launch (the 023-launchsync member; the knob rides the store inert" \
     "in every other window); the sync-each cost is ~seconds a prefill" \
     "(~3,000 launches in a 432K prefill; the round-139 receipt's" \
     "instrument) — the window's wall is the battery's plus that" >> "$P"
   # ---- the store arm at the promoted config, the knob ON
-  echo "## the store arm (the promoted config; TF_LAUNCH_SYNC=1)" >> "$P"
+  echo "## the store arm (the promoted config; TF_GLM_LAUNCH_SYNC=1)" >> "$P"
   S=$(date +%s)
   if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
       PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
-      TF_LAUNCH_SYNC=1; then
+      TF_GLM_LAUNCH_SYNC=1; then
     echo "- load $(( $(date +%s) - S )) s" >> "$P"
     echo "- the serve line: $(serve_line)" >> "$P"
     SYNCLINE=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -c \
-      "TF_LAUNCH_SYNC" || true)
+      "TF_GLM_LAUNCH_SYNC" || true)
     echo "- the knob reached the engine (launch.zig reads it lazily at the" \
       "first launch; a zero-count is the env-forward path failing —" \
       "check the container env before trusting a clean run)" >> "$P"
     docker inspect "$CONTAINER_NAME" \
       --format "{{range .Config.Env}}{{println .}}{{end}}" \
-      | grep -c "TF_LAUNCH_SYNC=1" > "$OUT/syncenv.txt" 2>/dev/null || true
+      | grep -c "TF_GLM_LAUNCH_SYNC=1" > "$OUT/syncenv.txt" 2>/dev/null || true
     SYNCENV=$(cat "$OUT/syncenv.txt" 2>/dev/null || echo CHECK-FAILED)
-    echo "- the container env carries TF_LAUNCH_SYNC=1: $SYNCENV" >> "$P"
+    echo "- the container env carries TF_GLM_LAUNCH_SYNC=1: $SYNCENV" >> "$P"
   else
     echo "- REFUSED (the prepare/start log tail):" >> "$P"
     tail -6 "$LOG" | sed "s/^/  /" >> "$P"
     die "giantlaunchsync: the store arm refused to serve"
   fi
+  # ---- GLSAN_SAN=1: rank 1 under compute-sanitizer memcheck (the round-139
+  # KSHARD_SAN method, applied to the serve): the report names the faulting
+  # ADDRESS and the nearest allocation, which settles whose buffer the
+  # walk-off touched (the RoCE gathers staging, the page table, the
+  # kept-state page, or the fixed arena). One instrumented rank keeps the
+  # RoCE handshake unsynchronized; TF_GLM_LAUNCH_SYNC stays unset in this
+  # mode (the sanitizer serializes and subsumes it — the round-139 lesson).
+  # The sanitizer ships in the BUILD image only (the runtime image does not,
+  # and the build image has NO /opt/tensorfold — the round-202-cont-5
+  # refusal: rank 1 died before its first instrumented API call because the
+  # engine binary does not exist there). THE FIX: a derived image on the
+  # worker — the runtime image + the sanitizers own tree COPYed in at /san
+  # (42 MB; the engine binary bytes are unchanged so the ranks' program
+  # fingerprint still agrees; desk-checked: the binary is /san/compute-
+  # sanitizer — the tree copies WITHOUT its bin/ prefix). RANK1_WRAP then
+  # runs compute-sanitizer from /san directly.
+  if [[ "${GLSAN_SAN:-}" == 1 ]]; then
+    log "giantlaunchsync: GLSAN_SAN=1 — building the sanitizer-derived image"
+    echo "## the sanitizer arm (GLSAN_SAN=1; rank 1 under" \
+      "compute-sanitizer)" >> "$P"
+    SANIMG="glm53-native-tf-san:${TF_RESOLVED_REF:-commit}"
+    mkdir -p /tmp/glsan-san
+    # the build image retagged short: the COPY --from line stays under the
+    # 80-col ratchet (the heredoc emits the Dockerfile literally)
+    docker tag nvcr.io/nvidia/pytorch:26.07-py3 tfbuild:src
+    cat > /tmp/glsan-san/Dockerfile <<DOCKEOF
+FROM glm53-native-tf:commit
+COPY --from=tfbuild:src /usr/local/cuda/compute-sanitizer /san
+DOCKEOF
+    docker build -q -t "$SANIMG" /tmp/glsan-san \
+      || die "giantlaunchsync: the derived sanitizer image build failed"
+    echo "- the derived image: $SANIMG (the runtime image + the sanitizers" \
+      "tree at /san; the engine bytes unchanged)" >> "$P"
+    docker save "$SANIMG" | ssh -o BatchMode=yes "$WORKER" docker load \
+      || die "giantlaunchsync: the derived image ship to the worker failed"
+    # the restart: rank 1 under the sanitizer via RANK1_WRAP+RANK1_IMAGE
+    ./scripts/stop.sh < /dev/null >/dev/null 2>&1 || true
+    S=$(date +%s)
+    if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        RANK1_IMAGE="$SANIMG" \
+        RANK1_WRAP="/san/compute-sanitizer \
+          --log-file /tmp/glsan-rank1.log --error-exitcode 99"; then
+      echo "- load $(( $(date +%s) - S )) s (rank 1 under the sanitizer;" \
+        "the serve syncs)" >> "$P"
+      echo "- the serve line: $(serve_line)" >> "$P"
+    else
+      echo "- REFUSED (the sanitizer arm refused to serve):" >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "giantlaunchsync: the sanitizer arm refused to serve"
+    fi
+    SANLOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+    echo "- the engine log line position at the sanitizer arms start:" \
+      "$SANLOGPOS" >> "$P"
+    mkdir -p "$OUT/san"
+    SRC=0
+    PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
+      --base-url "http://127.0.0.1:$PORT/v1" \
+      --model "$SERVED_NAME" \
+      --format openai \
+      --tokenizer "$MODEL_ID" \
+      --seed 42 --needle --needle-only --needle-lengths 1 \
+      --needle-depths 5 \
+      --parallel 1 --timeout 240 --no-live \
+      --label "giantlaunchsync-san" --output-dir "$OUT/san" \
+      --json-file "$OUT/san/result.json" \
+      2>&1 | tee "$OUT/san/bench.log" &
+      TEEPID=$!
+      ( tail -f "$OUT/san/bench.log" >> "$LOG" ) & TAILPID=$!
+      wait $TEEPID || SRC=$?
+      kill $TAILPID 2>/dev/null || true
+    echo "- the sanitizer-arm bench exit: $SRC" >> "$P"
+    echo "## rank 0s lines during the sanitizer cells" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((SANLOGPOS + 1))" \
+      | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+      | grep -iE "error|warning|kv pool" | head -20 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((SANLOGPOS + 1))" > "$OUT/san-engine-r0.log"
+    ssh -o BatchMode=yes "$WORKER" "docker logs $CONTAINER_NAME 2>&1" \
+      > "$OUT/san-engine-r1.log" 2>/dev/null || true
+    echo "## rank 1s lines during the sanitizer cells" >> "$P"
+    grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+      "$OUT/san-engine-r1.log" \
+      | grep -iE "error|warning|kv pool|READY" | head -20 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+    # the report: rank 1 wrote it inside its container at /tmp/glsan-rank1.log
+    ssh -o BatchMode=yes "$WORKER" \
+      "docker cp $CONTAINER_NAME:/tmp/glsan-rank1.log /tmp/ 2>/dev/null" \
+      "head -80 /tmp/glsan-rank1.log 2>/dev/null" \
+      > "$OUT/glsan-rank1.log" 2>/dev/null || true
+    SANN=$(grep -c "^=========" "$OUT/glsan-rank1.log" 2>/dev/null || echo "?")
+    SANLINES=$(wc -l < "$OUT/glsan-rank1.log" 2>/dev/null || echo 0)
+    echo "- the sanitizer report lines: $SANLINES" \
+      "($SANN error sections)" >> "$P"
+    echo "## THE SANITIZER REPORT (the faulting ADDRESS + the" \
+      "nearest allocation)" >> "$P"
+    head -60 "$OUT/glsan-rank1.log" 2>/dev/null \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+  fi
+
   # ---- the two back-to-back 522K cells (the round-198 boundary)
   LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
   echo "- the engine log line position at the start: $LOGPOS" >> "$P"
@@ -3282,17 +3384,35 @@ if want giantlaunchsync && ! phase_done giantlaunchsync; then
     "clean — the sync-each timing dodged the race, the instrument" \
     "re-arms at the next giant boundary)" >> "$P"
   echo "## the engine's lines during the cells (THE RECEIPT: the" \
-    "TF_LAUNCH_SYNC line names the kernel + the launch number)" >> "$P"
+    "TF_GLM_LAUNCH_SYNC line names the kernel + the launch number)" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | tail -n +"$((LOGPOS + 1))" \
     | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
-    | grep -iE "error|warning|TF_LAUNCH_SYNC|kv pool" | head -30 \
+    | grep -iE "error|warning|TF_GLM_LAUNCH_SYNC|kv pool" | head -30 \
     | cut -c1-190 | sed 's/^/  /' >> "$P"
   echo "- (the full delta: $OUT/gls-engine.log)" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | tail -n +"$((LOGPOS + 1))" > "$OUT/gls-engine.log"
-  SYNCFAULT=$(grep -c "faulted IN EXECUTION" "$OUT/gls-engine.log" || true)
-  echo "- the IN-EXECUTION fault lines: ${SYNCFAULT:-0}" >> "$P"
+  # BOTH RANKS are the receipt (round 202 cont. 3: the fault sat on the
+  # WORKER host's docker logs the whole time — rank 0 only notices).
+  ssh -o BatchMode=yes "$WORKER" "docker logs $CONTAINER_NAME 2>&1" \
+    > "$OUT/gls-engine-rank1.log" 2>/dev/null || true
+  R1LINES=$(wc -l < "$OUT/gls-engine-rank1.log" 2>/dev/null || echo 0)
+  echo "- the rank-1 log captured: $OUT/gls-engine-rank1.log" \
+    "($R1LINES lines)" >> "$P"
+  echo "## rank 1s lines during the cells (the faulting rank" \
+    "historically)" >> "$P"
+  grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+    "$OUT/gls-engine-rank1.log" \
+    | grep -iE "error|warning|TF_GLM_LAUNCH_SYNC|kv pool" \
+    | head -20 \
+    | cut -c1-190 | sed 's/^/  /' >> "$P"
+  # set-e-proof: grep -c exits 1 on ZERO matches and pipefail kills the phase
+  # (the round-202-cont-4 void: the receipt stopped here and the sanitizer arm
+  # never ran) — the count defaults to 0 when the greps find nothing.
+  SYNCFAULT=$(cat "$OUT/gls-engine.log" "$OUT/gls-engine-rank1.log" \
+    2>/dev/null | grep -c "faulted IN EXECUTION" || true)
+  echo "- the IN-EXECUTION fault lines (both ranks): ${SYNCFAULT:-0}" >> "$P"
   if [ "${SYNCFAULT:-0}" -gt 0 ]; then
     echo "## THE FAULTING KERNEL (the verdict line)" >> "$P"
     grep "faulted IN EXECUTION" "$OUT/gls-engine.log" | head -4 \

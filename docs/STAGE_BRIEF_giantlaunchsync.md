@@ -46,10 +46,26 @@ bigger windows).
   against v1.4.1 (the compose tree rebuilt at compose-v141), gated on
   TF_GLM_LAUNCH_SYNC env — the env-forward path (TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE
   |TF_KV|NCCL prefix rule) carries `TF_GLM_LAUNCH_SYNC` natively.
-- **The sticky-error surface**: the sync point is AFTER `launched()` records
-  the launch; the first `cuStreamSynchronize` that returns 700 prints the
-  LAST launch's name+shape plus the launch NUMBER — the exact-culprit line
-  the round-139 receipt carried.
+- **The sticky-error surface**: the fault surfaces AT a `cuLaunchKernel`
+  call as a sticky return (all four instances logged `kernel ?`); the
+  sync-each arm ran once (campaign-20261208-232141) and PROVED the launch
+  path clean — every launch on both ranks synced through two full 432K
+  prefills, the two cells completed, and the poison surfaced at d50 from
+  an operation OUTSIDE the launch path (a copy, a memset, the RoCE
+  collective, or an NCCL transport buffer). Rank 1 is consistently the
+  faulting rank; rank 0 only notices.
+- **The sanitizer arm (GLSAN_SAN=1) is the address-level instrument** (the
+  round-139 KSHARD_SAN method applied to the serve): rank 1 under
+  `compute-sanitizer memcheck` via `RANK1_WRAP`+`RANK1_IMAGE` (the
+  round-113 hooks; the build image ships the sanitizer, the runtime image
+  does not — the build image ships to the worker first). The report names
+  the faulting ADDRESS and the nearest allocation, which settles whose
+  buffer the walk-off touched (the RoCE gather's staging, the page table,
+  the kept-state page, or the fixed arena). One instrumented rank keeps
+  the RoCE handshake unsynchronized; TF_GLM_LAUNCH_SYNC stays unset in
+  this mode (the sanitizer serializes and subsumes it — the round-139
+  lesson: the fault MOVES under serialized execution, position-independent
+  evidence beats position evidence when a race is in play).
 - **The patch must NOT ride production unsynced**: it lands in the store as
   an INERT member BEFORE the bump window — the round-191 lesson applied to
   the instrument itself: the compile gate must cover the FINAL tree in the

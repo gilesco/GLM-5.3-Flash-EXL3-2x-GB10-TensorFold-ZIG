@@ -7161,3 +7161,71 @@ the void is the instrument window's knob plumbing, not the bump); the
 re-armed instrument window launches next (the brief:
 docs/STAGE_BRIEF_giantlaunchsync.md; the three kernel candidates
 stand).
+
+## (round 202, cont. 4) THE GIANTLAUNSYNC WINDOW VOID-NO-OP: THE PHASES
+## OWN SET-E TRAP KILLED IT BEFORE THE SANITIZER ARM — FIXED; THE
+## SYNC-EACH ARM IS 2-FOR-2 ON THE d50 BOUNDARY; THE SANITIZER
+## RE-LAUNCHES (2026-12-09)
+
+**The void** (campaign-20261208-234935, w993208; the window rc=1): the
+plain sync-each arm RAN — d0 ✅, d25 ✅, d50/d75/d100
+(request failed), the crash reproduced at d50 for the SECOND
+consecutive sync-each run (the rank-1 log capture worked this time:
+`cuLaunchKernel: CUDA_ERROR_ILLEGAL_ADDRESS; kernel ?, grid 2048x32x1,
+block 512x1x1` on rank 1, then rank 0 noticed) — and then the phase DIED
+at its own receipt computation: `SYNCFAULT=$(grep -c "faulted
+IN EXECUTION" ...)` exits 1 on ZERO matches, and under the campaign
+scripts `set -euo pipefail` the assignment fails set -e — the sanitizer
+arm never ran, no `.done` marker, the window wrapped rc=1. The
+round-191 class again: the phases own rc-capture, not the machine.
+
+**The fix**: the count reads `cat both logs | grep -c ... || true` —
+zero matches now defaults to 0 instead of killing the phase. The desk
+check swept the phases remaining grep pipelines (the rest end in
+`head`, which exits 0, or carry `|| true`).
+
+**The sync-each arm is 2-for-2 on the d50 boundary** — the kill
+criterion says do not re-run the same instrument more than twice: the
+sync-each arm is DONE; the sanitizer arm (GLSAN_SAN=1) is the next
+instrument, and the window relaunches with it.
+
+**The next instrument** (the round-139 KSHARD_SAN method applied to the
+serve): rank 1 under `compute-sanitizer memcheck` — the report names
+the faulting ADDRESS and the nearest allocation. The fault moved from
+"which kernel" (the sync-each answer: none of them — the launch path is
+clean) to "which BUFFER" (the sanitizer's answer: the address and the
+nearest allocation settle whose memory the poison landed in).
+
+## (round 202, cont. 5) THE SANITIZER ARM REFUSED-VOID: THE BUILD IMAGE
+## HAS NO ENGINE — THE DERIVED-IMAGE SHAPE FIXES IT; THE WINDOW
+## RELAUNCHES (2026-12-09)
+
+**The refusal** (campaign-20261209-002148, w1061831; rc=1): the plain
+sync-each arm ran first (d0 ✅, d25 ✅, the d50 crash again — the third
+consecutive sync-each reproduction; rank 1s fault line captured in the
+receipt now: `kernel ?, grid 2048x32x1, block 512x1x1` on rank 1) — then
+the GLSAN_SAN arm REFUSED to serve: rank 0 waited 5 minutes for rank 1s
+liveness line and exited. Rank 1s log: `COMPUTE-SANITIZER Error: Target
+application terminated before first instrumented API call` (exit 255).
+**The root cause: the build image has NO /opt/tensorfold** — the engine
+binary exists only in the RUNTIME image (built from the build stages
+/out); RANK1_IMAGE=build wrapped a binary that does not exist there.
+
+**The fix — the derived-image shape**: a small docker build ON the
+head (`FROM glm53-native-tf:commit` + `COPY --from=nvcr.io/nvidia/
+pytorch:26.07-py3 /usr/local/cuda/compute-sanitizer /san`), saved and
+shipped to the worker (the runtime base + the sanitizers 42 MB tree).
+Desk-checked live: the derived image carries BOTH the engine binary and
+a working sanitizer (`Version 2026.2.1.0` answering --version from
+/san/compute-sanitizer); the engine binary bytes are unchanged so the
+ranks' program fingerprint still agrees. RANK1_WRAP runs
+`/san/compute-sanitizer --log-file /tmp/glsan-rank1.log
+--error-exitcode 99` with RANK1_IMAGE=the derived image. The phase
+relaunches with GLSAN_SAN=1.
+
+**The lessons**: (a) RANK1_IMAGE must carry the ENGINE, not just the
+instrument — the round-139 kshardcheck ran its check program from the
+build image because the check PROGRAM was the binary; the serve needs
+the engine's whole /opt/tensorfold tree; (b) the desk-check of an
+instrument shape is cheap (two docker runs) and caught the path depth
+(/san/bin/ vs /san/) before the window burned it.
