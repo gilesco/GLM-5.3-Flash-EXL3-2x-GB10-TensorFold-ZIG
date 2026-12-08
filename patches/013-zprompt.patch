@@ -46,7 +46,11 @@ REGEN-NOTE (2026-11-21, the v1.3.3 rebase): the body regenerated from the compos
 REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134) — v1.3.4's the exl3p/pair-experts work moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
 
 REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (the combine fn composed) — the before-state is the mid-replay tree; the round-trip verifies byte-exact.
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
+index cbbf60d12..8653a23c2 100644
 --- a/zig/kernels/cuda/exl3_prompt.cuh
 +++ b/zig/kernels/cuda/exl3_prompt.cuh
 @@ -4,7 +4,6 @@
@@ -57,7 +61,7 @@ diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
  template <int K2>
  __device__ __forceinline__ void decode_tile_p(const uint32_t* tile, int lane, uint32_t (&b0)[2], uint32_t (&b1)[2]) {
      uint32_t w[lane_words<K2>()];
-@@ -43,13 +42,337 @@
+@@ -43,13 +42,337 @@ __device__ __forceinline__ void ttile(int q, int cb, int& mat, int& nt) {
      nt = MATS == 2 ? cb * 8 + (q & 7) : cb * 16 + q;
  }
  
@@ -399,7 +403,7 @@ diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
      const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
      int mat, nt_unused;
      ttile<MATS>(warp * TMT, cb, mat, nt_unused);
-@@ -74,12 +397,12 @@
+@@ -74,12 +397,12 @@ __device__ __forceinline__ void tmain(const half* __restrict__ X0, const half* _
              cp_async16(dst + ((size_t)m * TPM + i) * TXS + j * 8, src, r >= 0);
          }
          uint32_t* wdst = reinterpret_cast<uint32_t*>(dst + (size_t)XR * TXS);
@@ -416,7 +420,7 @@ diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
          }
      };
  #pragma unroll
-@@ -101,7 +424,7 @@
+@@ -101,7 +424,7 @@ __device__ __forceinline__ void tmain(const half* __restrict__ X0, const half* _
  #pragma unroll
              for (int i = 0; i < TMT; ++i) {
                  uint32_t b0[2], b1[2];
@@ -425,7 +429,7 @@ diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
                  a[i][0] = b0[0]; a[i][1] = b1[0]; a[i][2] = b0[1]; a[i][3] = b1[1];
              }
  #pragma unroll
-@@ -125,7 +448,7 @@
+@@ -125,7 +448,7 @@ __device__ __forceinline__ void tmain(const half* __restrict__ X0, const half* _
  }
  
  // acc (members TPH * hf .. + TPH - 1) -> E[member - TPH * hf][col] fp32, row stride ES; col0: first tile's column.
@@ -434,7 +438,7 @@ diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
      const int lane = threadIdx.x & 31, g = lane >> 2, t = lane & 3;
  #pragma unroll
      for (int i = 0; i < TMT; ++i)
-@@ -140,8 +463,8 @@
+@@ -140,8 +463,8 @@ __device__ __forceinline__ void tspill(float* E, int ES, int col0, const float (
          }
  }
  
@@ -445,7 +449,7 @@ diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
          const uint64_t* __restrict__ Tu, const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members,
          const half* __restrict__ svh_g, const half* __restrict__ svh_u, const half* __restrict__ suh_d, half* __restrict__ xd,
          int K, int N, int xdiv, float limit, int act_mode, unsigned char* smem_raw, int* rows_sh) {
-@@ -152,7 +475,7 @@
+@@ -152,7 +475,7 @@ __device__ __forceinline__ void tgateup(const half* __restrict__ Xg, const half*
      __syncthreads();
      const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
      float acc[TMT][TNB][4];
@@ -454,7 +458,7 @@ diff --git a/zig/kernels/cuda/exl3_prompt.cuh b/zig/kernels/cuda/exl3_prompt.cuh
      float* Eg = reinterpret_cast<float*>(smem_raw);
      int mat, nt;
      ttile<2>(warp * TMT, cb, mat, nt);
-@@ -160,7 +483,7 @@
+@@ -160,7 +483,7 @@ __device__ __forceinline__ void tgateup(const half* __restrict__ Xg, const half*
      const int n = cb * 128 + 4 * lane;
      for (int hf = 0; hf < 2 && hf * TPH < cnt; ++hf) {
          if (hf) __syncthreads();   // the first half's rows are read

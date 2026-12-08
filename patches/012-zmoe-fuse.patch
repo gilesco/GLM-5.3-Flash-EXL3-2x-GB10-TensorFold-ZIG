@@ -66,6 +66,9 @@ replay state at this member's stack position to the composed tree at 12d4c0430
 (the merge + the resolved conflicts) — the byte-exact round-trip against the
 build's own base (pristine v1.3.8) is the gate.
 
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/kernels/cuda/exl3_group.cuh b/zig/kernels/cuda/exl3_group.cuh
 new file mode 100644
 index 000000000..b354caa33
@@ -753,10 +756,10 @@ index 33200e666..4445c4b61 100644
      try std.testing.expectEqual(@as(u32, 4), try plan(4096, 2048, true)); // GLM_GATEUP
      try std.testing.expectEqual(@as(u32, 1), try plan(2048, 4096, false)); // GLM_DOWN
 diff --git a/zig/src/families/glm/cuda_kda_block.zig b/zig/src/families/glm/cuda_kda_block.zig
-index fca94a164..b1539d6dc 100644
+index ca7d6788c..6524806f0 100644
 --- a/zig/src/families/glm/cuda_kda_block.zig
 +++ b/zig/src/families/glm/cuda_kda_block.zig
-@@ -145,6 +145,12 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
+@@ -153,6 +153,12 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
              if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
          },
      }
@@ -769,4 +772,3 @@ index fca94a164..b1539d6dc 100644
      try b16.matmul(selected, stream, s.p + fa * 2, w, l.fb, s.ka, s.mm_part, rows, n, kda.dk, false);
      try b16.matmul(selected, stream, s.p + (fa + kda.dk) * 2, w, l.gb, s.kg, s.mm_part, rows, n, kda.dk, false);
  }
-

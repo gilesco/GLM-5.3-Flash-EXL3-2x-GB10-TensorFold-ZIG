@@ -121,11 +121,14 @@ replay state at this member's stack position to the composed tree at 72c355bb2
 (the merge + the resolved conflicts) — the byte-exact round-trip against the
 build's own base (pristine v1.3.8) is the gate.
 
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/build/glm_family_host.zig b/zig/build/glm_family_host.zig
-index 7fda6d3ef..34d290f7f 100644
+index f81026f14..4ec305160 100644
 --- a/zig/build/glm_family_host.zig
 +++ b/zig/build/glm_family_host.zig
-@@ -135,6 +135,7 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
+@@ -143,6 +143,7 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
      const snapshots_run = b.addRunArtifact(b.addTest(.{ .root_module = snapshots }));
      b.step("test-glm-snapshots-host", "Prompt-sized GLM state copies, page budgets and rank ordering without devices").dependOn(&snapshots_run.step);
      step.dependOn(&snapshots_run.step);
@@ -543,23 +546,23 @@ index f9712ebbb..8453007ca 100644
      .{ .name = "norms tf_slerp_rows", .usage = .{ .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 } } },
      .{ .name = "qk_rows tf_qk_rows at dim 128", .usage = .{ .{ .regs = 30, .static = 32, .bound = 256 }, .{ .regs = 36, .static = 32, .bound = 256 }, .{ .regs = 36, .static = 32, .bound = 256 }, .{ .regs = 29, .static = 32, .bound = 256 }, .{ .regs = 29, .static = 32, .bound = 256 } } },
 diff --git a/zig/src/core/contract/registry.zig b/zig/src/core/contract/registry.zig
-index bb7349bdd..42c51e0a9 100644
+index 3290f2d3d..fef8f2e35 100644
 --- a/zig/src/core/contract/registry.zig
 +++ b/zig/src/core/contract/registry.zig
-@@ -504,6 +504,7 @@ test {
-     _ = @import("exl3_prompt_pending.zig");
+@@ -508,6 +508,7 @@ test {
      _ = @import("registry_pending_test.zig");
+     _ = @import("window_rows_records.zig");
      _ = @import("flashnext_pages_pending.zig");
 +    _ = @import("glm_kv_paged_records.zig");
      _ = @import("flashnext_attn_lanes_pending.zig");
      _ = @import("flashnext_loop_records.zig");
  }
 diff --git a/zig/src/core/contract/registry_joins.zig b/zig/src/core/contract/registry_joins.zig
-index 9f3420209..97952f54b 100644
+index 7bc03be55..2731e3eae 100644
 --- a/zig/src/core/contract/registry_joins.zig
 +++ b/zig/src/core/contract/registry_joins.zig
-@@ -86,6 +86,7 @@ pub const cuda_pending = @import("gemma_exlr8_records.zig").cuda ++ @import("dra
-     @import("weight_only_records.zig").cuda ++
+@@ -91,6 +91,7 @@ pub const cuda_pending = @import("gemma_exlr8_records.zig").cuda ++ @import("dra
+     @import("weight_only_fast_records.zig").cuda ++
      @import("hc_activation_records.zig").cuda ++
      @import("qwen4_records.zig").cuda ++
 +    @import("glm_kv_paged_records.zig").cuda ++
@@ -567,10 +570,10 @@ index 9f3420209..97952f54b 100644
      @import("ricursive_cuda_records.zig").cuda ++
      @import("ricursive_prep_records.zig").cuda ++
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
-index 3b2707d49..4919ca59d 100644
+index e4f55541f..b0ee663cc 100644
 --- a/zig/src/families/glm/cuda.zig
 +++ b/zig/src/families/glm/cuda.zig
-@@ -25,6 +25,7 @@ pub const weights = @import("cuda_weights.zig");
+@@ -26,6 +26,7 @@ pub const weights = @import("cuda_weights.zig");
  pub const tfq3_check = @import("tfq3_check.zig");
  pub const tile = @import("cuda_tile.zig");
  pub const forward = @import("cuda_forward.zig");
@@ -579,7 +582,7 @@ index 3b2707d49..4919ca59d 100644
  pub const config = @import("config.zig");
  pub const config_dsa = @import("config_dsa.zig");
 diff --git a/zig/src/families/glm/cuda_dsa_block.zig b/zig/src/families/glm/cuda_dsa_block.zig
-index 41d0d22ba..e7ca72628 100644
+index 507e75790..1c294ac75 100644
 --- a/zig/src/families/glm/cuda_dsa_block.zig
 +++ b/zig/src/families/glm/cuda_dsa_block.zig
 @@ -297,8 +297,9 @@ fn tables(l: Layer, c: Caches) !struct { latent.Table, latent.Table } {
@@ -833,10 +836,10 @@ index 8c17a3261..5fbbb9489 100644
  
  const Ops = struct {
 diff --git a/zig/src/families/glm/cuda_lanes.zig b/zig/src/families/glm/cuda_lanes.zig
-index b7edfd4d9..9bddf54ae 100644
+index 99e713604..2afb272ce 100644
 --- a/zig/src/families/glm/cuda_lanes.zig
 +++ b/zig/src/families/glm/cuda_lanes.zig
-@@ -359,7 +359,7 @@ pub const Lanes = struct {
+@@ -374,7 +374,7 @@ pub const Lanes = struct {
  
      /// The lane host's admission: with a pool, a paged sequence and the request's pages are free.
      pub fn fits(self: *const Lanes, prompt: usize, max_tokens: usize) bool {
@@ -846,10 +849,10 @@ index b7edfd4d9..9bddf54ae 100644
      }
  
 diff --git a/zig/src/families/glm/cuda_native.zig b/zig/src/families/glm/cuda_native.zig
-index 9218f31c8..f6c1f4080 100644
+index 13a6390d8..74b0c24dc 100644
 --- a/zig/src/families/glm/cuda_native.zig
 +++ b/zig/src/families/glm/cuda_native.zig
-@@ -525,6 +525,8 @@ pub fn explain(_: ?*anyopaque, err: anyerror) ?[]const u8 {
+@@ -531,6 +531,8 @@ pub fn explain(_: ?*anyopaque, err: anyerror) ?[]const u8 {
          error.MasterTooLong => "--master: too long for NCCL's root address (host:port in 320 bytes); give rank 0's address",
          error.RankMismatch => "the ranks' settings differ (each rank's log names the one): start them alike",
          error.Fp8OnPages => "--kv-cache fp8 keeps a window per stream: unset TF_KV_PAGES, or set it to auto or off",
@@ -858,7 +861,7 @@ index 9218f31c8..f6c1f4080 100644
          error.BadKvShare => "TF_KV_SHARE: give how many states the prompt store over the KV pages keeps, or 0 or unset for off",
          error.GlmKvShareMoved => "TF_GLM_KV_SHARE is now TF_KV_SHARE, the prompt store every family on the KV pool shares: set that instead",
          error.GlmRequestStartsWithSharedKv => "TF_GLM_REQUEST_STARTS=1 cannot be used with TF_KV_SHARE above 0: unset request starts or disable shared KV",
-@@ -570,18 +572,20 @@ test "TF_KV_PAGES: auto pages from two ranks, off and 0 give windows, all and ot
+@@ -576,18 +578,20 @@ test "TF_KV_PAGES: auto pages from two ranks, off and 0 give windows, all and ot
          try std.testing.expect(!try paging("off", w, false));
          try std.testing.expect(!try paging("0", w, false));
          try std.testing.expect(try paging("all", w, false));
@@ -883,7 +886,7 @@ index 9218f31c8..f6c1f4080 100644
  
  test "the plan's window, the context and a verify window, takes the pages of a stream's table at that capacity" {
 diff --git a/zig/src/families/glm/cuda_pages.zig b/zig/src/families/glm/cuda_pages.zig
-index 7dd0a5a34..82c49cc65 100644
+index fdd164155..ba0bc7594 100644
 --- a/zig/src/families/glm/cuda_pages.zig
 +++ b/zig/src/families/glm/cuda_pages.zig
 @@ -14,15 +14,26 @@ pub fn tableLen(capacity: usize) usize {
@@ -916,7 +919,7 @@ index 7dd0a5a34..82c49cc65 100644
  /// TF_KV_SHARE: a kept state's slot (`e.share_pages`: its prefix's pages left to the store), at the window's last mark.
  pub fn shareSlot(e: *const Engine) u64 {
      return e.stateBytes(e.capacity - e.capacity % @import("cuda_native.zig").snap_grid);
-@@ -39,7 +50,7 @@ pub fn ownSequence(e: *Engine) !void {
+@@ -47,7 +58,7 @@ pub fn ownSequence(e: *Engine) !void {
      if (e.seqs.items[0] != null) return error.SlotTaken;
      const q = try e.gpa.create(types.Seq);
      errdefer e.gpa.destroy(q);
@@ -925,7 +928,7 @@ index 7dd0a5a34..82c49cc65 100644
      e.seqs.items[0] = q;
      e.cur = q;
      e.slot = 0;
-@@ -68,6 +79,7 @@ pub const Pages = struct {
+@@ -76,6 +87,7 @@ pub const Pages = struct {
      used: []bool,
      leader: bool,
      poison: bool, // TF_KV_POISON=1: a stream's pages start as NaN, so a row read before its write shows in the reply
@@ -933,7 +936,7 @@ index 7dd0a5a34..82c49cc65 100644
      prompts: ?kp.Prompts = null, // TF_KV_SHARE: the shared prompt store over this pool (rank 0's), from the server
  
      /// `streams` sequences from slot 0 on `pages` pages: the engine's own (`ownSequence`) placed, the others made now.
-@@ -125,7 +137,7 @@ pub const Pages = struct {
+@@ -133,7 +145,7 @@ pub const Pages = struct {
              if (q.* != null) return error.SlotTaken; // attach comes before any stream
              const s = try e.gpa.create(types.Seq);
              errdefer e.gpa.destroy(s);
@@ -942,7 +945,7 @@ index 7dd0a5a34..82c49cc65 100644
              q.* = s;
              made += 1;
          }
-@@ -192,11 +204,32 @@ pub const Pages = struct {
+@@ -200,11 +212,32 @@ pub const Pages = struct {
          return slot < p.used.len;
      }
  
@@ -978,8 +981,8 @@ index 7dd0a5a34..82c49cc65 100644
 +        std.log.info("kv pool: a request ({d} prompt + {d} reply tokens) waits for {d} pages: {d} free and {d} reclaimable of {d}, while the running streams hold the rest", .{ prompt, max_tokens, n, p.pool.available(), p.pool.reclaimable(), p.pool.total() });
      }
  
-     /// Rank 0: paged slot `slot` takes the pages of a prompt, its reply and a last window; LaneMemory: not yet.
-@@ -226,7 +259,8 @@ pub const Pages = struct {
+     /// Whether a request can never fit: past a stream's table or the pool's pages (a zero-page pool refuses nothing).
+@@ -242,7 +275,8 @@ pub const Pages = struct {
          if (!p.paged(slot) or p.used[slot]) return error.SlotTaken;
          const n = need(p.layout, prompt, max_tokens);
          if (n > tableLen(p.e.capacity) or adopted.len > n) return error.PromptTooLong;
@@ -989,7 +992,7 @@ index 7dd0a5a34..82c49cc65 100644
          const in = owner orelse if (adopted.len > 0) adopted[0] % p.pool.classes else null; // a resume keeps its class
          if (in) |c| if (c >= p.pool.classes) return error.BadStep;
          for (adopted) |id| if (id % p.pool.classes != in.?) return error.ResidueMismatch; // one class a lease
-@@ -267,6 +301,9 @@ pub const Pages = struct {
+@@ -283,6 +317,9 @@ pub const Pages = struct {
  
      /// The slot's sequence reaches its pages' rows (past the `kept` first, NaN first under TF_KV_POISON).
      fn mapped(p: *Pages, slot: u32, ids: []const u32, kept: usize) !void {
@@ -1000,7 +1003,7 @@ index 7dd0a5a34..82c49cc65 100644
          if (p.poison) for (ids[kept..]) |id| for (p.parts()) |r| if (r.bytes > 0) try p.e.d.check(p.e.d.api.cuMemsetD32Async(r.at + id * r.bytes, 0xFFFF_FFFF, r.bytes / 4, p.e.stream.handle), "cuMemsetD32Async");
          st.pages = ids;
 diff --git a/zig/src/families/glm/cuda_pages_test.zig b/zig/src/families/glm/cuda_pages_test.zig
-index 243e81118..3fe9647dd 100644
+index d916ce501..989bb1989 100644
 --- a/zig/src/families/glm/cuda_pages_test.zig
 +++ b/zig/src/families/glm/cuda_pages_test.zig
 @@ -91,6 +91,7 @@ const Fake = struct {
@@ -1011,11 +1014,10 @@ index 243e81118..3fe9647dd 100644
          f.e.w = undefined;
          f.e.w.config = .{};
          f.e.w.share = try shard.Share.of(&f.e.w.config, 0, 2);
-@@ -537,3 +538,40 @@ test "capacity keeps a verify window past the context and a multiple of 64" {
-     try expectEqual(@as(usize, 330624), native.capacity(330529));
+@@ -538,6 +539,41 @@ test "capacity keeps a verify window past the context and a multiple of 64" {
      try expect(native.capacity(330529) % 64 == 0);
  }
-+
+ 
 +test "E4M3 pages beside DFlash2: a page holds each DSA layer's codes, scales and pooled keys, no MTP part" {
 +    var f: Fake = undefined;
 +    try f.init(std.testing.allocator);
@@ -1051,7 +1053,9 @@ index 243e81118..3fe9647dd 100644
 +    try expect(p.fits(3000, 100)); // still refused at once, not left waiting
 +    p.close(1);
 +    try expect(p.fits(600, 100));
-+}
+ test "GLM CUDA admission: a request within a table and pool is not refused; past either it is" {
+     var f: Fake = undefined;
+     try f.init(std.testing.allocator);
 diff --git a/zig/src/families/glm/cuda_snapshot_layout.zig b/zig/src/families/glm/cuda_snapshot_layout.zig
 index 384b54df5..6932bdbda 100644
 --- a/zig/src/families/glm/cuda_snapshot_layout.zig
@@ -1069,10 +1073,10 @@ index 384b54df5..6932bdbda 100644
          try p.add(st, st.rings[2 * j + 1], ring);
          try p.addCache(st, x, x.pk, pooled, s.pkBytes(), if (x.pks != 0) x.pks else x.ps);
 diff --git a/zig/src/families/glm/cuda_sparse.zig b/zig/src/families/glm/cuda_sparse.zig
-index 1abdd45aa..3967d7565 100644
+index 2cb7b228a..ad5a84792 100644
 --- a/zig/src/families/glm/cuda_sparse.zig
 +++ b/zig/src/families/glm/cuda_sparse.zig
-@@ -142,7 +142,9 @@ pub fn splitAt(start: usize, from: usize, world: usize) bool {
+@@ -145,7 +145,9 @@ pub fn splitAt(start: usize, from: usize, world: usize) bool {
      return from > 0 and world > 1 and start >= from;
  }
  
@@ -1083,7 +1087,7 @@ index 1abdd45aa..3967d7565 100644
  pub fn selectTokens(set: glue.Set, ops: cuda.Module, stream: cuda.Stream, qi: u64, wts: u64, w_stride: usize, pk: u64, t: latent.Table, pos: u64, host_pos: usize, rows: usize, heads: usize, d: usize, g: Geometry, np_max_cap: usize, s: Scratch, tokens: u64, counts: u64) !void {
      return selectTokensProfile(set, ops, stream, qi, wts, w_stride, pk, t, t, pos, host_pos, rows, heads, d, g, np_max_cap, s, tokens, counts, null, null);
  }
-@@ -211,7 +213,7 @@ pub fn selectTokensProfile(set: glue.Set, ops: cuda.Module, stream: cuda.Stream,
+@@ -231,7 +233,7 @@ pub fn selectTokensProfile(set: glue.Set, ops: cuda.Module, stream: cuda.Stream,
      args.add(@as(c_int, @intCast(g.topk)));
      args.add(tokens);
      args.add(counts);

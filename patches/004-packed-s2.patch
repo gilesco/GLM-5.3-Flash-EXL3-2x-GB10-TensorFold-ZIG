@@ -51,10 +51,14 @@ REGEN-NOTE (2026-11-15, the v1.2.9 rebase): the body regenerated state-machine s
 REGEN-NOTE (2026-11-21, the v1.3.2 rebase): the body regenerated from the hand-composed tree (branch compose-v132) — the PDL launch-rewrite (#3776) collided with this member's hunks; the round-trip verifies byte-exact (pristine v1.3.2 + the store = the composed tree, zero diffs).
 
 REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134) — v1.3.4's the mm/glm_glue refactor moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
+index e0824852a..57a1be185 100644
 --- a/zig/kernels/cuda/glm_mm.cu
 +++ b/zig/kernels/cuda/glm_mm.cu
-@@ -56,6 +56,19 @@
+@@ -56,6 +56,19 @@ __device__ __forceinline__ int frag_k(int lane, int v) {
      return kt * 16 + 2 * t + (j & 1) + (j >> 1) * 8;
  }
  
@@ -74,7 +78,7 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
  // the B-fragment bf16 pairs of a chunk: pairs 2 kt and 2 kt + 1 are step kt's b0 and b1
  template <int BITS>
  __device__ __forceinline__ void bpairs(const uint32_t* __restrict__ p, uint32_t (&b)[8]) {
-@@ -73,6 +86,21 @@
+@@ -73,6 +86,21 @@ __device__ __forceinline__ void bpairs(const uint32_t* __restrict__ p, uint32_t
      }
  }
  
@@ -96,7 +100,7 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
  template <int BITS, int BM, int WM, int STAGES>
  struct Tile {
      static constexpr int WN = 4, BN = 64, NT = 2, MT = BM / WM / 16, THREADS = WM * WN * 32;
-@@ -86,17 +114,20 @@
+@@ -86,17 +114,20 @@ struct Tile {
  };
  
  // ROWS_FIRST: row blocks fastest, so the blocks reading one weight tile run together and share it in L2 (prompts)
@@ -120,7 +124,7 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
      const int t0 = n0 >> 3;                                   // the block's first column tile
      auto stage = [&](int st) { return buf + st * T::STAGE; };
      auto loadX = [&](int st, int g) {
-@@ -124,6 +155,53 @@
+@@ -124,6 +155,53 @@ __device__ __forceinline__ void mm_kernel(const __nv_bfloat16* __restrict__ x, l
              }
          }
      };
@@ -174,7 +178,7 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
      float acc[T::MT][T::NT][4];
  #pragma unroll
      for (int i = 0; i < T::MT; ++i)
-@@ -135,11 +213,17 @@
+@@ -135,11 +213,17 @@ __device__ __forceinline__ void mm_kernel(const __nv_bfloat16* __restrict__ x, l
      grid_launch();
  #pragma unroll
      for (int st = 0; st < STAGES - 1; ++st)
@@ -194,7 +198,7 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
          commit();
      }
      for (int it = 0; it < per; ++it) {
-@@ -147,8 +231,13 @@
+@@ -147,8 +231,13 @@ __device__ __forceinline__ void mm_kernel(const __nv_bfloat16* __restrict__ x, l
          __syncthreads();
          const int next = it + STAGES - 1;
          if (next < per) {
@@ -210,7 +214,7 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
          }
          commit();
          const unsigned char* p = stage(it % STAGES);
-@@ -156,7 +245,10 @@
+@@ -156,7 +245,10 @@ __device__ __forceinline__ void mm_kernel(const __nv_bfloat16* __restrict__ x, l
          const __half* ps = reinterpret_cast<const __half*>(p + T::X + T::W);
          uint32_t b[T::NT][8];
  #pragma unroll
@@ -222,7 +226,7 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
          float d[T::MT][T::NT][4];
  #pragma unroll
          for (int kt = 0; kt < 4; ++kt) {
-@@ -252,6 +344,43 @@
+@@ -252,6 +344,43 @@ GLM_MM_ALL(4)
  GLM_MM_ALL(6)
  GLM_MM_ALL(8)
  GLM_MM_ALL(16)
@@ -267,9 +271,10 @@ diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
  // -- tiling at load: ops.cu's packed rows and fp16 scales [N][K / 64] -> the tiled chunks and scales ---------------
  template <int BITS>
 diff --git a/zig/src/families/glm/cuda_mm.zig b/zig/src/families/glm/cuda_mm.zig
+index d1f8dfe11..2813eef9c 100644
 --- a/zig/src/families/glm/cuda_mm.zig
 +++ b/zig/src/families/glm/cuda_mm.zig
-@@ -38,9 +38,16 @@
+@@ -38,9 +38,16 @@ pub const Packed = struct {
  };
  
  /// glm_mm's bf16 kernels by row bucket, the K-slice reduce and the tiling.
@@ -286,7 +291,7 @@ diff --git a/zig/src/families/glm/cuda_mm.zig b/zig/src/families/glm/cuda_mm.zig
      prompt: cuda.Function, // 128-row blocks, row blocks fastest: a prompt's blocks share each weight tile in L2
      reduce: cuda.Function,
      tile: cuda.Function,
-@@ -49,7 +56,7 @@
+@@ -49,7 +56,7 @@ pub const Kernels = struct {
      pdl: bool, // dependent launches: a matmul's weights stream in while the kernel before it finishes
  
      pub fn load(m: cuda.Module) !Kernels {
@@ -295,7 +300,7 @@ diff --git a/zig/src/families/glm/cuda_mm.zig b/zig/src/families/glm/cuda_mm.zig
          inline for (.{ "glm_mm16_16", "glm_mm16_32", "glm_mm16_64", "glm_mm16_128" }, 0..) |name, i| {
              k.by_rows[i] = try m.function(name);
              try k.by_rows[i].allowDynamicShared(smem(bucket(i)));
-@@ -60,6 +67,13 @@
+@@ -60,6 +67,13 @@ pub const Kernels = struct {
                  try k.packed_rows[wi][i].allowDynamicShared(sharedBytes(b, bm));
              }
              k.tile_packed[wi] = try m.function(std.fmt.comptimePrint("glm_mm_tile{d}", .{b}));
@@ -309,7 +314,7 @@ diff --git a/zig/src/families/glm/cuda_mm.zig b/zig/src/families/glm/cuda_mm.zig
          }
          try k.prompt.allowDynamicShared(smem(128));
          k.pdl = cuda_pdl.on();
-@@ -79,8 +93,12 @@
+@@ -79,8 +93,12 @@ fn smem(bm: usize) u32 {
  
  /// A block's shared memory: three stages of `bm` rows of x and a 64-column tile of weights (`bits / 2` words a lane).
  pub fn sharedBytes(bits: u8, bm: usize) u32 {
@@ -323,7 +328,7 @@ diff --git a/zig/src/families/glm/cuda_mm.zig b/zig/src/families/glm/cuda_mm.zig
  }
  
  /// K slices fixed by the shape: column tiles times slices reach the target, each slice at least 4 groups of 64.
-@@ -126,7 +144,9 @@
+@@ -126,7 +144,9 @@ pub fn matmul(k: *const Kernels, s: cuda.Stream, x: u64, ldx: usize, w: Tiled, o
          const row_blocks: u32 = @intCast((rows + bm - 1) / bm);
          if (big and wi == 0) {
              try cuda.launch.launch(k.prompt, .{ .grid = .{ .x = row_blocks, .y = cols }, .block = .{ .x = 256 }, .shared = smem(128), .pdl = k.pdl }, s, &a);
@@ -334,7 +339,7 @@ diff --git a/zig/src/families/glm/cuda_mm.zig b/zig/src/families/glm/cuda_mm.zig
              const f = if (wi == 0) k.by_rows[i] else k.packed_rows[wi - 1][i];
              try cuda.launch.launch(f, .{ .grid = .{ .x = cols, .y = row_blocks, .z = @intCast(sk) }, .block = .{ .x = if (bm <= 32) 128 else 256 }, .shared = sharedBytes(w.bits, bm), .pdl = k.pdl }, s, &a);
          }
-@@ -144,6 +164,32 @@
+@@ -144,6 +164,32 @@ pub fn matmul(k: *const Kernels, s: cuda.Stream, x: u64, ldx: usize, w: Tiled, o
      }
  }
  

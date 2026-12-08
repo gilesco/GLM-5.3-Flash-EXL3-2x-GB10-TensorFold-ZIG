@@ -10,11 +10,14 @@ round-trip verifies byte-exact.
 REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134) — v1.3.4's the tool-parse module split moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
 
 REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134, the compile defects fixed) — the before-state is the mid-replay tree; the round-trip verifies byte-exact.
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/src/server/tool_parse.zig b/zig/src/server/tool_parse.zig
-index af51d778a..a71a9c894 100644
+index a4da2e7b0..9e5a31956 100644
 --- a/zig/src/server/tool_parse.zig
 +++ b/zig/src/server/tool_parse.zig
-@@ -44,6 +44,49 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
+@@ -45,6 +45,49 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
      return std.mem.indexOfPos(u8, hay, from, needle);
  }
  
@@ -64,7 +67,7 @@ index af51d778a..a71a9c894 100644
  /// Python's ``\w`` on one byte, non-ASCII bytes counting as letters.
  fn word(ch: u8) bool {
      return std.ascii.isAlphanumeric(ch) or ch == '_' or ch >= 0x80;
-@@ -75,8 +118,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
+@@ -76,8 +119,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
                  break :blk .{ .start = s, .end = end, .payload = text[s..end], .complete = e != null };
              }
              if (!no_tc and std.ascii.startsWithIgnoreCase(text[s..], "<tool_call>")) {
@@ -74,7 +77,7 @@ index af51d778a..a71a9c894 100644
                      if (bounds.openedBefore(text, s + 11, e, "<tool_call>", true, &code)) |n| {
                          break :blk .{ .start = s, .end = n, .payload = "", .complete = false };
                      }
-@@ -85,7 +127,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
+@@ -86,7 +128,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
                  no_tc = true;
              }
              if (!no_gemma and std.mem.startsWith(u8, text[s..], "<|tool_call>")) {
@@ -83,7 +86,7 @@ index af51d778a..a71a9c894 100644
                      if (bounds.openedBefore(text, s + 12, e, "<|tool_call>", false, &code)) |n| {
                          break :blk .{ .start = s, .end = n, .payload = "", .complete = false };
                      }
-@@ -132,7 +174,7 @@ pub fn parse(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -142,7 +184,7 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
      var rejected: usize = 0;
      var kept_unoffered: usize = 0;
      var kept_malformed: usize = 0;
@@ -92,7 +95,7 @@ index af51d778a..a71a9c894 100644
          try residue.appendSlice(a, text[cursor..env.start]);
          cursor = env.end;
          if (!env.complete) {
-@@ -140,29 +182,36 @@ pub fn parse(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -150,31 +192,38 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
              continue;
          }
          if (max_calls) |m| if (calls.items.len >= m) continue;
@@ -103,7 +106,7 @@ index af51d778a..a71a9c894 100644
 -                    error.Invalid => null,
 -                };
 -            }
--            const one = payload(a, env.payload, &schemas, max_calls != null) catch |e| switch (e) {
+-            const one = payload(a, env.payload, &schemas, max_calls != null, custom, functions) catch |e| switch (e) {
 -                error.OutOfMemory => return error.OutOfMemory,
 -                error.Invalid => break :blk null,
 -            };
@@ -112,7 +115,7 @@ index af51d778a..a71a9c894 100644
 -                list[0] = c;
 -                break :blk list;
 +        var start = env.start;
-+        var parsed = try offeredCalls(a, env.payload, &schemas, &known, max_calls != null, true);
++        var parsed = try offeredCalls(a, env.payload, &schemas, &known, max_calls != null, true, custom, functions);
 +        // Prose that quotes the opener ("Qwen's <tool_call>{}") ahead of a call begins the envelope, so the call does
 +        // not parse as its payload: the call is the last opener inside it (or one before that, when a value quotes
 +        // the opener too), and the quoting prose stays content.
@@ -129,7 +132,7 @@ index af51d778a..a71a9c894 100644
 +                // a salvaged call names an offered tool: the own-name rule is a whole envelope's rule
 +                // (the client answers unknown tool and the model corrects itself), not a quoted
 +                // fragment's — an example the model quotes in prose must stay prose
-+                parsed = try offeredCalls(a, strip(text[s + "<tool_call>".len .. closer]), &schemas, &known, max_calls != null, false);
++                parsed = try offeredCalls(a, strip(text[s + "<tool_call>".len .. closer]), &schemas, &known, max_calls != null, false, custom, functions);
 +                if (parsed != null) {
 +                    start = s;
 +                    break;
@@ -142,12 +145,14 @@ index af51d778a..a71a9c894 100644
              const list = parsed orelse break :blk .malformed;
              if (list.len == 0) break :blk .malformed;
              var unoffered = false;
--            for (list) |c| if ((try callName(a, c, &known)) == null) {
-+            for (list) |c| if ((try callName(a, c, &known, true)) == null) {
-                 unoffered = true;
-                 try keepName(a, &kept_names, strip(c.name));
-             };
-@@ -174,13 +223,15 @@ pub fn parse(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+             var malformed_custom = false;
+             for (list) |c| {
+-                const offered = try callName(a, c, &known);
++                const offered = try callName(a, c, &known, true);
+                 if (offered == null) {
+                     unoffered = true;
+                     try keepName(a, &kept_names, strip(c.name));
+@@ -188,15 +237,17 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
              if (reject == .unoffered) kept_unoffered += 1 else kept_malformed += 1;
              continue;
          }
@@ -156,17 +161,19 @@ index af51d778a..a71a9c894 100644
 +        try residue.appendSlice(a, text[env.start..start]);
 +        for (list) |c| {
              if (max_calls != null and calls.items.len >= max_calls.?) continue;
--            const call = (try openaiCall(a, (try callName(a, c, &known)).?, c.arguments)) orelse {
-+            const call = (try openaiCall(a, (try callName(a, c, &known, true)).?, c.arguments)) orelse {
+             if (!tool_params.finiteDecoded(c.arguments)) {
                  try residue.appendSlice(a, text[env.start..env.end]);
                  rejected += 1;
                  kept_malformed += 1;
 -                continue :next_envelope;
 +                continue;
-             };
-             try calls.append(a, call);
+             }
+-            try calls.append(a, try tool_custom.openaiCall(a, (try callName(a, c, &known)).?, c.arguments, custom));
++            try calls.append(a, try tool_custom.tool_custom.openaiCall(a, (try callName(a, c, &known, true)).?, c.arguments, custom));
          }
-@@ -206,6 +257,62 @@ fn keepName(a: Allocator, names: *std.ArrayList([]const u8), raw: []const u8) Al
+     }
+     try residue.appendSlice(a, text[cursor..]);
+@@ -220,6 +271,62 @@ fn keepName(a: Allocator, names: *std.ArrayList([]const u8), raw: []const u8) Al
      try names.append(a, name);
  }
  
@@ -201,7 +208,7 @@ index af51d778a..a71a9c894 100644
 +}
 +
 +/// A payload's calls when it parses whole and each names an offered tool; null when it is not such a call.
-+fn offeredCalls(a: Allocator, block: []const u8, schemas: *const tool_params.Schemas, known: *const std.StringArrayHashMapUnmanaged([]const u8), complete: bool, own_name: bool) Allocator.Error!?[]Call {
++fn offeredCalls(a: Allocator, block: []const u8, schemas: *const tool_params.Schemas, known: *const std.StringArrayHashMapUnmanaged([]const u8), complete: bool, own_name: bool, custom: []const []const u8, functions: []const []const u8) Allocator.Error!?[]Call {
 +    const parsed: ?[]Call = blk: {
 +        if (tool_dsml.whole(block)) |b| {
 +            break :blk tool_dsml.calls(a, b.inner, b.spelling) catch |e| switch (e) {
@@ -209,7 +216,7 @@ index af51d778a..a71a9c894 100644
 +                error.Invalid => null,
 +            };
 +        }
-+        const one = payload(a, block, schemas, complete) catch |e| switch (e) {
++        const one = payload(a, block, schemas, complete, custom, functions) catch |e| switch (e) {
 +            error.OutOfMemory => return error.OutOfMemory,
 +            error.Invalid => break :blk null,
 +        };
@@ -229,7 +236,7 @@ index af51d778a..a71a9c894 100644
  /// What closes the call ``text`` ends inside (the model's end token came before its ``
  pub fn closeCall(a: Allocator, text: []const u8, tools: []const Value) Allocator.Error![]const u8 {
      const start = openCall(text) orelse return "";
-@@ -237,8 +344,8 @@ pub fn openCall(text: []const u8) ?usize {
+@@ -251,8 +358,8 @@ pub fn openCall(text: []const u8) ?usize {
              pos = code.skip_end;
              continue;
          }
@@ -240,7 +247,7 @@ index af51d778a..a71a9c894 100644
          if (bounds.openedBefore(text, s + 11, e orelse text.len, "<tool_call>", true, &code)) |n| {
              pos = n;
              code.jumpTo(pos);
-@@ -262,10 +369,16 @@ fn argumentsClose(a: Allocator, body: []const u8) Allocator.Error![]const u8 {
+@@ -276,10 +383,29 @@ fn argumentsClose(a: Allocator, body: []const u8) Allocator.Error![]const u8 {
      return closed[body.len..];
  }
  
@@ -257,9 +264,39 @@ index af51d778a..a71a9c894 100644
 +    if (name.len == 0 or name.len > 64 or c.arguments != .object or !tool_params.finite(c.arguments)) return null;
 +    for (name) |ch| if (!(std.ascii.isAlphanumeric(ch) or ch == '_' or ch == '-')) return null;
 +    return name;
++}
++
++/// A named ``_openai_tool_call`` with compact JSON arguments, or null when arguments are non-finite.
++fn openaiCall(a: Allocator, name: []const u8, arguments: Value) Allocator.Error!?Value {
++    if (!tool_params.finiteDecoded(arguments)) return null;
++    const function = try json.newObject(a);
++    try function.put(a, "name", .{ .string = name });
++    try function.put(a, "arguments", .{ .string = try json.stringify(a, arguments, .{ .ascii = false, .compact = true }) });
++    const call = try json.newObject(a);
++    try call.put(a, "id", .{ .string = try ids.make(a, "call_", 24) });
++    try call.put(a, "type", .{ .string = "function" });
++    try call.put(a, "function", .{ .object = function });
++    return .{ .object = call };
  }
  
- /// A named ``_openai_tool_call`` with compact JSON arguments, or null when arguments are non-finite.
+ fn bareCalls(a: Allocator, text: []const u8, known: *const std.StringArrayHashMapUnmanaged([]const u8), max_calls: ?usize, custom: []const []const u8, functions: []const []const u8) Allocator.Error!?[]Value {
+@@ -310,7 +436,7 @@ fn bareCalls(a: Allocator, text: []const u8, known: *const std.StringArrayHashMa
+             if (max_calls == null) return null;
+             continue;
+         }
+-        try calls.append(a, try tool_custom.openaiCall(a, name, c.arguments, custom));
++        try calls.append(a, try tool_custom.tool_custom.openaiCall(a, name, c.arguments, custom));
+     }
+     return if (calls.items.len > 0) calls.items else null;
+ }
+@@ -381,6 +507,7 @@ fn payload(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas
+     return null;
+ }
+ 
++/// ``_tool_json_object``: arguments as an object, Invalid where Python raises.
+ /// ``<function=NAME> <parameter=K>V</parameter> </function>`` (Qwen3-Coder's XML).
+ fn functionBlock(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas, complete: bool) Error!?Call {
+     var i: usize = 0;
 diff --git a/zig/src/server/tool_parse_test.zig b/zig/src/server/tool_parse_test.zig
 index 576eea99f..ce9eb82ae 100644
 --- a/zig/src/server/tool_parse_test.zig
@@ -462,10 +499,10 @@ index 576eea99f..ce9eb82ae 100644
 +    try std.testing.expectEqualStrings("a literal <tool_call|> inside", doc.object.get("content").?.string);
 +}
 diff --git a/zig/src/server/tool_parse_visibility_test.zig b/zig/src/server/tool_parse_visibility_test.zig
-index b54fe08c2..aa51161c0 100644
+index 9691c5c4a..311e030d6 100644
 --- a/zig/src/server/tool_parse_visibility_test.zig
 +++ b/zig/src/server/tool_parse_visibility_test.zig
-@@ -54,7 +54,7 @@ test "tool visibility: rejected text does not consume a valid call and the secon
+@@ -57,7 +57,7 @@ test "tool visibility: rejected text does not consume a valid call and the secon
      defer arena.deinit();
      const a = arena.allocator();
      const tools = (try json.parse(a, "[{\"type\":\"function\",\"function\":{\"name\":\"execute\"}}]")).ok.array;

@@ -102,6 +102,9 @@ replay state at this member's stack position to the composed tree at 72c355bb2
 (the merge + the resolved conflicts) — the byte-exact round-trip against the
 build's own base (pristine v1.3.8) is the gate.
 
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/kernels/cuda/glm_glue.cu b/zig/kernels/cuda/glm_glue.cu
 index 27ec32eb9..b0183d9d2 100644
 --- a/zig/kernels/cuda/glm_glue.cu
@@ -278,10 +281,10 @@ index 000000000..7378c6ed4
 +}
 +
 diff --git a/zig/src/families/glm/cuda_engine.zig b/zig/src/families/glm/cuda_engine.zig
-index bf8a56d8e..c8941605f 100644
+index 2ab749982..84d8ef3a3 100644
 --- a/zig/src/families/glm/cuda_engine.zig
 +++ b/zig/src/families/glm/cuda_engine.zig
-@@ -77,6 +77,7 @@ pub const Engine = struct {
+@@ -78,6 +78,7 @@ pub const Engine = struct {
      m: fw.Modules,
      stream: cuda.Stream,
      pieces: fw.Pieces,
@@ -289,7 +292,7 @@ index bf8a56d8e..c8941605f 100644
      w: weights.Weights,
      bp: fw.Buffers, // prompt chunks
      pair: ?prompt_pair.Pair = null, // TF_GLM_PROMPT_PAIR: a paired prompt step's second chunk
-@@ -177,7 +178,7 @@ pub const Engine = struct {
+@@ -180,7 +181,7 @@ pub const Engine = struct {
          if (o.settings.layers > c.layers) return error.BadLayers;
          const layers = try a.alloc(u32, if (o.settings.layers > 0) o.settings.layers else c.layers);
          for (layers, 0..) |*l, i| l.* = @intCast(i);
@@ -298,7 +301,7 @@ index bf8a56d8e..c8941605f 100644
          // The engine copy owns mutable mul1 scratch before weights.load can reserve or grow it.
          m.mul1 = null;
          errdefer if (e.m.mul1) |*r| r.deinit();
-@@ -204,6 +205,7 @@ pub const Engine = struct {
+@@ -207,6 +208,7 @@ pub const Engine = struct {
          }
          e.bp = if (joint_experts) try fw.Buffers.initPairExperts(d, &e.w, prompt_solo.bufferRows(o.settings.solo), o.capacity) else try fw.Buffers.init(d, &e.w, prompt_solo.bufferRows(o.settings.solo), true, o.capacity);
          errdefer e.bp.deinit();
@@ -306,7 +309,7 @@ index bf8a56d8e..c8941605f 100644
          if (o.settings.solo and rank == 0) std.log.info("glm: prompt passes of {d} rows, {d} while another stream decodes", .{ fw.solo_rows, fw.prefill_rows });
          if (world > 1 and rank == 0) std.log.info("glm: a prompt chunk's exchanges in {d} row pieces", .{o.settings.pieces});
          if (pair) e.pair = try prompt_pair.Pair.init(d, &e.w, &e.bp, &e.pieces, o.capacity, joint_experts);
-@@ -250,12 +252,14 @@ pub const Engine = struct {
+@@ -253,12 +255,14 @@ pub const Engine = struct {
          errdefer e.shared_buf.free();
          if (o.settings.bi and rank == 0) std.log.info("glm: a split piece's partials relayed along both ring directions (TF_GLM_PREFILL_REDUCE=bi; the fold is ring's)", .{});
          errdefer @import("cuda_load_owner.zig").drain(stream, d);
@@ -320,8 +323,8 @@ index bf8a56d8e..c8941605f 100644
 +        if (e.shared_side) |*side| side.s.synchronize() catch {}; // the fork's guard: shared-expert work still in flight
          if (e.shared_side) |*side| side.deinit();
          held_shares.deinit(e);
-         e.gpa.free(e.packs.ptrs);
-@@ -302,6 +306,20 @@ pub const Engine = struct {
+         e.processor_rows.deinit();
+@@ -306,6 +310,20 @@ pub const Engine = struct {
          std.log.info("[tensorfold] glm: rank {d} of {d} ({s}) sums through the {t} collective (RoCE gathers {s})", .{ g.rank, g.world, from, e.collective.kind(), if (g.fast != null or g.multi != null) "on" else "off" });
      }
  
@@ -342,7 +345,7 @@ index bf8a56d8e..c8941605f 100644
      pub fn exchange(e: *const Engine) fw.Exchange {
          if (e.local.len > 0) return .local; // the held shares meet in this process
          return .{ .nccl = .{ .lib = e.lib, .comm = e.comm, .collective = e.collective, .gather_post = if (e.group) |g| (if (e.settings.gather_post) g.fast else null) else null } };
-@@ -310,7 +328,7 @@ pub const Engine = struct {
+@@ -314,7 +332,7 @@ pub const Engine = struct {
      pub fn view(e: *Engine, b: *fw.Buffers, out: *[1]fw.Rank) fw.Forward {
          out.* = .{.{ .w = &e.w, .st = &e.cur.st, .b = b }};
          const im: ?fw.ImageRows = if (e.images) |v| .{ .v = v, .slot = e.slot } else null;
@@ -352,20 +355,20 @@ index bf8a56d8e..c8941605f 100644
  
      /// Binds slot `slot`'s sequence for the steps that follow, making it (a zeroed state) on first use.
 diff --git a/zig/src/families/glm/cuda_engine_verify.zig b/zig/src/families/glm/cuda_engine_verify.zig
-index 0683dda7e..d23e2cb0d 100644
+index dcb8803dc..919423e3d 100644
 --- a/zig/src/families/glm/cuda_engine_verify.zig
 +++ b/zig/src/families/glm/cuda_engine_verify.zig
-@@ -31,7 +31,7 @@ pub fn verifyShared(e: *Engine, parts: []const Part) !void {
-         rows += p.ids.len;
+@@ -54,7 +54,7 @@ pub fn verifyShared(e: *Engine, parts: []const Part) !void {
+         rows += parts[i].ids.len;
      }
      var one: [1]fw.Rank = .{.{ .w = &e.w, .st = segs[0].st, .b = b, .segs = segs[0..parts.len] }};
--    const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .taps = if (e.drafter) |dr| dr.taps(false) else null, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null };
-+    const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .absorb_mma = e.settings.numerics.absorb_mma, .moe_fuse = e.moe_fuse, .taps = if (e.drafter) |dr| dr.taps(false) else null, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null };
+-    const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .index_share = e.settings.index_share, .taps = if (e.drafter) |dr| dr.taps(false) else null, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null };
++const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .index_share = e.settings.index_share, .absorb_mma = e.settings.numerics.absorb_mma, .moe_fuse = e.moe_fuse, .taps = if (e.drafter) |dr| dr.taps(false) else null, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null };
      try window_graph.windows(e, &f, @ptrCast(ids[0..rows]), slots[0..parts.len]);
-     if (e.drafter) |dr| for (parts, segs[0..parts.len], 0..) |p, g, i| try dr.noteVerify(p.slot, g.row0, g.rows, g.st.pos, i == 0);
+     if (e.drafter) |dr| for (parts, own[0..parts.len], 0..) |p, g, i| try dr.noteVerify(p.slot, g.row0, g.rows, g.st.pos, i == 0);
      var picks: [shared_rows]u32 = undefined;
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index 958c6a3d4..92ed448a1 100644
+index 72b4ac735..1f57c5f85 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
 @@ -203,7 +203,10 @@ pub const Forward = struct {
@@ -378,7 +381,7 @@ index 958c6a3d4..92ed448a1 100644
 +    moe_fuse: bool = false, // a decode window's EXL3 MoE glue fused (TF_GLM_MOE_FUSE, default on in the engine)
 +    absorb_mma: bool = false, // TF_GLM_ABSORB_MMA=1: a prompt pass's absorb_q and expand_v on tensor cores
      l2pf: ?*const l2pf_mod.L2pf = null, // TF_GLM_L2PF: a decode window's sites read their next weights into L2
- 
+     index_share: bool = false, // TF_GLM_INDEX_SHARE: a shared window's runs over one kept prefix score it once (cuda_index_share)
      /// TF_GLM_L2PF on this forward: a decode window of this process's one rank (a prompt chunk reads at full rate).
 @@ -212,7 +215,7 @@ pub const Forward = struct {
      }
@@ -399,7 +402,7 @@ index 958c6a3d4..92ed448a1 100644
  
      pub const Site = enum { mixer, ffn };
 diff --git a/zig/src/families/glm/cuda_forward_pair.zig b/zig/src/families/glm/cuda_forward_pair.zig
-index 61540a184..5746f10a6 100644
+index 3600b6c24..5dcf4bf49 100644
 --- a/zig/src/families/glm/cuda_forward_pair.zig
 +++ b/zig/src/families/glm/cuda_forward_pair.zig
 @@ -72,14 +72,14 @@ fn pairedMoe(a: *const Forward, b: *const Forward, m: moe.Layer, j: usize, ra: u
@@ -652,7 +655,7 @@ index 55597cc07..939b11295 100644
              try g.st.setMtpLen(e.stream, g.st.mtp_len + g.rows - 1);
          }
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index 3d2d9eaee..2441f7a27 100644
+index 45fa15d42..8b4603aaa 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
 @@ -29,6 +29,7 @@ pub const Settings = struct {
@@ -663,7 +666,7 @@ index 3d2d9eaee..2441f7a27 100644
      roce_multi: bool = false, // TF_GLM_ROCE_MULTI: 1 (three ranks or more: small all-gathers on fabric/tp's multirank RoCE beside NCCL) or 0
      roce_wide: bool = false, // TF_ROCE=1: at three ranks or more the RoCE gather and the drafter MLP split (two ranks: always)
      kv_host: u8 = 0, // TF_GLM_KV_HOST=1: KV pages in host memory (1); with TF_GLM_KV_HOST_SHARED=1, one copy a host (2)
-@@ -169,6 +170,12 @@ pub const Settings = struct {
+@@ -170,6 +171,12 @@ pub const Settings = struct {
                  },
              };
          };
@@ -676,7 +679,7 @@ index 3d2d9eaee..2441f7a27 100644
          s.heat = heat.bandsFrom(get("TF_HEAT_HIGH"), get("TF_HEAT_LOW")) catch {
              problem.* = "TF_HEAT_HIGH and TF_HEAT_LOW: both or neither, in degrees, with low at or under high";
              return error.BadSetting;
-@@ -231,6 +238,16 @@ pub const Settings = struct {
+@@ -236,6 +243,16 @@ pub const Settings = struct {
      }
  };
  
@@ -693,7 +696,7 @@ index 3d2d9eaee..2441f7a27 100644
  /// The most ranks a world holds: rank 0's greedy pick gathers every rank's top-1 into one host array of this size.
  pub const max_world = 16;
  
-@@ -331,6 +348,7 @@ pub const Fingerprint = extern struct {
+@@ -338,6 +355,7 @@ pub const Fingerprint = extern struct {
          shared_expert,
          gather_post,
          bits,
@@ -701,7 +704,7 @@ index 3d2d9eaee..2441f7a27 100644
          capacity,
          heat_high,
          heat_low,
-@@ -562,6 +580,7 @@ fn explain(f: Fingerprint.Field) []const u8 {
+@@ -572,6 +590,7 @@ fn explain(f: Fingerprint.Field) []const u8 {
          .shared_expert => "TF_GLM_SHARED_EXPERT",
          .gather_post => "TF_GLM_GATHER_POST",
          .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",

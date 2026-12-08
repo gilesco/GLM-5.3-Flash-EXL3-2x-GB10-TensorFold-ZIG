@@ -144,7 +144,12 @@ if [[ -d results && -n $(ls results 2>/dev/null) ]]; then
   done
   [[ -z $_phantom ]] && pass "every cited campaign dir exists" \
     || fail "docs cite campaign dirs that do not exist:$_phantom"
-  newest=$(ls -t results | head -1)
+  # pipefail-safe newest pick: `ls -t results | head -1` races head's early
+  # exit against ls's SIGPIPE and can kill the guard itself under set -e
+  # (exit 141 after every check passed — the commit dies with no failure
+  # named). Read the full listing and take the first line instead.
+  newest=$(ls -t results)
+  newest=${newest%%$'\n'*}
   if grep -q "$newest" docs/LAUNCH.md docs/log/*.md docs/TOOL_EVAL_TESTING.md 2>/dev/null; then
     pass "the newest campaign ($newest) is in the log or the ledger"
   else
