@@ -3109,7 +3109,11 @@ if want cardbattery && ! phase_done cardbattery; then
     --parallel 2 --timeout 240 --no-live \
     --label "cardbattery-battery" --output-dir "$OUT/cb1" \
     --json-file "$OUT/cb1/result.json" \
-    2>&1 | tee "$OUT/cb1/bench.log" | tail -12 || BRC=$?
+    2>&1 | tee "$OUT/cb1/bench.log" &
+    TEEPID=$!
+    ( tail -f "$OUT/cb1/bench.log" >> "$LOG" ) & TAILPID=$!
+    wait $TEEPID || BRC=$?
+    kill $TAILPID 2>/dev/null || true
   echo "- the battery exit: $BRC" >> "$P"
   [[ $BRC -ne 0 ]] && echo \
     "- NOTE: the battery exited $BRC (the receipt may be partial; no" \
@@ -3213,8 +3217,10 @@ if want needle522ab && ! phase_done needle522ab; then
   log "the PRISTINE v1.4.0 arm — the same back-to-back 522K cells)"
   P="$OUT/38-needle522ab.md"; : > "$P"
   echo "# needle522ab (the giant-cell crash A/B: the promoted store arm" \
-    "vs the PRISTINE arm; the load is the bench needle's two 522K" \
-    "cells back to back — the round-198 crash boundary)" >> "$P"
+    "vs the PRISTINE arm; the load is the bench needle's 522K column" \
+    "at all five depths (--needle-lengths 1 --needle-depths 5: the" \
+    "flags are STEP COUNTS, not values — the round-199 lesson; the" \
+    "giant column back to back IS the round-198 crash boundary)" >> "$P"
   echo "- the brief: docs/STAGE_BRIEF_needle522ab.md" >> "$P"
   BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version \
     2>/dev/null); BV=${BV##* }
@@ -3236,7 +3242,8 @@ if want needle522ab && ! phase_done needle522ab; then
     tail -6 "$LOG" | sed 's/^/  /' >> "$P"
     die "needle522ab: the store arm refused to serve"
   fi
-  arm_cells() { # $1 the tag; the two-cell boundary: d0 then d25 at 522K
+  arm_cells() { # $1 the tag; the 522K column at all five depths — the
+                # round-198 boundary: d0 completed, d25 crashed
     local tag=$1
     local LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
     echo "- the engine log line position at the start: $LOGPOS" >> "$P"
@@ -3248,12 +3255,20 @@ if want needle522ab && ! phase_done needle522ab; then
       --model "$SERVED_NAME" \
       --format openai \
       --tokenizer "$MODEL_ID" \
-      --seed 42 --needle --needle-only --needle-lengths 522240 \
-      --needle-depths 2 \
+      --seed 42 --needle --needle-only --needle-lengths 1 \
+      --needle-depths 5 \
       --parallel 1 --timeout 240 --no-live \
       --label "needle522ab-$tag" --output-dir "$OUT/ab-$tag" \
       --json-file "$OUT/ab-$tag/result.json" \
-      2>&1 | tee "$OUT/ab-$tag/bench.log" | tail -8 || RC=$?
+      2>&1 | tee "$OUT/ab-$tag/bench.log" &
+      local TEEPID=$!
+      # the live progress: tail the LOG FILE, not the pipe — `| tail -N`
+      # buffers until the process ends (the round-199 lesson: the console
+      # showed zero output for 40 min while the bench was working)
+      ( tail -f "$OUT/ab-$tag/bench.log" \
+        >> "$LOG" ) & local TAILPID=$!
+      wait $TEEPID || RC=$?
+      kill $TAILPID 2>/dev/null || true
     echo "- the $tag arm bench exit: $RC" >> "$P"
     echo "## the $tag arm engine's lines during the cells" >> "$P"
     docker logs "$CONTAINER_NAME" 2>&1 \
