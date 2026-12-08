@@ -6466,3 +6466,14 @@ per-repo — a migration committed to the testing repo does not reach
 the production repo's copy (the repos share no scripts); every
 promotion step that touches a script must name the production
 checkout's ACTUAL file (the round-180 rule, now with receipts).
+
+**Round 192 completion (the same sitting)**: the user restarted
+production manually; the verification chain passed on every step —
+the health green (`max_batch_size` 4, warm), both ranks up
+(`rank 0 of 2` here, `rank 1 of 2` on the worker), zero alias
+refusals, the engine v1.4.0 at `ebc4d296e`, and **the coherence
+witness re-proven live: `80cc3802…` IDENTICAL — the sixteenth
+consecutive** (the battery's was the fifteenth). The state docs
+swept the same sitting: the README engine line, the DELTAS current
+state, the release watch PIN_TAG -> v1.4.0 (the watch now waits for
+the SEVENTEENTH release). The v1.4.0 promotion is COMPLETE.
