@@ -3302,6 +3302,27 @@ if want needle522ab && ! phase_done needle522ab; then
     exit 0
   fi
   arm_cells pristine
+  # ---- arm 3: the store with the fp8-pages path OFF (KV_CACHE unset —
+  # the bf16 engine default; the marriage is the only member that needs
+  # fp8-on-pages). The decisive bisect: store+fp8 crashes (three
+  # instances), pristine+bf16 clean — store+bf16 attributes the crash
+  # to the marriage's E4M3 page path (clean) or the store's other
+  # members (crash).
+  echo "## arm 3: the store with the fp8-pages path OFF (KV_CACHE unset" \
+    "-- the bf16 engine default; the bisect: the marriage's E4M3 page" \
+    "path vs the store's other members)" >> "$P"
+  S=$(date +%s)
+  if restart PATCHES= DENSE_BITS=4 HEAD_BITS=4 KV_CACHE="" \
+      CONTEXT=524288 PARALLEL=4 TF_GLM_GATHER_POST=0 \
+      TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "needle522ab: the arm-3 (store+bf16) refused to serve"
+  fi
+  arm_cells storebf16
   # ---- the verdict
   echo "## the verdict" >> "$P"
   echo "- arm 1 (the store): the bench log + the engine log decide —" \
@@ -3312,6 +3333,11 @@ if want needle522ab && ! phase_done needle522ab; then
     "arms = the defect is upstream's; the store arm alone = the" \
     "store carries it; neither = the earlier faults were" \
     "load-shaped" >> "$P"
+  echo "- arm 3 (the store + bf16 KV): crashes = the store's" \
+    "NON-marriage members carry it (the marriage exonerated); clean" \
+    "= the fp8-pages marriage's E4M3 page path carries it (the" \
+    "kept-state interaction on the E4M3 tables — the 006-selist" \
+    "class)" >> "$P"
   touch "$OUT/.needle522ab.done"
 fi
 
