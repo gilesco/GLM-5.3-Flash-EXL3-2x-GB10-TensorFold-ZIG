@@ -16,8 +16,11 @@ REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the compos
 
 REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 42aca7626 — the pages-test seam fixed) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
 
+
+REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 16c0333a6 — the compile-gate fixes: the launch wrappers 11th arg and the tool_custom double prefix) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+
 diff --git a/zig/src/server/tool_parse.zig b/zig/src/server/tool_parse.zig
-index a4da2e7b0..9e5a31956 100644
+index a4da2e7b0..15c1b1c9f 100644
 --- a/zig/src/server/tool_parse.zig
 +++ b/zig/src/server/tool_parse.zig
 @@ -45,6 +45,49 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
@@ -172,7 +175,7 @@ index a4da2e7b0..9e5a31956 100644
 +                continue;
              }
 -            try calls.append(a, try tool_custom.openaiCall(a, (try callName(a, c, &known)).?, c.arguments, custom));
-+            try calls.append(a, try tool_custom.tool_custom.openaiCall(a, (try callName(a, c, &known, true)).?, c.arguments, custom));
++            try calls.append(a, try tool_custom.openaiCall(a, (try callName(a, c, &known, true)).?, c.arguments, custom));
          }
      }
      try residue.appendSlice(a, text[cursor..]);
@@ -283,15 +286,6 @@ index a4da2e7b0..9e5a31956 100644
  }
  
  fn bareCalls(a: Allocator, text: []const u8, known: *const std.StringArrayHashMapUnmanaged([]const u8), max_calls: ?usize, custom: []const []const u8, functions: []const []const u8) Allocator.Error!?[]Value {
-@@ -310,7 +436,7 @@ fn bareCalls(a: Allocator, text: []const u8, known: *const std.StringArrayHashMa
-             if (max_calls == null) return null;
-             continue;
-         }
--        try calls.append(a, try tool_custom.openaiCall(a, name, c.arguments, custom));
-+        try calls.append(a, try tool_custom.tool_custom.openaiCall(a, name, c.arguments, custom));
-     }
-     return if (calls.items.len > 0) calls.items else null;
- }
 @@ -381,6 +507,7 @@ fn payload(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas
      return null;
  }

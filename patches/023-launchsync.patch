@@ -40,7 +40,7 @@ carries TF_LAUNCH_SYNC natively — TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV
 
 ---
 diff --git a/zig/src/cuda/launch.zig b/zig/src/cuda/launch.zig
-index f280a0de0..fcfb76ce2 100644
+index f280a0de0..d2f6565c4 100644
 --- a/zig/src/cuda/launch.zig
 +++ b/zig/src/cuda/launch.zig
 @@ -83,13 +83,26 @@ pub const Config = struct {
@@ -64,7 +64,7 @@ index f280a0de0..fcfb76ce2 100644
      const b = cfg.block;
      if (cfg.plain()) {
 -        return launched(f, cfg, d.api.cuLaunchKernel(f.handle, g.x, g.y, g.z, b.x, b.y, b.z, cfg.shared, stream.handle, args.pointers(), null), "cuLaunchKernel");
-+        const res = d.api.cuLaunchKernel(f.handle, g.x, g.y, g.z, b.x, b.y, b.z, cfg.shared, stream.handle, args.pointers());
++        const res = d.api.cuLaunchKernel(f.handle, g.x, g.y, g.z, b.x, b.y, b.z, cfg.shared, stream.handle, args.pointers(), null);
 +        try launched(f, cfg, res, "cuLaunchKernel");
 +        if (launch_sync.?) return syncEach(f, cfg, stream);
 +        return;
