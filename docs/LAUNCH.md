@@ -6560,3 +6560,53 @@ logs during the cells (an admission refusal prints its own
 arithmetic — a refusal is a receipt), and records the score from
 the stored run. If the column errors again, the receipt carries
 the engine's own lines this time.
+
+## (round 195) THE NEEDLE REGRESSION REPRODUCED (A/A) — AND THE
+## (USER) CALL: THE 510K COLUMN IS OUTSIDE THE TESTED OPERATING
+## POINT; THE NEEDLE GATE RE-GROUNDS AT 348K (2026-12-08)
+
+**The reproduction landed inverted**: the (user) killed the
+needle510 window's bench as it ground on ("not getting anywhere,
+too long") — the flow restored production on the kill path
+(w2639184, rc=141, production up and healthy). But the relaunch
+command had passed `stdmetrics needle510`, and the stdmetrics
+phase's done-marker did not survive (per-campaign), so the FULL
+battery re-ran before needle510 could start — delivering an
+unplanned **A/A**: the second stdmetrics battery
+(campaign-20261208-100900, d5a8e9be + a25561f2) read hardmode 94
+again, the long-grid cells reproducing within noise (the d131K
+cold TTFT 86.9 vs 84.9 s; the cached follow-up 1.56 vs 1.51 s;
+the d0 c1 tg 51.4 vs 55.0), and **the needle regressed again:
+14/20 — the 522K column 0% (request-failed) PLUS one 348K cell
+request-failed this run** (run 1 had 348K clean). Two independent
+reads, byte-identical configs (the same fingerprint), the same
+failure class: `is_error` — the request never completed, not a
+retrieval miss. The engine never logged a large prompt (its
+largest was ~115K), so the failure sits before the engine's
+admission — the bench-side request path.
+
+**The (user) decision — recorded as the operating point**: the
+522K column presses the served window's edge (522,240 of
+524,288), and the 348K column at parallel 2 presses the pool
+(two ~350K fills + the store against three windows). The needle
+gate re-grounds at **348K: 15/15 required, the 522K column
+recorded as unmeasured on this engine** — the column is not a
+quality claim we defend; the tested operating point ends below
+it. The README's Context row now says exactly this (the 20/20
+labeled to its v1.3.8 engine; v1.4.0's needle 75% with the
+column unmeasured).
+
+**The A/A's perf panels qualify**: the long-grid reproduction is
+within noise on every cell — the anchors' re-dating FROM the
+bench's long-grid extraction proceeds in the next sitting (the
+plan's next step), with the needle gate re-grounded at 348K.
+
+**The lessons**: (a) a relaunch command's phase list must name
+ONLY the phases wanted — a battery phase re-runs when its
+done-marker is absent and per-campaign markers never survive a
+new campaign (the needle510 reproduction should have been
+launched alone, or stdmetrics should carry a cross-campaign
+done-marker — the latter is the fix worth making); (b) a bench
+section that can grind for ~90 min unattended deserves its own
+timeout line in the phase (the user's kill was the manual
+timeout the phase lacked).

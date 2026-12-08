@@ -455,3 +455,4 @@
 | [round 192] (round 192) THE v1.4.0 PROMOTION START FAILED — THE RANK-ALIAS | docs/LAUNCH.md | — | — |
 | [round 193] (round 193) THE METRICS STANDARDIZE ON TOOL-EVAL-BENCH — THE | docs/LAUNCH.md | — | — |
 | [round 194] (round 194) STDMETRICS RAN CLEAN ON THE PERF PANELS BUT THE NEEDLE | docs/LAUNCH.md | — | — |
+| [round 195] (round 195) THE NEEDLE REGRESSION REPRODUCED (A/A) — AND THE | docs/LAUNCH.md | — | — |
