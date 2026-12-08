@@ -6991,3 +6991,86 @@ fp8-on-pages work (#3064's class) lands with a kept-state
 lifecycle fix we can port. No window launches tonight — the
 attribution is complete and the next step is a design choice
 for the user.
+## (round 202) THE v1.4.1 REBASE STAGED: THE STORE RE-ANCHORED, THE
+## PIN FLIPPED, THE GUARD'S OWN SIGPIPE RACE FIXED, THE INSTRUMENT
+## MEMBER LANDED INERT — THE COMPILE GATE RUNS IN THIS SITTING
+## (2026-12-08)
+
+**The release** (the (user) round-141-cont-50 ruling: wait for the
+release, then rebase): TensorFold v1.4.1 (`2ff9f5c33d`, 2026-12-08)
+ships 1,137 commits / 154 entries since v1.4.0. The GLM-line read:
+
+- **#6975** — GLM CUDA refuses over-window/over-table requests cleanly
+  at admission (fixes #6792): the PromptTooLong-mid-prefill TP-pair
+  teardown class dies; a request whose pages cannot fit its table
+  refuses by name BEFORE any prefill work. This sits inside the
+  giant-cell crash surface — the first upstream change there since the
+  round-201 bisect closed.
+- **float32 repetition_penalty** (#3020) — request-side only; no
+  default change.
+- **#2856** — shared rounds batch MTP drafts across streams with
+  per-stream sampling rules retained (the expected headline; landed).
+- **#7060 TF_GLM_INDEX_SHARE** (default off) — opt-in; NOT flipped by
+  this bump; a knobs-qual candidate if the value is real.
+- **#3064's fp8-on-pages is ABSENT** (closed 2026-11-17 on the
+  no-lossy-format policy, round 201's read) — the marriage stays ours,
+  as expected.
+
+**The expected #2843 headline is NOT in 1.4.1** — the grouped-experts
+decode-grid fix landed in an earlier minor (the changelog line sits in
+the old section); nothing to re-qualify.
+
+**The rebase protocol ran in order** (the skill's release-rebase path;
+three of its traps caught live this sitting):
+
+1. **The compose**: the composed tree rebuilt from the store at
+   v1.4.0 (`382160518`), then the v1.4.1 tag MERGED INTO it — ONE
+   real conflict file (`tool_parse.zig`; the earlier 3-way-apply
+   assessment against a contaminated tree had reported twelve; the
+   merge against the common ancestor v1.4.0 is the true measure).
+   Resolved fork-primary: the 018-callquote own-name rule + the
+   salvage machinery stay verbatim; v1.4.1's custom-tool plumbing
+   (`tool_custom.zig`) folds in around them; the E4M3 page tests and
+   the fork Forward fields compose with the #6975 admission tests and
+   the `TF_GLM_INDEX_SHARE` field (`42aca7626`).
+2. **The regen**: nine body-carrying members regenerated state-machine
+   style; eight header-only members verbatim. Two regen defects caught
+   by the gates: (a) the first regen APPENDED to the stale bodies (the
+   round-trip's fresh-worktree apply caught it — 42 diffs in 003);
+   (b) the merge's "keep both blocks" composition lost the ours-side
+   test block's closing brace in `cuda_pages_test.zig` — the COMPILE
+   GATE caught it (`expected statement, found 'test'` at :577), the
+   round-trip alone could not. Both fixed; the round-trip GREEN
+   against the COMMITTED store (pristine v1.4.1 + the store = the
+   composed tree, zero diffs, 47 files).
+3. **The two fingerprint gates**: the store committed; the pin
+   `scripts/local.sh` TF_COMMIT → `2ff9f5c33…` (git-ignored).
+
+**The instrument landed with it** (`023-launchsync.patch`, the
+round-191 lesson applied to the instrument itself): the round-139
+sync-each instrument (TF_LAUNCH_SYNC=1 names the kernel faulting IN
+EXECUTION) re-anchored onto v1.4.1 and joined the store + the PATCHES
+default — the knob defaults OFF (bit-inert: no serve path reads it;
+the launch path's only change is one lazy env read per process), the
+compile gate covers the FINAL tree in THIS sitting, and the giant
+window runs the same image with the knob set explicitly. No
+fingerprint churn between the bump window and the giant window.
+
+**The guard's own race fixed** (`docs-guard.sh:147`): the
+newest-campaign pick (`ls -t results | head -1`) under `set -o
+pipefail` raced head's early exit against ls's SIGPIPE — exit 141
+after every check passed, 93/200 reps measured, killing the store
+commit with no failure named. The pick now reads the full listing
+(200/200 clean). The round-191 class again: the staging path's own
+defect, found by instrumenting the hook's actual exit path.
+
+**The briefs**: `docs/STAGE_BRIEF_bump141.md` (the bump battery's
+gates, the value bracket, the kill criterion) and
+`docs/STAGE_BRIEF_giantlaunchsync.md` (the faulting-kernel instrument;
+the crash surface's three kernel candidates and what each name decides
+for the fix design).
+
+**The state**: the compile gate (prepare/build) is running in this
+sitting on the FINAL tree; the v141val window launches on green (the
+launch is the last action). The fix research (the giant-cell hunt)
+resumes ON the new base — the round-139 instrument rides with it.
