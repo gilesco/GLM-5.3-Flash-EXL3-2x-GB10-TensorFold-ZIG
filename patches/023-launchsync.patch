@@ -1,0 +1,97 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-cuda: TF_LAUNCH_SYNC=1 syncs the stream after EVERY launch —
+ the first failing sync names the kernel that faulted IN EXECUTION
+
+PROVENANCE: this line's instrument, landed 2026-11-09 (round 139,
+tranche 2zj, commit e46f7ad) for the kshardcheck hunt; re-anchored onto
+v1.4.1 (round 202) for the giant-cell hunt. THE PROBLEM IT NAMES: a CUDA
+error is sticky — cuLaunchKernel returns 700 at the FIRST launch AFTER
+the fault, so the submission-ordered ring names the next launch, not the
+one faulting in execution (the giant-cell crash's three instances all
+logged `kernel ?, grid 2048x32x1, block 512x1x1` — the shape of the
+launch AFTER the fault, not the culprit). THE INSTRUMENT: when
+TF_LAUNCH_SYNC=1, the launch wrapper (zig/src/cuda/launch.zig — every
+plain and cuLaunchKernelEx launch funnels through it) synchronizes the
+stream after EVERY launch; kernels on one stream run in order, so the
+first failing sync names the kernel that faulted IN EXECUTION. The sync
+also prints the launch's running number and the kernel+shape of the
+failing launch (the round-139 line: `TF_LAUNCH_SYNC: launch #2893
+faulted IN EXECUTION: CUDA_ERROR_ILLEGAL_ADDRESS (700); kernel ?, grid
+30x1x1, block 256x1x1`). COST: ~seconds a prefill (a full sync per
+launch; a 432K prefill runs ~3,000 launches) — diagnostic-only; the knob
+defaults OFF and no serve path reads it. OWNER: this line; STATUS:
+judged by the giant window's receipt (the faulting kernel named).
+
+The round-139 lesson this re-landing carries: the sanitizer run and the
+sync-each run measure different things — the sanitizer names the
+faulting ADDRESS (position-independent evidence), sync-each names the
+faulting KERNEL IN EXECUTION (position evidence). The fault MOVES under
+the sanitizer's serialized execution when a race is in play; the sync
+instrument moves timing too. A kernel named here is the execution-order
+culprit at UNSYNCED timing's neighborhood, not proof of the race's
+winner — the fix design sits with the address-level report when both
+instruments are in hand.
+
+RE-ANCHORED onto v1.4.1 (round 202): the wrapper's `launch()` and
+`launched()` are byte-stable from e46f7ad's base; the env read rides the
+`std.c.getenv` pattern the exl3 knobs use (the env-forward prefix rule
+carries TF_LAUNCH_SYNC natively — TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV
+|NCCL). The knob name is unchanged from the round-139 instrument.
+
+---
+diff --git a/zig/src/cuda/launch.zig b/zig/src/cuda/launch.zig
+index f280a0de0..fcfb76ce2 100644
+--- a/zig/src/cuda/launch.zig
++++ b/zig/src/cuda/launch.zig
+@@ -83,13 +83,26 @@ pub const Config = struct {
+ };
+ 
+ /// cuLaunchKernel for plain launches, cuLaunchKernelEx when a cluster, PDL or cooperative attribute is set.
++/// TF_LAUNCH_SYNC=1: the launch wrapper syncs the stream after EVERY launch, so the first
++/// failing sync names the kernel that faulted IN EXECUTION (a CUDA error is sticky — without
++/// the sync, cuLaunchKernel returns 700 at the first launch AFTER the fault and the
++/// submission ring names the wrong kernel). Diagnostic-only; the knob defaults off; the
++/// sync-each cost is ~seconds a prefill (the round-139 kshardcheck receipt's shape).
++var launch_sync: ?bool = null;
++var launch_no: u64 = 0;
++
+ pub fn launch(f: Function, cfg: Config, stream: Stream, args: *Args) Error!void {
+     try cfg.validate();
++    if (launch_sync == null) launch_sync = if (std.c.getenv("TF_LAUNCH_SYNC")) |v|
++        !std.mem.eql(u8, std.mem.span(v), "0") else false;
+     const d = f.d;
+     const g = cfg.grid;
+     const b = cfg.block;
+     if (cfg.plain()) {
+-        return launched(f, cfg, d.api.cuLaunchKernel(f.handle, g.x, g.y, g.z, b.x, b.y, b.z, cfg.shared, stream.handle, args.pointers(), null), "cuLaunchKernel");
++        const res = d.api.cuLaunchKernel(f.handle, g.x, g.y, g.z, b.x, b.y, b.z, cfg.shared, stream.handle, args.pointers());
++        try launched(f, cfg, res, "cuLaunchKernel");
++        if (launch_sync.?) return syncEach(f, cfg, stream);
++        return;
+     }
+     var attrs: [4]abi.LaunchAttribute = undefined;
+     const n = fillAttributes(cfg, &attrs);
+@@ -105,7 +118,22 @@ pub fn launch(f: Function, cfg: Config, stream: Stream, args: *Args) Error!void
+         .attrs = &attrs,
+         .num_attrs = @intCast(n),
+     };
+-    try launched(f, cfg, d.api.cuLaunchKernelEx(&lc, f.handle, args.pointers(), null), "cuLaunchKernelEx");
++    const res = d.api.cuLaunchKernelEx(&lc, f.handle, args.pointers(), null);
++    try launched(f, cfg, res, "cuLaunchKernelEx");
++    if (launch_sync.?) return syncEach(f, cfg, stream);
++}
++
++/// The sync-each instrument: one stream synchronize per launch; the first failing sync
++/// names THIS launch's kernel and shape as the one faulting IN EXECUTION (the round-139
++/// kshardcheck line: `TF_LAUNCH_SYNC: launch #2893 faulted IN EXECUTION: ...`).
++fn syncEach(f: Function, cfg: Config, stream: Stream) Error!void {
++    launch_no += 1;
++    stream.synchronize() catch |e| {
++        var buf: [160]u8 = undefined;
++        std.log.err("TF_LAUNCH_SYNC: launch #{d} faulted IN EXECUTION: CUDA_ERROR_ILLEGAL_ADDRESS (700); {s}", .{
++            launch_no, describe(&buf, f.d.functionName(f.handle), cfg)});
++        return e;
++    };
+ }
+ 
+ /// A launch's result; a failure names the kernel and its configuration with the code.
