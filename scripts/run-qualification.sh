@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val cardbattery}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val cardbattery; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3212,6 +3212,95 @@ except Exception as e:
   touch "$OUT/.cardbattery.done"
 fi
 
+if want giantlaunchsync && ! phase_done giantlaunchsync; then
+  log "=== giantlaunchsync (the giant-cell faulting-kernel instrument: the"
+  log "522K-column store-arm load with TF_LAUNCH_SYNC=1 — the sync-each" \
+    "instrument names the kernel that faults IN EXECUTION; the" \
+    "round-139 method, the round-201 bisect's next step)"
+  P="$OUT/39-giantlaunchsync.md"; : > "$P"
+  echo "# giantlaunchsync (the giant-cell faulting-kernel instrument:" \
+    "the two back-to-back 522K cells — the round-198 boundary — under" \
+    "TF_LAUNCH_SYNC=1; the first failing sync names the kernel" \
+    "faulting IN EXECUTION instead of the sticky 700 naming the" \
+    "launch AFTER the fault)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_giantlaunchsync.md" >> "$P"
+  echo "- the crash surface: the fp8-pages marriage's E4M3 page path" \
+    "carries the defect (the round-201 three-arm table); the store" \
+    "grew 844->1684 pages per giant cell; page-pressure ruled out" \
+    "(2,680 free at the d50 crash vs ~1,020 needed)" >> "$P"
+  echo "- the instrument: TF_LAUNCH_SYNC=1 syncs the stream after EVERY" \
+    "launch (the 023-launchsync member; the knob rides the store inert" \
+    "in every other window); the sync-each cost is ~seconds a prefill" \
+    "(~3,000 launches in a 432K prefill; the round-139 receipt's" \
+    "instrument) — the window's wall is the battery's plus that" >> "$P"
+  # ---- the store arm at the promoted config, the knob ON
+  echo "## the store arm (the promoted config; TF_LAUNCH_SYNC=1)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_LAUNCH_SYNC=1; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    SYNCLINE=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -c \
+      "TF_LAUNCH_SYNC" || true)
+    echo "- the knob reached the engine (launch.zig reads it lazily at the" \
+      "first launch; a zero-count is the env-forward path failing —" \
+      "check the container env before trusting a clean run)" >> "$P"
+    docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | grep -c "TF_LAUNCH_SYNC=1" > "$OUT/syncenv.txt" 2>/dev/null || true
+    SYNCENV=$(cat "$OUT/syncenv.txt" 2>/dev/null || echo CHECK-FAILED)
+    echo "- the container env carries TF_LAUNCH_SYNC=1: $SYNCENV" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log tail):" >> "$P"
+    tail -6 "$LOG" | sed "s/^/  /" >> "$P"
+    die "giantlaunchsync: the store arm refused to serve"
+  fi
+  # ---- the two back-to-back 522K cells (the round-198 boundary)
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+  mkdir -p "$OUT/gls"
+  GRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" \
+    run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai \
+    --tokenizer "$MODEL_ID" \
+    --seed 42 --needle --needle-only --needle-lengths 1 \
+    --needle-depths 5 \
+    --parallel 1 --timeout 240 --no-live \
+    --label "giantlaunchsync" --output-dir "$OUT/gls" \
+    --json-file "$OUT/gls/result.json" \
+    2>&1 | tee "$OUT/gls/bench.log" &
+    TEEPID=$!
+    ( tail -f "$OUT/gls/bench.log" >> "$LOG" ) & TAILPID=$!
+    wait $TEEPID || GRC=$?
+    kill $TAILPID 2>/dev/null || true
+  echo "- the bench exit: $GRC (1 = the crash reproduced under sync-each" \
+    "— THE INSTRUMENT NAMES THE KERNEL; 0 = the two cells completed" \
+    "clean — the sync-each timing dodged the race, the instrument" \
+    "re-arms at the next giant boundary)" >> "$P"
+  echo "## the engine's lines during the cells (THE RECEIPT: the" \
+    "TF_LAUNCH_SYNC line names the kernel + the launch number)" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 \
+    | tail -n +"$((LOGPOS + 1))" \
+    | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+    | grep -iE "error|warning|TF_LAUNCH_SYNC|kv pool" | head -30 \
+    | cut -c1-190 | sed 's/^/  /' >> "$P"
+  echo "- (the full delta: $OUT/gls-engine.log)" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 \
+    | tail -n +"$((LOGPOS + 1))" > "$OUT/gls-engine.log"
+  SYNCFAULT=$(grep -c "faulted IN EXECUTION" "$OUT/gls-engine.log" || true)
+  echo "- the IN-EXECUTION fault lines: ${SYNCFAULT:-0}" >> "$P"
+  if [ "${SYNCFAULT:-0}" -gt 0 ]; then
+    echo "## THE FAULTING KERNEL (the verdict line)" >> "$P"
+    grep "faulted IN EXECUTION" "$OUT/gls-engine.log" | head -4 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+  fi
+  touch "$OUT/.giantlaunchsync.done"
+fi
+
 if want needle522ab && ! phase_done needle522ab; then
   log "=== needle522ab (the giant-cell crash A/B: the store arm vs"
   log "the PRISTINE v1.4.0 arm — the same back-to-back 522K cells)"
@@ -3485,6 +3574,156 @@ except Exception as e:
     "understood" >> "$P"
   touch "$OUT/.v140val.done"
 fi
+
+if want v141val && ! phase_done v141val; then
+  log "=== v141val (the seventeenth bump: v1.4.1, the minor gate"
+  log "rebase — #6975 admission refusals + the float32 repetition" \
+    "penalty + #2856 batched MTP drafts ride; the value bracket rides)"
+  P="$OUT/32-v141val.md"; : > "$P"
+  echo "# v141val (v1.4.1 2ff9f5c33 + the re-anchored store + the" \
+    "023-launchsync instrument inert; the value bracket: the" \
+    "steady-state decode default(1) -> default(2))" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_bump141.md" >> "$P"
+  echo "- the carry-forward set: #6975 admission refusals (the giant-cell" \
+    "surface's first upstream change since the round-201 bisect)," \
+    "float32 repetition_penalty (#3020), #2856 batched MTP drafts;" \
+    "TF_GLM_INDEX_SHARE (#7060) stays OFF (knobs-qual candidate)" >> "$P"
+  log "v141val: explicit prepare (the fingerprint moved: TF_COMMIT + the" \
+    "patch bodies)"
+  if ! scripts/prepare.sh </dev/null >>"$LOG" 2>&1; then die \
+    "v141val: the image rebuild (prepare) failed - see the log"; fi
+  echo "## the standing restart (the v1.4.1 engine + the re-anchored" \
+    "store + the inert instrument)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s (first load after prepare)" \
+      >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
+      "malformed\|BadSetting" || true)
+    echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
+    req_file "$OUT/v141-req.json" "$REF_PROMPT" '{"max_tokens": 1024}'
+    chat "$OUT/v141-req.json" > "$OUT/v141-greedy.json" || true
+    SHA=$(content_sha "$OUT/v141-greedy.json")
+    echo "- the greedy content sha: $SHA" >> "$P"
+    WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
+    WANTED+="0216a89e5a226566d"
+    if [ "$SHA" = "$WANTED" ]; then WITNESS=IDENTICAL; else
+      WITNESS=DIFFERENT; fi
+    echo "- the same-bits witness: $WITNESS" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "v141val: the qualification arm refused to serve"
+  fi
+  echo "## the section-2 content gates" >> "$P"
+  run_gates v141 DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+    || true
+  echo "## hardmode (the v3.2.0 frame; --parallel 2; NO cross-compare" \
+    "with the v3.1.0 chain)" \
+    >> "$P"
+  mkdir -p "$OUT/v141hm"
+  model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+    | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    --base-url "http://127.0.0.1:$PORT" --model "$model" \
+    --format openai --tokenizer "$MODEL_ID" --hardmode \
+    --label "v141val" --output-dir "$OUT/v141hm" --parallel 2 \
+    --json-file "$OUT/v141hm/hm.json" > "$OUT/v141hm/hm.log" 2>&1 \
+    || true
+  grep -o '"final_score": [0-9]*' "$OUT/v141hm/hm.json" \
+    >> "$P" 2>/dev/null || true
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v141hm/hm.json'))
+    print('- the bench version: %s' %
+          d.get('tool_eval_bench_version', 'NOT RECORDED'))
+except Exception: pass
+" >> "$P"
+  echo "## the vision suite (4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/v141vision"
+  if [ -f scripts/vision-suite-probe.py ]; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/v141vision/vision.json" > "$OUT/v141vision/vision.log" \
+      2>&1 || true
+    tail -6 "$OUT/v141vision/vision.log" >> "$P" 2>/dev/null || true
+  else
+    echo \
+      "- the vision-suite runner is MISSING at" \
+      "scripts/vision-suite-probe.py" >> "$P"
+  fi
+  echo "## the value bracket — order-matched (the steady-state decode)" \
+    >> "$P"
+  v141_decode_cell() {  # $1 tag — the steady-state decode probe per arm
+    local tag="$1" bf model S W
+    bf=$(mktemp /tmp/v141d.XXXXXX.json)
+    python3 -c "
+import json, sys
+print(json.dumps({'model': sys.argv[1],
+  'messages': [{'role': 'user',
+                'content': 'Write a 400-word essay about '
+                            'lighthouses.'}],
+  'max_tokens': 2048, 'temperature': 0, 'seed': 42}))" \
+      "$SERVED_NAME" > "$bf"
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+    python3 -c "import json,sys
+b = json.load(open(sys.argv[1]))
+b['model'] = sys.argv[2]
+json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
+    S=$(date +%s)
+    curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H 'Content-Type: application/json' \
+      --data @"$bf" -o "$OUT/v141-$tag-decode.json" || true
+    W=$(( $(date +%s) - S )); rm -f "$bf"
+    python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v141-$tag-decode.json'))
+    ct = d['usage']['completion_tokens']
+    print('- steady-state decode: %d tokens in %d s'
+          ' = %.1f tok/s (wall incl. prefill)'
+          % (ct, $W, ct / max($W, 1)))
+except Exception as e:
+    print('- the decode probe FAILED: ' + repr(e))
+" >> "$P"
+  }
+  echo "### the default(1) arm" >> "$P"
+  v141_decode_cell def1
+  echo "### the default(2) arm (the bracket's close)" >> "$P"
+  v141_decode_cell def2
+  echo "## the timed load walls (the loading row's re-take on" \
+    "v1.3.10; the #5455 per-rank prefetch may move them)" \
+    >> "$P"
+  for r in a b; do
+    ./scripts/stop.sh </dev/null >/dev/null 2>&1 || true
+    S=$(date +%s)
+    restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 || \
+      { echo "- wall $r: the restart REFUSED" >> "$P"; continue; }
+    echo "- wall $r: $(( $(date +%s) - S )) s" >> "$P"
+  done
+  echo "- VERDICT: the same-bits greedy + the gates content-PASS" \
+    "+ hardmode holds on the v3.2.0 frame" \
+    "+ the vision 4/4 + the walls in band = the seventeenth bump" \
+    "QUALIFIES (the pin moves to 2ff9f5c33; the promotion sync" \
+    "follows; the release watch's PIN_TAG moves). THE VALUE READ: the" \
+    "steady-state probe beyond the ±5% order-matched band with both" \
+    "bracket arms agreeing = the decode row re-dates; in-band = no row" \
+    "move, the question closes; ANY gate FAIL holds the pin at" \
+    "ebc4d296e until understood" >> "$P"
+  touch "$OUT/.v141val.done"
+fi
+
 
 # ---------------------------------------------------------------------------
 # phase: v138cand (SESSION-SPECIFIC; retires with the receipt — the stage
