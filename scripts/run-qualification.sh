@@ -3288,7 +3288,7 @@ if want needle522ab && ! phase_done needle522ab; then
     "-- the fp8-pages marriage is ours; the A/B measures the" \
     "giant-cell crash, not the KV format)" >> "$P"
   S=$(date +%s)
-  if restart PATCHES="" DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=bf16 \
+  if restart PATCHES="" DENSE_BITS=4 HEAD_BITS=4 KV_CACHE="" \
       CONTEXT=524288 PARALLEL=4; then
     echo "- load $(( $(date +%s) - S )) s" >> "$P"
     echo "- the serve line: $(serve_line)" >> "$P"

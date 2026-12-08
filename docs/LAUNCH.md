@@ -6821,3 +6821,58 @@ our v1.3.x mainlines. Their 0016 (KV_SHARD) we never ported
 (scoped in PORT_QUEUE). Their engine is TF 1.1.9 + 121 patches;
 ours is v1.4.0 + 17 members — "the direction has reversed: Ash
 mains, Mia backports" (round 143's inventory).
+
+## (round 199) THE PARAMETER VOID + THE CORRECTED A/B: THE CRASH IS
+## REPRODUCIBLE, SEQUENTIAL, AND BOUNDARY-SHIFTING — THE SECOND
+## ~432K PREFILL, NEVER THE FIRST (2026-12-08)
+
+**The void** (campaign-20261208-155440, w268667; rc=141 — the
+(user) killed it after 40 min of zero output): the needle522ab
+first staging passed `--needle-lengths 522240 --needle-depths 2`
+reading them as VALUES — they are STEP COUNTS. The grid built
+522,240 haystack sizes × 2 depths = 1,044,480 cases and sat
+constructing it before the first request. The bench log held one
+line. **The instrument lesson, twice over**: the grid flags are
+counts (the code: `needle_context_lengths(context_size, steps)`);
+and `| tail -N` on the bench pipe buffers until the process ends —
+40 min of console silence read as a hang. Both fixed in the phase
+(the corrected load: `--needle-lengths 1 --needle-depths 5` —
+the 522K column at all five depths; the live progress now tails
+the log FILE). The tool-eval-bench skill carries both lessons.
+
+**The corrected A/B** (campaign-20261208-164530, w338596; rc=0):
+**arm 1 (the promoted store) REPRODUCED the crash** — d0% (432,152
+tokens) done, d25% (432,035) done, **d50% crashed mid-prefill**
+(`CUDA_ERROR_ILLEGAL_ADDRESS`, grid 2048x32x1 — the SAME kernel
+shape as round-198), both ranks lost. The needle stored: 2/5 —
+**the d0 AND d25 cells RETRIEVED correctly; d50/d75/d100
+request-failed after the context died**. **Arm 2 (pristine)
+could not serve**: my arm staging passed `KV_CACHE=bf16` and the
+config gate refuses it (empty = the engine default; the fix is
+in); the arm-2 verdict is pending a re-run with the corrected
+flag. **The attribution is INCOMPLETE by the arm-2 refusal — the
+phase's own guard said so and skipped the card.**
+
+**The cross-run pattern is the finding** (the store arm's crash
+class, now three instances):
+- round-197: the d25 cell crashed at parallel 2 (two ~288K
+  prefills in flight).
+- round-198: the d25 cell crashed at parallel 1 (sequential);
+  d0 completed.
+- this run: d50 crashed at parallel 1; d0 AND d25 completed —
+  the boundary MOVED ONE CELL LATER on a fresh restart (the
+  round-198 run inherited a fuller KV store: 2,212 pages vs
+  1,684).
+**The common factor: the second-or-later ~432K prefill, never
+the first — and the boundary shifts with how full the kept-
+state store already is.** The store-page arithmetic does NOT
+explain it by pressure (free 2,680 pages at the d50 crash; the
+prefill needs ~1,020) — the fault is a stale-state interaction
+(kept states from the earlier giant cells + the next giant
+prefill), not a capacity one.
+
+**The state**: production restored healthy on every exit path
+(the crash-net never fired — the flow restored before it). The
+arm-2 re-run needs the KV_CACHE fix (committed) — the next
+window completes the A/B's pristine arm and closes the
+attribution.
