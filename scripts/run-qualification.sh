@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val stdmetrics}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val stdmetrics; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3059,6 +3059,120 @@ except Exception as e:
     "understood" >> "$P"
   touch "$OUT/.v1310val.done"
 fi
+if want stdmetrics && ! phase_done stdmetrics; then
+  log "=== stdmetrics (the performance metrics standardize on"
+  log "tool-eval-bench: --perf --perf-preset long --hardmode --needle" \
+    "on the promoted v1.4.0 config; the card re-renders)"
+  P="$OUT/34-stdmetrics.md"; : > "$P"
+  echo "# stdmetrics (tool-eval-bench v3.2.0: --perf --perf-preset long" \
+    "--hardmode --needle on the promoted v1.4.0 + #5679-restore config;" \
+    "the card re-renders on the promoted engine)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_stdmetrics.md" >> "$P"
+  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version \
+    2>/dev/null); BV=${BV##* }
+  echo "- the bench version: ${BV:-UNKNOWN}" >> "$P"
+  [ "$BV" = "3.2.0" ] || { echo \
+    "- REFUSED: the bench is not v3.2.0 (the brief names the version)" \
+    >> "$P"; die "stdmetrics: bench version mismatch (${BV:-none})"; }
+  # the standing restart: the promoted config; the #5679 knobs ride it
+  # (the run_gates discipline — every restart in a candidate battery
+  # is knobbed; the round-181 lesson)
+  echo "## the standing restart (the promoted config)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
+      "malformed\|BadSetting" || true)
+    echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "stdmetrics: the qualification arm refused to serve"
+  fi
+  # ONE bench invocation: the LONG perf preset (the concurrency pass at
+  # depth 0, then the depth pass to 131K with prefix caching — the
+  # cached follow-up an agent loop sees; the card's long-context panel
+  # feeds for the first time) + hardmode + needle, one session.
+  echo "## the run (perf long preset + hardmode + needle; --parallel 2)" \
+    >> "$P"
+  mkdir -p "$OUT/stdm"
+  BRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" \
+    run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai \
+    --tokenizer "$MODEL_ID" \
+    --seed 42 --perf --perf-preset long --hardmode --needle \
+    --parallel 2 --timeout 240 --no-live \
+    --label "stdmetrics" --output-dir "$OUT/stdm" \
+    --json-file "$OUT/stdm/result.json" \
+    2>&1 | tee "$OUT/stdm/bench.log" | tail -20 || BRC=$?
+  echo "- the bench exit: $BRC" >> "$P"
+  [[ $BRC -ne 0 ]] && echo \
+    "- NOTE: the bench exited $BRC (the receipt may be partial; the" \
+    "card renders from what landed; no anchors re-dating from a" \
+    "partial)" >> "$P" || true
+  # the session id: result.json does not carry it (the benchcard320
+  # receipt's post-hoc completion) — read scenario_runs.session_id from
+  # the CWD-relative storage db
+  SID=$(python3 -c "
+import sqlite3
+try:
+    db = sqlite3.connect('data/benchmarks.sqlite')
+    r = db.execute(
+        'select session_id from scenario_runs order by rowid desc'
+        ' limit 1').fetchone()
+    print(r[0] if r else '')
+except Exception:
+    print('')")
+  echo "- the session id: $SID" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/stdm/result.json'))
+    s = d.get('scores', {})
+    print('- final_score:', s.get('final_score'),
+          '(total', s.get('total_points'), '/',
+          s.get('max_points'), ')')
+    n = d.get('needle') or {}
+    if n:
+        print('- the needle: found',
+              n.get('found'), '/', n.get('total'))
+    t = (s.get('throughput') or {}).get('results') or []
+    print('- the long-grid cells:', len(t))
+    for r in t:
+        print('  d%(depth)s c%(concurrency)s:' % r,
+              'pp', round(r['pp_tps'], 1), 'tg',
+              round(r['tg_tps'], 1), 'ttft',
+              round(r['ttft_ms']), 'ms')
+except Exception as e:
+    print('- the scores parse failed:', e)
+" >> "$P" 2>&1 || true
+  # the card render (from the stored session; the README's embed swaps
+  # in the digest sitting)
+  if [ -n "$SID" ]; then
+    echo "## the card" >> "$P"
+    mkdir -p "$OUT/card" docs
+    if "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" card \
+        "$SID" --hardware "2x NVIDIA GB10 (unified memory, 128 GB each)" \
+        -o "$OUT/card/results-card.svg" 2>&1 | tail -3 >> "$P"; then
+      cp "$OUT/card/results-card.svg" docs/results-card.svg
+      echo "- the card: docs/results-card.svg (copied from the render;" \
+        "the README embed updates in the digest sitting)" >> "$P"
+    else
+      echo "- the card render FAILED (the svg absent; the README keeps" \
+        "the old card until a clean render)" >> "$P"
+    fi
+  else
+    echo "- the card: SKIPPED (no session id — the run did not store)" \
+      >> "$P"
+  fi
+  touch "$OUT/.stdmetrics.done"
+fi
+
 if want v140val && ! phase_done v140val; then
   log "=== v140val (the sixteenth bump: v1.4.0, the minor gate"
   log "rebase — the graphs path + the per-rank load prefetch arrive;" \

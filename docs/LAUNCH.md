@@ -6477,3 +6477,47 @@ consecutive** (the battery's was the fifteenth). The state docs
 swept the same sitting: the README engine line, the DELTAS current
 state, the release watch PIN_TAG -> v1.4.0 (the watch now waits for
 the SEVENTEENTH release). The v1.4.0 promotion is COMPLETE.
+
+## (round 193) THE METRICS STANDARDIZE ON TOOL-EVAL-BENCH — THE
+## STDMETRICS WINDOW STAGED (2026-12-08)
+
+**The (user) request**: the repo measures performance in multiple
+ways — the bespoke instruments (the 2048-token decode bracket, the
+warm-TTFT probe, the A/A re-grounds, the duel) alongside the
+tool-eval-bench card's own numbers — and should standardize on the
+bench's pipeline, "the standard outside our repo".
+
+**The inventory** (the audit behind the brief): the anchors' eight
+rows carry five instrument families — the A/A re-ground rows
+(c2/c4/overhead/ITL), the steady-state bracket (decode solo), the
+benchy cells (the d8192 row, the prefill row), the warmttft probe
+(the warm-TTFT row), the boot wall. The headline card carries the
+bench's numbers. Two vocabularies for one engine; the bench's
+`--perf-preset long` (read from its source: a c=1,2,4 pass at
+depth 0, then depths 0..131K at c=1 WITH prefix caching — the
+cold + cached follow-up an agent loop actually sees) covers the
+depth×TTFT shape our warmttft instrument bespoke.
+
+**The window**: `stdmetrics` — the promoted v1.4.0 config on the
+clean testing port, ONE bench invocation `--perf --perf-preset
+long --hardmode --needle --parallel 2 --seed 42 --timeout 240
+--no-live`, the card re-renders from the stored session into
+`docs/results-card.svg` (the current card dates from the v1.3.8
+battery; this re-renders on the promoted engine), and the receipt
+carries the long-grid extraction ready for the anchors' re-dating
+in the digest sitting.
+
+**The semantics note recorded now** (so the re-dating is honest):
+the bench's `tg_tps` is the generation-window rate at tg=128 —
+the d0 c1 cell read 54.0 t/s on the v1.3.8 battery vs the standing
+bracket's 74.5 (2048-token steady state). The receipt records both,
+labeled; the card's numbers become the headline.
+
+**The brief**: docs/STAGE_BRIEF_stdmetrics.md — the question, the
+value-if-yes (the headline card on the promoted engine + the
+anchors re-dated from one instrument), the cost (one window, ~2 h),
+the kill criteria, the closest prior instrument (benchcard320,
+campaign-20261204-152458 — the same restart discipline and
+one-invocation shape; the diff: the LONG preset and the extraction),
+the alternatives rejected. DRY_RUN green; the phase-lint 0 failing
+classes; the 80-col ratchet holds at the baseline.
