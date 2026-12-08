@@ -676,8 +676,16 @@ page-table path does not when kept states accumulate. The
 suspect class is the same one our own 006-selist-fix was (the
 E4M3 page tables bit-clean while pages allocate in order,
 corrupting once they recycle — the marriage's later page
-lifecycle). The bisect (giantbisect, staged): the kept-state
-knob surface against the marriage.
+lifecycle). The bisect CLOSED (round 201, campaign-20261208-182617):
+**arm 3 — the full store with the fp8-pages path OFF (bf16 KV)
+— ran the same 522K column 5/5 CLEAN with zero CUDA errors.**
+The three-arm table: the store+fp8 crashed three times, the
+pristine+bf16 and the store+bf16 both 5/5 clean. The fp8-pages
+marriage's E4M3 page path carries the defect; the other 16
+members and memory pressure are exonerated. The marriage is
+this line's own composition (Mia's 0017-0025 adapted; upstream
+refuses the mode) — the finding is the receipt for WHY the
+upstream caution may be warranted, and the fix path is ours.
 
 ## The patch-value audit (the (user) 2026-12-08 question: do our
 ## patches still contribute, or are they redundant on v1.4.0?)
