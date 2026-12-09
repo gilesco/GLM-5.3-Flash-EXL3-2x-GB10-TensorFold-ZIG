@@ -7229,3 +7229,44 @@ build image because the check PROGRAM was the binary; the serve needs
 the engine's whole /opt/tensorfold tree; (b) the desk-check of an
 instrument shape is cheap (two docker runs) and caught the path depth
 (/san/bin/ vs /san/) before the window burned it.
+
+## (round 202, cont. 6) THE SANITIZER RAN: ZERO MEMCHECK ERRORS THROUGH
+## RANK 1S STARTUP AND THE d0 PREFILL — THE INSTRUMENT WINDOW TIMES OUT
+## BEFORE THE d50 BOUNDARY; THE TIMEOUT FIXED; THE WINDOW RELAUNCHES
+## (2026-12-09)
+
+**The run** (campaign-20261209-005309, w1077932; the window rc=141): the
+derived-image shape WORKED — rank 1 served under `compute-sanitizer
+memcheck` (the sanitizer 2026.2.1.0 from /san in the derived image; the
+engine bytes unchanged, the fingerprint agreed, the serve healthy). The
+complete report: **1,204 lines, ZERO memcheck errors** — every `====`
+block is NCCL init-time fatbinary noise (`No device code available for
+GPU ISA 121`: NCCL's symmetric-memory kernels carry no sm_121 images
+for the sanitizer to instrument; the engine's OWN kernels produced no
+invalid-memory-access reports). The prefills RAN and COMPLETED — but at
+~800 s each under the sanitizer's ~5x overhead; the bench's 240 s
+timeout cut every request BEFORE its response landed (the engine kept
+prefilling after the client left: `ended ... after=802 s
+reason=client-left`), all five cells recorded (request failed) at 0.0%,
+and **the d50 boundary never arrived** — the run consumed its wall on
+d0's prefill alone. The window then died at the report block (the
+sanitizers own log file missing: the container was rm-d at the stop
+before the cp — `head -60` on a missing file exits 1 under pipefail;
+rc=141).
+
+**The fixes**: (a) the sanitizer arm's bench timeout 240 → 1200 s (the
+overhead arithmetic is desk-measured now: 156 s unsynced → ~800 s
+sanitized); (b) the report block set-e-proofed (`|| true`; the
+sanitizers report rides the docker-logs capture when the container is
+rm-d first — the stderr stream IS the report); (c) the phase SKIPS the
+plain sync-each arm and the plain cells when GLSAN_SAN=1 — the sync-each
+arm is 3-for-3 on the d50 boundary and its kill criterion is exhausted;
+the sanitizer window runs ONLY the sanitizer arm and saves ~40 min of
+window wall.
+
+**The attribution state**: the launch path is clean (the sync-each
+answer), the memory accesses rank 1 made through d0s full prefill are
+clean (the sanitizer answer so far) — the fault sits PAST d0s boundary,
+in the region between d0s kept state and d50s prefill: the kept-state
+lifecycle itself. The next window runs the sanitizer THROUGH the d50
+boundary (the timeout fixed) and the report names the ADDRESS there.

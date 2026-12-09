@@ -3233,7 +3233,11 @@ if want giantlaunchsync && ! phase_done giantlaunchsync; then
     "in every other window); the sync-each cost is ~seconds a prefill" \
     "(~3,000 launches in a 432K prefill; the round-139 receipt's" \
     "instrument) — the window's wall is the battery's plus that" >> "$P"
-  # ---- the store arm at the promoted config, the knob ON
+  # ---- the store arm at the promoted config, the knob ON (SKIPPED when
+  # GLSAN_SAN=1: the sync-each arm is 3-for-3 on the d50 boundary and its
+  # kill criterion is exhausted — the round-202-cont-4/5 receipts; the
+  # sanitizer window runs ONLY the sanitizer arm)
+  if [[ "${GLSAN_SAN:-}" != 1 ]]; then
   echo "## the store arm (the promoted config; TF_GLM_LAUNCH_SYNC=1)" >> "$P"
   S=$(date +%s)
   if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
@@ -3255,6 +3259,7 @@ if want giantlaunchsync && ! phase_done giantlaunchsync; then
     echo "- REFUSED (the prepare/start log tail):" >> "$P"
     tail -6 "$LOG" | sed "s/^/  /" >> "$P"
     die "giantlaunchsync: the store arm refused to serve"
+  fi
   fi
   # ---- GLSAN_SAN=1: rank 1 under compute-sanitizer memcheck (the round-139
   # KSHARD_SAN method, applied to the serve): the report names the faulting
@@ -3319,7 +3324,7 @@ DOCKEOF
       --tokenizer "$MODEL_ID" \
       --seed 42 --needle --needle-only --needle-lengths 1 \
       --needle-depths 5 \
-      --parallel 1 --timeout 240 --no-live \
+      --parallel 1 --timeout 1200 --no-live \
       --label "giantlaunchsync-san" --output-dir "$OUT/san" \
       --json-file "$OUT/san/result.json" \
       2>&1 | tee "$OUT/san/bench.log" &
@@ -3327,7 +3332,10 @@ DOCKEOF
       ( tail -f "$OUT/san/bench.log" >> "$LOG" ) & TAILPID=$!
       wait $TEEPID || SRC=$?
       kill $TAILPID 2>/dev/null || true
-    echo "- the sanitizer-arm bench exit: $SRC" >> "$P"
+    echo "- the sanitizer-arm bench exit: $SRC (the timeout is 1200 s:" \
+      "the sanitizers overhead is ~5x — the round-202-cont-6 run cut every" \
+      "request at 240 s before its response landed; the prefills ran ~800 s" \
+      "each and COMPLETED — the client left first)" >> "$P"
     echo "## rank 0s lines during the sanitizer cells" >> "$P"
     docker logs "$CONTAINER_NAME" 2>&1 \
       | tail -n +"$((SANLOGPOS + 1))" \
@@ -3354,11 +3362,21 @@ DOCKEOF
       "($SANN error sections)" >> "$P"
     echo "## THE SANITIZER REPORT (the faulting ADDRESS + the" \
       "nearest allocation)" >> "$P"
+    # set-e-proof: the log may be absent (the container rm-d at the stop
+    # before the cp ran — the round-202-cont-6 rc=141), and head exits 1 on
+    # a missing file under pipefail
     head -60 "$OUT/glsan-rank1.log" 2>/dev/null \
-      | cut -c1-190 | sed 's/^/  /' >> "$P"
+      | cut -c1-190 | sed 's/^/  /' >> "$P" || true
+    cp "$OUT/san-engine-r1.log" "$OUT/glsan-rank1.log" 2>/dev/null || true
+    echo "- NOTE: the sanitizers own report file rides the docker-logs" \
+      "capture when the container is rm-d before the cp (the stderr" \
+      "stream IS the report: san-engine-r1.log carries it complete)" >> "$P"
   fi
 
-  # ---- the two back-to-back 522K cells (the round-198 boundary)
+  # ---- the two back-to-back 522K cells (the round-198 boundary); SKIPPED
+  # when GLSAN_SAN=1 (the sanitizer arm ran its own cells above; the plain
+  # arm is 3-for-3 and its kill criterion is exhausted)
+  if [[ "${GLSAN_SAN:-}" != 1 ]]; then
   LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
   echo "- the engine log line position at the start: $LOGPOS" >> "$P"
   mkdir -p "$OUT/gls"
@@ -3419,6 +3437,7 @@ DOCKEOF
       | cut -c1-190 | sed 's/^/  /' >> "$P"
   fi
   touch "$OUT/.giantlaunchsync.done"
+  fi
 fi
 
 if want needle522ab && ! phase_done needle522ab; then
