@@ -300,5 +300,50 @@ until curl -fsS "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; do
   TICK=$((TICK + 1)); [ $((TICK % 6)) -eq 0 ] && step "waiting for /health: $(( $(date +%s) - T0 )) s elapsed"
 done
 step "healthy after $(( $(date +%s) - T0 )) s of the health wait"
+# The boot smoke (the round-202 recipe-scan adoption): one greedy probe
+# against the standing reference prompt right after /health — its content
+# sha must match the witness every qualified serve on this line has
+# carried (80cc3802…). A mismatch WARNs and names the served sha: the
+# wrong-config serve class (the round-202 cont. 13/14 voids — the gates'
+# internal restarts measured a different engine than part 1 verified)
+# dies at BOOT instead of burning a window. Never fatal: a legitimate
+# checkpoint/patch change legitimately moves the sha; the warning says
+# which.
+SMOKE_BODY=$(mktemp /tmp/smoke.XXXXXX.json)
+SMOKE_MSG="List the first eight prime numbers in order, comma separated,"
+SMOKE_MSG+=" then state the sum."
+SMOKE_MODEL="$SERVED_NAME" SMOKE_MSG="$SMOKE_MSG" python3 - \
+  "$SMOKE_BODY" <<'SMOKEPY'
+import json, os, sys
+msg = os.environ["SMOKE_MSG"]
+json.dump({"model": os.environ["SMOKE_MODEL"],
+           "messages": [{"role": "user", "content": msg}],
+           "max_tokens": 1024, "temperature": 0},
+          open(sys.argv[1], "w"))
+SMOKEPY
+SMOKE_SHA=$(curl -s -m 120 "http://127.0.0.1:$PORT/v1/chat/completions" \
+  -H "Content-Type: application/json" --data @"$SMOKE_BODY" \
+  | python3 -c "
+import hashlib, json, sys
+try:
+    d = json.load(sys.stdin)
+    c = d['choices'][0]['message'].get('content') or ''
+    print(hashlib.sha256(' '.join(c.split()).encode()).hexdigest())
+except Exception as e:
+    print('SMOKE-ERR:' + repr(e))" 2>/dev/null) || SMOKE_SHA=SMOKE-ERR
+rm -f "$SMOKE_BODY"
+case "$SMOKE_SHA" in
+  80cc3802*)
+    log "boot smoke: the witness sha holds ($SMOKE_SHA) — the serve" \
+      "answers coherently on the standing config" ;;
+  SMOKE-ERR*)
+    warn "boot smoke FAILED (the probe errored — the serve may be" \
+      "broken); rc is unaffected" ;;
+  *)
+    warn "boot smoke: the content sha is $SMOKE_SHA — NOT the standing" \
+      "witness 80cc3802…; the serve answers, but on a config that moved" \
+      "the bits (a knob, a patch or a checkpoint change). Verify before" \
+      "serving traffic." ;;
+esac
 log "up: http://127.0.0.1:$PORT/v1  (model $SERVED_NAME)"
 log "stop: ./scripts/stop.sh    status: ./scripts/status.sh    logs: docker logs -f $CONTAINER_NAME"
