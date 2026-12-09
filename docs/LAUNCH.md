@@ -7789,3 +7789,46 @@ now the copy-out mode — the NEXT windows set `TF_KV_SHARE=` in the
 restart pairs when they mean production-matching arms (the
 config.sh default move on the testing side is a separate (user)
 decision, not taken here).
+
+## (round 202, cont. 17) THE RELEASE WATCH FIRED: TENSorfOLD v1.4.2 —
+## THE FP8-PAGES MARRIAGE GOES UPSTREAM-NATIVE (#6250); THE BUMP
+## STAGED CONSERVATIVE-FIRST (2026-12-09)
+
+**The release** (read from the tag `4781e283`, 2026-12-09, 573
+commits past v1.4.1): the expected headlines did NOT land — #2843's
+EXL3 grouped-experts decode-grid fix is NOT in it, #2856's batched
+shared MTP is NOT in it, #3064 stays closed (Ash's no-lossy-format
+policy). What landed is BIGGER for our line: **#6250 (by Alexbob0 —
+the recipe scan's closest sibling, their PR basis) makes
+`--kv-cache fp8` on shared KV pages first-class UPSTREAM.** The
+marriage our 003 member composed by hand from Mia's 0017-0025 and
+defended through seventeen bumps because upstream refused the
+lossy format is now the engine's own code. Plus the GLM-CUDA levers
+(all opt-in, default-off, bit-equal): `TF_GLM_MTP_CHAIN` (#5149,
+the draft IDs stay on the GPU between depths), `TF_GLM_DFLASH2_ONE_SYNC`
+(a redundant stream wait removed), `TF_GLM_COPY_SHARE` (#3333),
+`TF_GLM_REQUEST_STARTS` warm-pass-after-reply (#3147 — the
+round-139 warm-turns item, upstream now), the GB10 NaN fix (#4377),
+and `--learn-conversations` × `TF_GLM_KV_LIVE_HALF` composition
+(#5436).
+
+**The stage brief** (docs/STAGE_BRIEF_bump142.md): the rebase runs
+CONSERVATIVE-FIRST — the full 18-member store composed onto the
+v1.4.2 base exactly as the round-141 shape did (the scratch
+round-trip verify, the all-member cmp on the committed tree, the
+v142val battery: the same-bits witness + the §2 gates + hardmode +
+the vision + the walls + the value bracket). The aggressive
+drop-the-marriage shape (retire 003, absorb 005/006 into
+upstream's #6250) is a SECOND window only if the conservative one
+qualifies clean — the marriage's pagerows/selist substance was
+composed into OUR base and the two implementations (Mia's vs
+Alexbob0's) differ in code; the round-trip verify decides, never
+the changelog.
+
+**The new levers are NOT part of this bump**: `MTP_CHAIN`,
+`DFLASH2_ONE_SYNC`, `COPY_SHARE`, `REQUEST_STARTS` are separate
+value questions with their own briefs AFTER the base qualifies —
+the bump is bit-conservative by protocol.
+
+**The launch last**: one window carries the compose verification
+and the v142val battery.
