@@ -39,10 +39,13 @@
 # refusals, the fp32 repetition_penalty, #2856 batched MTP drafts; the
 # 023-launchsync instrument rides the store inert)
 # needle-in-a-haystack 20/20 — 100% retrieval at the 524,288 window
-# (1K..510K x 5 depths; the first needle receipt on the line); hardmode
-# 94 HOLDS on the v3.2.0 frame (204/218 — no cross-compare with the
-# v3.1.0 chain); the card docs/results-card.svg replaces the retired
-# perf-vs-production chart as the README's headline)
+# (1K..510K x 5 depths at the v1.3.8 receipt; RE-DATED 2026-12-09: the
+# sharequal battery campaign-20261209-104616 reads 20/20 at 100% on the
+# promoted v1.4.1 + the copy-out store INCLUDING the 522K column — the
+# first complete grid on the fp8-pages mode); hardmode 94 HOLDS on the
+# v3.2.0 frame (204/218 — no cross-compare with the v3.1.0 chain); the
+# card docs/results-card.svg replaces the retired perf-vs-production
+# chart as the README's headline)
 # receipts=THE V1.2.7 BUMP QUALIFIED AND PROMOTED (round 141 cont. 28-29, the v127val battery
 # receipts=campaign-20261111-191641, the 18-patch stack on 93a2e93): the same-bits greedy witness
 # receipts=IDENTICAL (the same 80cc3802… sha as every window — the bump did not move the deterministic
