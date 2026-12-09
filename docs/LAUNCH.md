@@ -7832,3 +7832,44 @@ the bump is bit-conservative by protocol.
 
 **The launch last**: one window carries the compose verification
 and the v142val battery.
+
+## (round 202, cont. 18) THE v1.4.2 COMPOSE STARTED: THE STORE'S
+## CLASS MAP IS CLEAR — 7 APPLY CLEAN, 8 ARE EMPTY-BODY RECEIPTS
+## (UPSTREAM ABSORBED THEM LONG AGO), 3 NEED HAND RE-ANCHORING;
+## THE COMPOSE STATE CHECKPOINTED (2026-12-09)
+
+**The compose desk-work started** (the round-141 protocol: the
+staging sitting does the desk work; the window runs the gates). The
+18-member store against pristine v1.4.2 (`4781e283`):
+
+- **7 members apply CLEAN**: 002-exl3prompt, 004-packed-s2,
+  008-loaddirect, 009-moeside, 010-tools256, 012-zmoe-fuse,
+  013-zprompt.
+- **8 members are EMPTY-BODY provenance receipts**: 005-pagerows,
+  006-selist, 007-attnfetch8, 011-zclose, 014-zs2, 015-zshfl,
+  016-zstep, 018-callquote — their bodies went empty at the
+  v1.2.9/v1.3.4/v1.3.6 rebases (the REGEN-NOTE trails record it);
+  upstream absorbed their substance long ago. They ride the store
+  as receipts and apply as no-ops (`--allow-empty`).
+- **3 members need HAND RE-ANCHORING against v1.4.2**:
+  001-absorb-mma (the cuda_engine/forward hunks moved),
+  **003-fp8-pages** (the marriage — upstream's #6250 now carries
+  the substance natively: the PAGED8 kernel with FP8+page-table
+  addressing IS in mla.cuh; the re-anchor resolves OUR deltas vs
+  theirs), 023-launchsync (the launch.zig hunk moved).
+- The v1.4.2 GLM-CUDA levers (`MTP_CHAIN`, `DFLASH2_ONE_SYNC`,
+  `COPY_SHARE`, `REQUEST_STARTS`) are opt-in default-off and
+  bit-equal — they ride the base inert; their value questions are
+  separate briefs after the bump qualifies.
+
+**The compose state checkpointed**: the compose-v142 branch at
+v1.4.2 in the scratch tree; the 7-member clean-apply state stashed;
+the rebase work resumes next sitting with the compile gate in the
+staging sitting (the round-190 discipline: three defects caught
+before any window last time).
+
+**The stage brief carries the full protocol**:
+docs/STAGE_BRIEF_bump142.md — the conservative-first decision (the
+full store composed onto v1.4.2; the drop-the-marriage shape waits
+for a clean qualify), the round-trip verify as the compose gate,
+the v142val battery, the promotion on PASS.
