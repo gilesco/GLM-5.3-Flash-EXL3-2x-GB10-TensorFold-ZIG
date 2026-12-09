@@ -340,9 +340,12 @@ env_args() {
   [[ -z "$MEMORY_LIMIT_GB" ]] || ENV_ARGS+=(-e TENSORFOLD_CUDA_MEMORY_LIMIT_GB="$MEMORY_LIMIT_GB")
   # Every other NCCL_* (channels, passthrough, debug), TENSORFOLD_*, TF_GLM_*, the engine's
   # TF_HEAT_* bands, the TF_ROCE_* gather settings and TF_KV_* (#1163's paging knob) pass
-  # through to both ranks.
+  # through to both ranks. The bare prefixes forward too (TF_ROCE=0 — the
+  # round-202-cont-9 void: the giantroce arm-2 pair never reached the ranks
+  # because the regex required a _SUFFIX after every prefix; the engine's
+  # own TF_ROCE knob reads the bare name, roce.zig:47).
   while IFS='=' read -r name _; do ENV_ARGS+=(-e "$name=${!name}"); done \
-    < <(env | grep -E '^(TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV|NCCL)_[A-Z0-9_]+=' || true)
+    < <(env | grep -E '^(TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV|NCCL)(_[A-Z0-9_]+)?=' || true)
 }
 
 # The serve arguments both ranks take (rank 0 adds --name/--host/--port in start.sh). The ranks

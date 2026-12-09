@@ -1,7 +1,6 @@
 ./scripts/az_bits_fix.py 3
 config.sh 189
 scripts/autonomous-cron.sh 3
-scripts/autonomous-launch.sh 1
 scripts/autonomous-poke.sh 21
 scripts/autonomous-window.sh 4
 scripts/az-window.sh 10

@@ -7355,3 +7355,41 @@ window); the line-length ratchet clean; DRY_RUN green.
 **The brief**: docs/STAGE_BRIEF_giantroce.md — the arms, the value-if-
 yes for each verdict, the kill criterion (arm 1 running clean voids the
 window), the receipt shape.
+
+## (round 202, cont. 9) THE GIANTROCE A/B VOID: THE ROCE KNOB DIED ON
+## THE ENV-FORWARD REGEX AGAIN — BARE PREFIXES NOW FORWARD; THE HEAD
+## RAN THE STALE PHASE CODE (THE LAUNCHERS SILENT SYNC FAILURE); BOTH
+## FIXED; THE A/B RE-LAUNCHES (2026-12-09)
+
+**The void** (campaign-20261209-062231, w1490400; the window rc=0 but
+the A/B is unreadable): arm 2's `TF_ROCE=0` never reached the ranks —
+the arm-2 serve line still printed `RoCE all-gather: 2 ranks ... RDMA
+writes` and the container env read `TF_ROCE=0: 0` on BOTH ranks. THE
+ROOT CAUSE: `env_args()`s regex (`^(TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|
+TF_KV|NCCL)_[A-Z0-9_]+=`) requires a `_SUFFIX` after every prefix — the
+engine's own TF_ROCE knob reads the BARE name (roce.zig:47), and
+`TF_ROCE=0` matched nothing. The round-202-cont-2 class again, second
+shape: the round-202-cont-9 fix widens the regex with an optional
+suffix (`^(PREFIX)(_[A-Z0-9_]+)?=`) — desk-checked live on the head
+(TF_ROCE=0 forwards; the suffixed names still do).
+
+**The second void inside the void**: the head ran the STALE PHASE CODE.
+The cont-8 sitting pushed `bb36e56` from the LOCAL clone AFTER the
+heads last sync; the heads reflog shows `reset: moving to origin/main`
+at 00:52:31 landing on `a8e8111` (the OLD origin/main — the force-push
+had not landed yet when the head last fetched); the launcher's ff-merge
+then FAILED SILENTLY (`|| echo "sync failed"` — the message went to the
+launch log, not the console) and the window launched from `a8e8111`s
+phase code. THE FIX: the launchers sync-failure path now DIES loudly
+(the launch must never proceed on a stale checkout — the launch is the
+last action and the checkout it launches FROM must be the pushed one).
+
+**The third defect caught in the receipt**: the rank-1 env check
+printed CHECK-FAILED (the ssh inspect shape) — the FMT-variable fix
+from cont. 8 was in the pushed code the head never got; the re-launch
+carries it.
+
+**The re-launch**: the head syncs to origin/main (the regex fix
+included), DRY_RUN, then the giantroce A/B re-launches. Arm 1s data
+from this window is VALID (the fault reproduced 5-for-5 under RoCE-on —
+the control arm held); only arm 2 needs the re-run.
