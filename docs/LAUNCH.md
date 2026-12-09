@@ -7629,3 +7629,51 @@ alongside g1's coherence witness on the same serve.
 **The re-launch**: the sharequal phase re-runs whole (the .done
 markers are per-campaign); the verdict criteria are unchanged
 (the cont. 12 brief).
+
+## (round 202, cont. 14) THE SECOND SHAREQUAL VOID — THE SAME CLASS,
+## ONE LEVEL DEEPER: SQCFG WAS DEFINED BUT NEVER PASSED; THE PHASE
+## ALSO RODE THE GATES' LEFTOVER SERVE FOR PARTS 2-6; BOTH FIXED; THE
+## WINDOW RE-RUNS (2026-12-09)
+
+**The void** (campaign-20261209-100447; the (user) watched the
+battery fail TC-01/TC-02 again — "as soon as hardmode starts it is
+quite evident that the model is incoherent and looping, TC-01,
+TC-02 always pass on a good model" — and killed it; the receipt's
+exit 143s and the TC durations match the user's excerpt exactly).
+
+**The evidence chain**: the campaign log's restart lines tell it —
+the part-1 serve carried the full pairs (the copy-out env verified;
+g1 coherent AGAIN), but g2's restart printed `(DRAFTS=0)` and g3's
+printed `(defaults)` — BARE AGAIN. The cause: my cont-13 fix added
+the `GATES_CFG` carry-through inside run_gates AND defined the
+`SQCFG` array in the phase — **but never changed the call to pass
+it** (`run_gates sharequal --no-restart` stayed; the array sat
+orphaned three lines below). Second-order defect the first void's
+digest missed: the phase restarts NOTHING between part 1b and part
+6, so parts 2-6 rode **the gates' last leftover serve** — the
+(defaults) engine, `TF_KV_SHARE=16` (the shared-page actor: the
+needle section's idle lines show store 1892), the #5679 knobs off.
+The g2/g3 FAILs, the battery's every-scenario fail, the value
+bracket's 146.3/146.3 tok/s, the needle's kill — all the bare
+engine again. g1 coherent on the copy-out serve AGAIN (the
+copy-out mode's coherence witness now twice-replicated: the mode
+itself is NOT the problem — my phase wiring is).
+
+**Both roots fixed**:
+- the call now passes the pairs: `run_gates sharequal --no-restart
+  "${SQCFG[@]}"` — GATES_CFG carries the 7 pairs into every gate
+  restart (g2's DRAFTS=0 arm re-applies them + DRAFTS=0; g3's fresh
+  arm re-applies them).
+- the phase RE-SERVES the copy-out config after the gates (before
+  part 2), with the same both-ranks env check as part 1 — parts
+  2-6 never ride the gates' leftover engine. The re-serve's env
+  check DIES the phase if the copy-out env is not on both ranks.
+
+**The discipline note**: this is the same void class twice (the
+config-carrythrough through restarts), caught by the user twice
+through the same symptom (the model looping on TC-01/TC-02). The
+check that would have caught it mechanically: a phase whose parts
+span restarts needs a per-part serve-line witness — the phase now
+records the serve line + the env check at EVERY serve boundary
+(part 1, after the gates, and the parts' outputs record their own
+engine's store column in the idle lines).

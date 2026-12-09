@@ -476,3 +476,4 @@
 | [round 202 cont. 11] (round 202, cont. 11) THE GIANTSHARE A/B CLOSES: THE COPY-OUT ARM | docs/LAUNCH.md | — | — |
 | [round 202 cont. 12] (round 202, cont. 12) THE QUALIFICATION BATTERY FOR THE DECISION | docs/LAUNCH.md | — | — |
 | [round 202 cont. 13] (round 202, cont. 13) THE SHAREQUAL WINDOW VOID — MY STAGING DEFECT: | docs/LAUNCH.md | — | VOID |
+| [round 202 cont. 14] (round 202, cont. 14) THE SECOND SHAREQUAL VOID — THE SAME CLASS, | docs/LAUNCH.md | — | VOID |

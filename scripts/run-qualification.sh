@@ -3745,10 +3745,35 @@ if want sharequal && ! phase_done sharequal; then
     "gates ride the verified serve via --no-restart; g3's resume gate" \
     "exercises the copy-out resume path directly)" \
     >> "$P"
-  run_gates sharequal --no-restart
   SQCFG=(DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
     PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
     TF_KV_SHARE=)
+  run_gates sharequal --no-restart "${SQCFG[@]}"
+  # ---- re-serve the copy-out config: the gates' LAST internal restart
+  # (g3) leaves ITS serve up — parts 2-6 must not ride a different
+  # engine than part 1 verified (the round-202-cont-13/14 voids rode
+  # exactly that). The re-serve's env check repeats the part-1 gate.
+  echo "## the re-serve (the copy-out config; the gates' g3 restart" \
+    "left the defaults engine up)" >> "$P"
+  S=$(date +%s)
+  if restart "${SQCFG[@]}"; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    E0=$(docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | grep -c "TF_KV_SHARE=$" 2>/dev/null || true)
+    FMT="{{range .Config.Env}}{{println .}}{{end}}"
+    E1=$(ssh -o BatchMode=yes "$WORKER" \
+      "docker inspect $CONTAINER_NAME --format '$FMT'" \
+      " | grep -c 'TF_KV_SHARE=$'" 2>/dev/null || echo CHECK-FAILED)
+    echo "- the env check after the re-serve: rank-0 $E0, rank-1 $E1" \
+      >> "$P"
+    [[ "$E0" == 1 && "$E1" == 1 ]] || die \
+      "sharequal: the re-serve lost the copy-out env"
+  else
+    echo "- REFUSED (the prepare/start log tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "sharequal: the re-serve refused"
+  fi
   # ---- part 2: the concurrent 4-prefix volley + the resume cost
   echo "## part 2: the volley + the resume cost (the round-133-cont-74" \
     "anchors: the shared-page aggregate 7.41 s; the host store's" \
