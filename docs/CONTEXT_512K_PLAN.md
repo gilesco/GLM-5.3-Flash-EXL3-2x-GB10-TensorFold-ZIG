@@ -1,5 +1,14 @@
 # Test plan: raise the context to 512K (math first, then a ladder)
 
+> **2026-12-09: the FULL needle grid — including the 522K column — now reads
+> 20/20 at 100% on the promoted v1.4.1 + the copy-out store** (the sharequal
+> battery, campaign-20261209-104616). The giant-cell d50 crash that blocked
+> the 522K column on the shared-page store (rounds 198-202) is solved: the
+> actor was the shared-page kept-state path (the giantshare A/B,
+> campaign-20261209-080716); the copy-out mode (`TF_KV_SHARE` empty) is the
+> qualified default by the (user) round-202-cont-16 ruling. The 522K column
+> is no longer an open question on this line.
+>
 > **2026-10-23: GOAL MET — and over-delivered.** The first qualification campaign
 > (`results/campaign-20261023-011329/`) served and qualified the top rung directly:
 > **524288 × PARALLEL=4 on dense4fp8** (83.5 GiB model, 3.61 GiB/stream fp8, **15.8 GiB

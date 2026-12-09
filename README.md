@@ -18,7 +18,10 @@ nothing but docker, ssh and the NVIDIA driver.
 
 - **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`,
   resharded locally to 55 shards) with the **DFlash2 drafter**; **vision on** as the
-  standing default; **524,288-token window, 4 concurrent streams, fp8 paged KV**.
+  standing default; **524,288-token window, 4 concurrent streams, fp8
+  paged KV, the copy-out kept-state store** (`TF_KV_SHARE` empty — the
+  round-202-cont-16 (user) ruling; the shared-page store carried the
+  giant-cell crash and is retired from the default).
 - **Engine**: TensorFold **v1.4.1** + **the adopted 17-patch store
   re-anchored + the 023-launchsync instrument** (`PATCHES` below; each
   patch's full record: [patches/README.md](patches/README.md); the store
@@ -33,15 +36,25 @@ nothing but docker, ssh and the NVIDIA driver.
   (the seventeenth consecutive), the §2 gates ALL PASS, hardmode 94 ×2
   on the v3.2.0 frame, the vision 4/4, the walls 83/84, the value
   bracket 75.9/75.9 — in-band (±5% of the 74.5 anchor), no row move.
-  The carry-forward set: #6975's admission refusals (the giant-cell
-  surface's first upstream change since the bisect), request-side
-  float32 repetition_penalty, #2856's batched MTP drafts;
-  TF_GLM_INDEX_SHARE stays off (knobs-qual candidate). The
-  023-launchsync instrument (the round-139 sync-each re-anchored) rides
-  the store inert (knob off) so the giant window needs no fingerprint
-  churn. Production serves it on 8000 — coherence-verified live
+  **The giant-cell defect SOLVED and the copy-out store promoted
+  (the (user) round-202-cont-16 ruling, 2026-12-09)**: the
+  giantshare A/B named the shared-page kept-state store path as the
+  actor (the copy-out arm ran the 522K needle column 5/5 clean at
+  100% while the shared-page arm crashed 7-for-7); the sharequal
+  battery qualified the copy-out mode end to end — the §2 gates ALL
+  PASS, the witness `80cc3802…` IDENTICAL (the eighteenth
+  consecutive), hardmode 94, the vision 4/4, **the needle 20/20 at
+  100% INCLUDING the 522K column** (the first complete grid on the
+  fp8-pages mode), and the round-133 resume-cost trade INVERTED (the
+  copy-out volley 4.54 s vs the shared-page receipt's 7.41 s; the
+  warm-solo 1.134 s vs 1.841 s). The carry-forward set: #6975's
+  admission refusals, request-side float32 repetition_penalty,
+  #2856's batched MTP drafts; TF_GLM_INDEX_SHARE stays off
+  (knobs-qual candidate). The 023-launchsync instrument (the
+  round-139 sync-each re-anchored) rides the store inert (knob off).
+  Production serves it on 8000 — coherence-verified live
   (`version: 1.4.1`, 18 patches staged, the prepare's commit line
-  `2ff9f5c33`).
+  `2ff9f5c33`, `TF_KV_SHARE=` empty, the pool whole at 4100 pages).
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
   start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
   8001; the quality gates never touch 8000. The lifecycle is autonomous —
@@ -66,10 +79,10 @@ nothing but docker, ssh and the NVIDIA driver.
 
 | question | answer |
 | --- | --- |
-| Quality | **Tool-eval-bench Hard Mode: Quality 94/100 (204/218 points on v3.2.0), Deployability 75/100** on the promoted v1.3.8 + #5679-restore config — the score re-bases on the v3.2.0 frame (the max is 218; the v3.1.0 chain's 94 on 208 does not cross-compare — each era's receipts stand alone), **plus the needle-in-a-haystack grid 20/20 — 100% retrieval at the 524,288-token window** (1K..510K × 5 depths; the benchcard320 battery, campaign-20261204-152458). The definitive card: [docs/results-card.svg](docs/results-card.svg) — the gate definitions: [docs/VALIDATION.md](docs/VALIDATION.md) |
-| Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k, and the needle grid **20/20** up to 510K on the v1.3.8 engine — on the promoted v1.4.0 the needle reads 75% (the 510K column unmeasured; see the stdmetrics receipt) — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
+| Quality | **Tool-eval-bench Hard Mode: Quality 94/100 (204/218 points on v3.2.0), Deployability 75/100** on the promoted v1.4.1 + the copy-out store (the sharequal battery, campaign-20261209-104616 — the same 94 the v141val and the era chain read; each era's receipts stand alone), **plus the needle-in-a-haystack grid 20/20 — 100% retrieval at the 524,288-token window INCLUDING the 522K column** (1K..522K × 5 depths — the first complete grid on the fp8-pages mode). The definitive card: [docs/results-card.svg](docs/results-card.svg) — the gate definitions: [docs/VALIDATION.md](docs/VALIDATION.md) |
+| Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k, and the needle grid **20/20 at 100% INCLUDING the 522K column** on the promoted v1.4.1 + the copy-out store (the sharequal battery, campaign-20261209-104616 — the first complete grid on the fp8-pages mode; the shared-page store carried the giant-cell d50 crash, 7-for-7, and is retired from the default) — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
 | Speed | The v1.3.8 engine's numbers on the #5679-restore config (the benchcard320 battery, campaign-20261204-152458, tool-eval-bench v3.2.0): load wall **89 s**, decode **54.0 tok/s** solo / **58.1 at c=2** (the card's concurrency panel; the anchors' steady-state row re-dated to **74.5** from the v138cand bracket — the restore config's −3.6% is the recorded cost of holding the c17cf159d loop off), TTFT at depth: **1.3 s @ 0 / 3.9 s @ 4K / 6.4 s @ 8K**. The chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
-| Resume | The concurrent 4-prefix resume is **−40% with the pool-pages store**; the solo warm resume is reliable; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
+| Resume | The concurrent 4-prefix resume is **4.54 s on the copy-out store** — FASTER than the shared-page mode's own 7.41 s receipt (the round-133 trade inverted on v1.4.x); the solo warm resume is **1.134 s** vs the 1.841 s shared-page anchor; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
 | Vision | **Enabled as the standing default** at the 524,288 window; the test assets and runner: `assets/vision/` via `scripts/vision-suite-probe.py` |
 
 The checkpoint sweep's ranking (all four packs on the shipping stack): **TR3 94**

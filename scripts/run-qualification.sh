@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare sharequal}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery sharequal}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare sharequal; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery sharequal; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3223,6 +3223,8 @@ except Exception as e:
   touch "$OUT/.cardbattery.done"
 fi
 
+# RETIRED (the round-202 hunt closed): giantlaunchsync stays callable by
+# name; it no longer rides the PHASES default.
 if want giantlaunchsync && ! phase_done giantlaunchsync; then
   log "=== giantlaunchsync (the giant-cell faulting-kernel instrument: the"
   log "522K-column store-arm load with TF_GLM_LAUNCH_SYNC=1 — the sync-each" \
@@ -3451,6 +3453,8 @@ DOCKEOF
   fi
 fi
 
+# RETIRED (the round-202 hunt closed): giantroce stays callable by
+# name; it no longer rides the PHASES default.
 if want giantroce && ! phase_done giantroce; then
   log "=== giantroce (the RoCE-gather A/B on the d50 boundary: the"
   log "promoted config vs TF_ROCE=0 — the actor is the RoCE" \
@@ -3565,6 +3569,8 @@ if want giantroce && ! phase_done giantroce; then
   touch "$OUT/.giantroce.done"
 fi
 
+# RETIRED (the round-202 hunt closed): giantshare stays callable by
+# name; it no longer rides the PHASES default.
 if want giantshare && ! phase_done giantshare; then
   log "=== giantshare (the kept-state-lifecycle A/B on the d50"
   log "boundary: the shared-page store (TF_KV_SHARE=16, the" \
@@ -3981,6 +3987,8 @@ except Exception as e:
 fi
 
 
+# RETIRED (the round-202 hunt closed): needle522ab stays callable by
+# name; it no longer rides the PHASES default.
 if want needle522ab && ! phase_done needle522ab; then
   log "=== needle522ab (the giant-cell crash A/B: the store arm vs"
   log "the PRISTINE v1.4.0 arm — the same back-to-back 522K cells)"

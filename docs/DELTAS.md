@@ -10,21 +10,29 @@
 > never cross-compare). The section below the separator is the pre-re-target
 > record, kept for its receipts.
 
-**The current state (round 202, 2026-12-08, the v1.4.1 promotion)**: the engine is TensorFold
-**v1.4.1** (`2ff9f5c33`, 1,137 commits past v1.4.0; the #6975 admission
-refusals — the giant-cell surface's first upstream change since the
-round-201 bisect — plus the request-side float32 repetition_penalty and
-the #2856 batched MTP drafts ride; the fp8-pages marriage holds — #3064
-stayed closed on the no-lossy-format policy) + the
+**The current state (round 202 cont. 16, 2026-12-09: the copy-out default
+promoted)**: the engine is TensorFold
+**v1.4.1** (`2ff9f5c33`, 1,137 commits past v1.4.0) + the
 **adopted 17-patch store re-anchored + the 023-launchsync instrument
 inert** (the round-trip proven byte-exact — pristine v1.4.1 + the store =
-the composed tree; the instrument's knob defaults off). The v141val
-battery QUALIFIED the seventeenth bump on every instrument
-(campaign-20261208-220006): the same-bits greedy witness IDENTICAL
-(the `80cc3802…` sha holds across all seventeen bumps), the §2 gates ALL
-PASS, **hardmode Quality 94/100 on the v3.2.0 frame** (×2; no
-cross-compare with the v3.1.0 chain), the vision 4/4, zero strict-TF_
-refusals, the walls 83/84 s. **The v1.3.8 shared-expert overlap defect is held off by
+the composed tree; the instrument's knob defaults off) + **the copy-out
+kept-state store** (`TF_KV_SHARE` empty — the (user) round-202-cont-16
+ruling; the shared-page store carried the giant-cell d50 crash — the
+giantshare A/B, campaign-20261209-080716, named the shared-page path the
+actor: the copy-out arm ran the 522K column 5/5 clean while the
+shared-page arm crashed 7-for-7). The sharequal battery QUALIFIED the
+mode end to end (campaign-20261209-104616): the same-bits greedy witness
+IDENTICAL (the `80cc3802…` sha — the eighteenth consecutive), the §2
+gates ALL PASS, **hardmode Quality 94/100 on the v3.2.0 frame**, the
+vision 4/4, **the needle 20/20 at 100% INCLUDING the 522K column** (the
+first complete grid on the fp8-pages mode), the value bracket in band,
+and the round-133 resume-cost trade INVERTED (the copy-out volley 4.54 s
+vs the shared-page receipt's 7.41 s; the warm-solo 1.134 s vs 1.841 s).
+The v1.3.8 shared-expert overlap defect is still held off by
+the #5679 restore knobs (`TF_GLM_GATHER_POST=0
+TF_GLM_SHARED_EXPERT=0`, EXPORTED in local.sh; the bisect matrix:
+LAUNCH round 177; the upstream
+finding: ECOSYSTEM.md) — the restore costs the fork's moeside +3%: **the **The v1.3.8 shared-expert overlap defect is held off by
 the #5679 restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0`,
 EXPORTED in local.sh; the bisect matrix: LAUNCH round 177; the upstream
 finding: ECOSYSTEM.md) — the restore costs the fork's moeside +3%: **the

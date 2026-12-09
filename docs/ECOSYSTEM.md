@@ -699,6 +699,13 @@ ran the pristine arm's fp8 mode live) — but no NEW fp8 path
 will ever be accepted, and the old ones are slated for removal.
 Consequences recorded: (a) the marriage is PERMANENT — no
 upstream fix for its page-lifecycle defect will ever arrive;
+(and on 2026-12-09 we fixed it OURSELVES: the giant-cell d50
+crash was never the fp8 page bytes — the giantshare A/B named the
+SHARED-PAGE kept-state store path the actor, the copy-out shape
+never faults, and the sharequal battery qualified the copy-out
+mode end to end with the needle 20/20 at 100% including the 522K
+column; the copy-out default is promoted — the fp8-pages marriage
+now has a receipted-clean kept-state lifecycle);
 (b) if a future release removes the legacy fp8 base, our
 rebase surface grows; (c) the #4107 thread carries independent
 fp8-page-path bug prior art from BadAd84's Flash Next port —
