@@ -7558,3 +7558,74 @@ as written); phase-lint 0 failing classes; DRY_RUN green.
 user's decision (the cont. 11 ruling fronted it); this receipt IS
 the decision's data. Production serves the promoted v1.4.1 config
 throughout.
+
+## (round 202, cont. 13) THE SHAREQUAL WINDOW VOID — MY STAGING DEFECT:
+## THE GATES' INTERNAL RESTARTS RAN BARE AND MEASURED A DIFFERENT
+## ENGINE; THE USER KILLED THE LOOPING BENCH; THE ROOT CAUSE FIXED IN
+## run_gates; THE WINDOW RE-RUNS (2026-12-09)
+
+**The void** (campaign-20261209-090542, w1670372; the (user) killed
+the looping bench — exit 143 on the battery AND the needle):
+everything after g1 measured the WRONG engine. The campaign log
+proves it: part 1's serve carried the full pairs (`TF_KV_SHARE=`
+empty verified on both ranks), but the gates' internal restarts
+printed `(PARALLEL=4 DRAFTS=0)` and `(PARALLEL=4)` — BARE. My
+`run_gates sharequal --no-restart` staging passed the flag and no
+config pairs, so:
+- **g2's DRAFTS=0 arm** re-served the bare config — the #5679 knobs
+  (TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0) fell OFF; the
+  v1.3.8 shared-expert overlap defect came back ON; the plain arm
+  looped in reasoning instead of answering (content empty, the
+  reasoning `4_4_4_4…` degenerate tail) → FAIL g2.
+- **g3's fresh arm** re-served bare again — TF_KV_SHARE reverted to
+  the default 16 (the shared-page mode, the giant-cell actor); both
+  g3 arms looped (`We want to recall the codes noted.` × many) →
+  FAIL g3 (both computed and cached arms degenerate).
+- **the battery** failed EVERY scenario (the model looping under the
+  overlap defect) — the (user) killed it; the receipt records exit
+  143, no result.json.
+- **the value bracket read 146.3/157.5 tok/s vs the 75.9 anchor** —
+  ~2× faster BECAUSE the overlap defect skips work: dangerous speed
+  with corrupted content. The bisect's round-177 signature, exactly.
+- **the needle** ran on the shared-page mode (the store grew to
+  1,892 pages in the idle lines) — the giant-cell actor — and was
+  killed mid-run.
+
+**The valid parts — precisely bounded** (the (user) pressed on the
+window's outputs: "the model was probably responding incoherently
+throughout no?"): **g1 PASS is the ONLY valid read** — it ran on
+the verified serve before the first internal restart, and its
+content is coherent (`2, 3, 5, 7… = **77**`). EVERYTHING after the
+g2 restart is VOID, not failed: g2's arms looped (`4_4_4_4…`,
+empty content); g3's arms looped (`We want to recall the codes
+noted.`); **g4's PASS is vacuous** — a consistency gate cannot
+distinguish four coherent outputs from four identical degenerate
+ones, and all four were garbage; g5 the same; the volley's outputs
+were empty (the reasoning tailing into `The`); the warm-solo
+resume returned empty content; the value bracket looped
+(`and the essay is about lighthouses…`) at the ~2× speed the
+overlap defect's skipped work buys; the battery failed all 109
+scenarios because the model never produced a coherent tool call —
+the (user) saw exactly that and killed it. The vision probes
+themselves passed (their save crashed on a missing mkdir — my
+second defect).
+
+**The root cause fixed** (three sites): `run_gates` now saves the
+caller's config pairs (`GATES_CFG`) and RE-APPLIES them on every
+internal restart — g2's DRAFTS=0 arm restarts with the full pairs +
+DRAFTS=0, g3's fresh arm restarts with the full pairs; the
+--no-restart flag only skips the FIRST restart. The vision call
+matches the standing form (mkdir + the log file + the tail — the
+pipe form truncated the output on the crashed save).
+
+**The lesson (the arm-distinctness rule's other half)**: a phase
+whose internal steps RESTART the server must carry the config
+through every restart — an env-verified serve at part 1 does not
+protect part 3. And a consistency-only gate (g4/g5) needs a
+coherence floor on the same arm — identical garbage passes a
+consistency gate; the re-run reads g4/g5 PASS as valid ONLY
+alongside g1's coherence witness on the same serve.
+
+**The re-launch**: the sharequal phase re-runs whole (the .done
+markers are per-campaign); the verdict criteria are unchanged
+(the cont. 12 brief).

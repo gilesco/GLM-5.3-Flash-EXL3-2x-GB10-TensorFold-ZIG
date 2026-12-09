@@ -558,12 +558,18 @@ fi
 # (dense4fp8)
 # ---------------------------------------------------------------------------
 run_gates() {      # $1 tag (receipt file prefix), then the gated config's
-                   # env pairs; leading --no-restart runs the probes on the
-                   # ALREADY-SERVING config (sharequal verifies its copy-out
-                   # env once, then reuses the server for every part)
+                   # env pairs; leading --no-restart skips the FIRST restart
+                   # (sharequal verifies its copy-out env itself, then the
+                   # gates ride the verified server) — and EVERY internal
+                   # restart (g2's DRAFTS=0 arm, g3's fresh arm) RE-APPLIES
+                   # the caller's pairs: the round-202-cont-13 void ran the
+                   # gates' restarts BARE and the #5679 knobs + TF_KV_SHARE
+                   # fell off mid-phase (g2/g3 measured a different engine
+                   # than part 1 served).
   local tag="$1"; shift
   local skip=0
   if [[ "${1:-}" == "--no-restart" ]]; then skip=1; shift; fi
+  local GATES_CFG=("$@")
   if [[ $skip == 0 ]] && ! restart_fb "$@" PARALLEL=4; then
     echo "- SKIP: server refused to start for the gate config" >> "$P"
     return 1
@@ -586,7 +592,7 @@ run_gates() {      # $1 tag (receipt file prefix), then the gated config's
 
   # g2 drafted = plain (the 0.6.x guarantee, in its semantic form: content, not bytes)
   cp "$OUT/g-$tag-1a.json" "$OUT/g-$tag-2-drafted.json"  # drafted arm = captured with DFlash2 on (g1 server)
-  if ! restart "$@" PARALLEL=4 DRAFTS=0; then
+  if ! restart "${GATES_CFG[@]}" DRAFTS=0; then
     echo "- SKIP g2 drafted=plain: server refused to start with DRAFTS=0" >> "$P"
     return 1
   fi
@@ -607,7 +613,7 @@ run_gates() {      # $1 tag (receipt file prefix), then the gated config's
   # campaign's version
   # wrongly compared two DIFFERENT prompts — turn 2 alone vs turn 1+2 —
   # unrunnable by design.)
-  if ! restart_fb "$@" PARALLEL=4; then
+  if ! restart_fb "${GATES_CFG[@]}"; then
     echo "- SKIP g3 resumed=fresh: server refused to start" >> "$P"
     return 1
   fi
@@ -3735,10 +3741,14 @@ if want sharequal && ! phase_done sharequal; then
     tail -6 "$LOG" | sed 's/^/  /' >> "$P"
     die "sharequal: the copy-out serve refused"
   fi
-  echo "## part 1b: the §2 content gates (g1-g5; the same server; the" \
-    "g3 resume gate exercises the copy-out resume path directly)" \
+  echo "## part 1b: the §2 content gates (g1-g5; the same server — the" \
+    "gates ride the verified serve via --no-restart; g3's resume gate" \
+    "exercises the copy-out resume path directly)" \
     >> "$P"
   run_gates sharequal --no-restart
+  SQCFG=(DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+    TF_KV_SHARE=)
   # ---- part 2: the concurrent 4-prefix volley + the resume cost
   echo "## part 2: the volley + the resume cost (the round-133-cont-74" \
     "anchors: the shared-page aggregate 7.41 s; the host store's" \
@@ -3842,9 +3852,11 @@ except Exception as e:
 " >> "$P" 2>&1 || true
   # ---- part 4: the vision suite (the repo's own assets)
   echo "## part 4: the vision suite (the repo's assets; 4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/sqvision"
   if [ -f scripts/vision-suite-probe.py ]; then
     python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
-      "$OUT/sqvision/vision.json" 2>&1 | tail -8 | sed 's/^/  /' >> "$P" || true
+      "$OUT/sqvision/vision.json" > "$OUT/sqvision/vision.log" 2>&1 || true
+    tail -6 "$OUT/sqvision/vision.log" >> "$P" 2>/dev/null || true
   else
     echo "- the vision-suite runner is MISSING at" \
       "scripts/vision-suite-probe.py" >> "$P"
