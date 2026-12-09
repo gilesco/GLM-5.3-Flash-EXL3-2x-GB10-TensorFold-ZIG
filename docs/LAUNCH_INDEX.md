@@ -477,3 +477,5 @@
 | [round 202 cont. 12] (round 202, cont. 12) THE QUALIFICATION BATTERY FOR THE DECISION | docs/LAUNCH.md | — | — |
 | [round 202 cont. 13] (round 202, cont. 13) THE SHAREQUAL WINDOW VOID — MY STAGING DEFECT: | docs/LAUNCH.md | — | VOID |
 | [round 202 cont. 14] (round 202, cont. 14) THE SECOND SHAREQUAL VOID — THE SAME CLASS, | docs/LAUNCH.md | — | VOID |
+| [round 202 cont. 15] (round 202, cont. 15) THE SHAREQUAL BATTERY QUALIFIES THE COPY-OUT | docs/LAUNCH.md | — | qualified |
+| [round 202 cont. 16] (round 202, cont. 16) THE (USER) RULING: SWITCH THE QUALIFIED | docs/LAUNCH.md | — | qualified |

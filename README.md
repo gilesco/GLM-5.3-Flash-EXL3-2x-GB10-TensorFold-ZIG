@@ -182,7 +182,7 @@ site's). The ones that matter:
 | `THINKING` | `1` | the server-level thinking default: `0` → `--no-thinking`, so a request that says nothing about thinking serves without it (any of the six per-request shapes still overrides — the thinkoffval verify, campaign-20261123-134804); `1` is the qualified standing default — every quality receipt is measured with thinking on |
 | `KV_CACHE` | `fp8` | `--kv-cache fp8`: halves per-token latent cache bytes; all §2 gates PASS on it at 524,288. Empty = the engine default bf16 (the literal `bf16` is refused) |
 | `TF_KV_PAGES` | `on` | the elastic paged KV pool (512-row pages shared across streams); `off` reverts to window-mode KV; an EMPTY value is refused |
-| `TF_KV_SHARE` | `16` | how many kept prompt-cache states live as pool pages (the host store off); v1.2.4 floors it at 4× `PARALLEL` |
+| `TF_KV_SHARE` | `` (empty — the copy-out store) | the round-202-cont-16 (user) ruling: kept states copy OUT to the host store and the pool pages free back; `16` was the shared-page mode — it carries the giant-cell defect (the d50 crash, 7-for-7) and the round-133 resume-cost trade INVERTED on v1.4.x (the copy-out volley 4.54 s vs its own 7.41 s receipt) |
 | `DENSE_BITS` | `4` | pack the dense linears at load: the measured speed leader (monotonic 4<6<8<16) |
 | `HEAD_BITS` | `4` | the same packing for the head |
 | `VISION` | `1` | `--vision --vision-image-tokens 2048`; `0` serves text-only |

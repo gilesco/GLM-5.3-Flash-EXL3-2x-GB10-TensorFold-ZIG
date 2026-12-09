@@ -7677,3 +7677,115 @@ span restarts needs a per-part serve-line witness — the phase now
 records the serve line + the env check at EVERY serve boundary
 (part 1, after the gates, and the parts' outputs record their own
 engine's store column in the idle lines).
+
+## (round 202, cont. 15) THE SHAREQUAL BATTERY QUALIFIES THE COPY-OUT
+## MODE END TO END — CLEAN RUN, NO KILLS; THE FULL NEEDLE 20/20 AT
+## 100% INCLUDING THE 522K COLUMN; THE MODE TRADE MEASURED
+## (2026-12-09)
+
+**The receipt** (campaign-20261209-104616, w1817334; rc=0 — the
+(user) confirms: "Otherwise no kills were required for this run"):
+both cont-14 fixes held under fire — every restart line in the
+campaign log now carries the full pairs (the g2 DRAFTS=0 arm and
+the g3 fresh arm INCLUDED — the (user) caught the `TF_KV_SHARE=`
+trailing empty in the restart line: **intended** — the empty value
+IS the copy-out arm; the env checks read it on both ranks at part 1
+AND after the re-serve), and every part after the gates ran on the
+re-served copy-out engine (`free 4100 + store 0` at every idle line
+through the needle — the shared-page store column never appears).
+
+**The qualification — ALL PASS**:
+- **the §2 gates g1-g5**: PASS on all (g3's resume gate PASSED with
+  the coherent answer `alpha-7391, bravo-2250, charlie-8118` — the
+  copy-out resume path works; cached_tokens=0 in the usage field is
+  the known unwired-counter, the resume is real: g3's cached arm
+  answered identically).
+- **hardmode on the v3.2.0 frame**: final_score **94** (204/218) —
+  the same score as the promoted shared-page engines v141val read.
+- **the vision suite**: 4/4 (the byte counts differ per cell but
+  every targeted/detail probe ok).
+- **the needle: 20/20 at 100.0% — THE FIRST COMPLETE NEEDLE GRID ON
+  THE FP8-PAGES MODE, INCLUDING THE 522K COLUMN** (the gate's
+  348K/15-15 passed; the 522K column's 5 cells retrieved too — the
+  round-199-201 crash surface now fully readable on the copy-out
+  mode; ★★★★★, effective context ~522,240).
+- **the long grid**: pp d0 c1 1,537.1 (the standing A/A anchor band),
+  the ladder flat; hardmode 94 — no row move anywhere.
+- **the value bracket**: 75.9/73.1 tok/s — in-band vs the 75.9
+  anchor (no move).
+
+**The mode trade measured (the cost side of giving up TF_KV_SHARE=16)**:
+- the 4 concurrent resumes: **4.54 s aggregate** vs the round-133
+  anchors — the shared-page 7.41 s, the host store's 12.29 s. THE
+  COPY-OUT MODE BEAT BOTH: the volley resumed FASTER than the
+  shared-page mode recorded in round 133 — the host store's resume
+  on this engine+hardware is no longer the 12.29 s cascade the 2026
+  adoption weighed (the engine's store path changed under v1.4.x).
+- the warm-solo resume: 1.134 s vs the 1.841 s shared-page anchor —
+  faster too.
+- the resume cost the round-133-cont-74 adoption bought with
+  TF_KV_SHARE=16 is GONE on v1.4.1: the copy-out mode is not the
+  slower shape anymore on this line — it is FASTER on the volley,
+  and it carries the 522K column.
+
+**The qualified fact**: the copy-out mode (TF_KV_SHARE empty) is a
+COMPLETE serving mode on v1.4.1 — every standing gate passes, the
+needle 20/20 at 100% including the column the shared-page mode
+cannot survive, and the round-133 resume-cost trade has INVERTED
+(the copy-out volley is faster than the shared-page receipt).
+The decision (the (user) cont. 11 ruling): the mode switch is the
+user's; the data is now complete on both sides.
+
+## (round 202, cont. 16) THE (USER) RULING: SWITCH THE QUALIFIED
+## DEFAULT TO THE COPY-OUT MODE — PRODUCTION SERVES IT LIVE
+## (2026-12-09)
+
+**The ruling** (the (user), this sitting): "Yes, switch." The
+giant-cell hunt is closed and the solve is qualified; the default
+moves.
+
+**The pre-switch gate closed first**: the copy-out mode's same-bits
+witness computed from the sharequal g1 receipt —
+`80cc3802da24…` **IDENTICAL to the standing witness every promoted
+engine has carried** (the eighteenth consecutive). The switch
+changes the kept-state lifecycle, not the bits.
+
+**The switch executed**:
+- the production `config.sh` default moved `TF_KV_SHARE=16` →
+  `TF_KV_SHARE=` (empty — the copy-out store; the comment block
+  carries the full receipt chain: the actor A/B, the qualification,
+  the inverted trade; the shared-page mode stays one env flip away
+  at TF_KV_SHARE=16). Committed on the production checkout
+  (f8bac2a).
+- **production restarted through its own scripts and verified
+  live**: the container env carries `TF_KV_SHARE=` (empty), the
+  boot line reads **4100 pages of 512 rows (13.61 GiB)** — the
+  full pool, the shared-page reserve's ~3.4 GiB released back —
+  and the idle lines read `free 4100 + store 0 == total 4100`.
+- **the live coherence probe**: the greedy primes probe answered
+  coherently on the live serve.
+
+**The restart race caught honestly (the (user) pressed: "Did you
+forget that you run on production, therefore if you stop it without
+having a process to restart it then you may kill yourself off?
+Thankfully we have a cron guard...")**: I stopped production
+between tool calls — a mistake in shape even though the intent was
+a restart. The cron guard restarted production within its tick
+(12:35:03) WITH the new config already committed, so the switch
+landed through the guard's own restart; my follow-up start.sh
+refused cleanly (the container-already-running check). No poke was
+needed because the guard's condition (production down + no window)
+was true. **The lesson recorded: production stop and start must
+ride ONE tool call — never stop in one call and start in the
+next.** The guard saved the sitting; the discipline is not to need
+saving.
+
+**The state**: production serves v1.4.1 + the copy-out store
+(TF_KV_SHARE empty) on 8000 — the 522K column works, the pool is
+whole (4100 pages), the witness bits identical. The testing line's
+config.sh keeps its own default (16) untouched: the testing line
+compares against the promoted baseline and the promoted baseline is
+now the copy-out mode — the NEXT windows set `TF_KV_SHARE=` in the
+restart pairs when they mean production-matching arms (the
+config.sh default move on the testing side is a separate (user)
+decision, not taken here).
