@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync giantroce}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery giantlaunchsync giantroce; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3552,6 +3552,131 @@ if want giantroce && ! phase_done giantroce; then
     "pre-clear-between-cells A/B); the fault MOVES = both participate" \
     >> "$P"
   touch "$OUT/.giantroce.done"
+fi
+
+if want giantshare && ! phase_done giantshare; then
+  log "=== giantshare (the kept-state-lifecycle A/B on the d50"
+  log "boundary: the shared-page store (TF_KV_SHARE=16, the" \
+    "promoted mode) vs the copy-out store (TF_KV_SHARE empty)" \
+    "- the actor is the page lifecycle or the fp8 page path" \
+    "below the mode split; the round-202-cont-10 receipt)"
+  P="$OUT/41-giantshare.md"; : > "$P"
+  echo "# giantshare (the kept-state-lifecycle A/B on the giant-cell d50" \
+    "boundary: arm 1 the promoted shared-page store TF_KV_SHARE=16" \
+    "(the fault must reproduce — it is 6-for-6), arm 2 the copy-out" \
+    "store TF_KV_SHARE empty (the pool pages free back between cells;" \
+    "the actor splits: the shared-page lifecycle vs the fp8 page path" \
+    "below the mode split)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_giantshare.md" >> "$P"
+  echo "- the attribution matrix (round 202 cont. 10): the RoCE path is" \
+    "CLEARED (TF_ROCE=0 verified in both containers' env persisted at" \
+    "the identical d50 boundary — same 432,118-token crash, same store" \
+    "progression 844->1684); sync-each never caught a launch fault" \
+    "(the launch path is clean); the sanitizer never fired — the" \
+    "actor is the fp8-pages kept-state lifecycle" >> "$P"
+  giantshare_cells() { # $1 the tag; the 522K column at all five depths
+    local tag=$1
+    local LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+    echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+    mkdir -p "$OUT/gs-$tag"
+    local RC=0
+    PYTHONUNBUFFERED=1 \
+      "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
+      --base-url "http://127.0.0.1:$PORT/v1" \
+      --model "$SERVED_NAME" \
+      --format openai \
+      --tokenizer "$MODEL_ID" \
+      --seed 42 --needle --needle-only --needle-lengths 1 \
+      --needle-depths 5 \
+      --parallel 1 --timeout 240 --no-live \
+      --label "giantshare-$tag" --output-dir "$OUT/gs-$tag" \
+      --json-file "$OUT/gs-$tag/result.json" \
+      2>&1 | tee "$OUT/gs-$tag/bench.log" &
+      local TEEPID=$!
+      ( tail -f "$OUT/gs-$tag/bench.log" \
+        >> "$LOG" ) & local TAILPID=$!
+      wait $TEEPID || RC=$?
+      kill $TAILPID 2>/dev/null || true
+    echo "- the $tag arm bench exit: $RC" >> "$P"
+    echo "## the $tag arm rank 0s lines during the cells" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((LOGPOS + 1))" \
+      | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+      | grep -iE "error|warning|kv pool" | head -20 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((LOGPOS + 1))" > "$OUT/gs-$tag-engine-r0.log"
+    ssh -o BatchMode=yes "$WORKER" "docker logs $CONTAINER_NAME 2>&1" \
+      > "$OUT/gs-$tag-engine-r1.log" 2>/dev/null || true
+    echo "## the $tag arm rank 1s lines during the cells (the faulting" \
+      "rank historically)" >> "$P"
+    grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+      "$OUT/gs-$tag-engine-r1.log" \
+      | grep -iE "error|warning|kv pool" | head -20 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+  }
+  # ---- arm 1: the promoted shared-page store (the fault MUST reproduce)
+  echo "## arm 1: the promoted config (TF_KV_SHARE=16 the shared-page" \
+    "store; the fault must reproduce)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | grep "TF_KV_SHARE" >> "$P" 2>/dev/null || true
+  else
+    echo "- REFUSED (the prepare/start log tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "giantshare: the arm-1 (share16) refused to serve"
+  fi
+  giantshare_cells share16
+  # ---- arm 2: the copy-out store (TF_KV_SHARE empty; pages free back)
+  echo "## arm 2: TF_KV_SHARE empty (the copy-out store; the pool pages" \
+    "free back between cells — the store column stays 0 and free" \
+    "returns up; the actor splits: the shared-page lifecycle vs the" \
+    "fp8 page path below the mode split)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_KV_SHARE=; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | grep -c "TF_KV_SHARE=$" > "$OUT/gs-share-env.txt" \
+      2>/dev/null || true
+    SENV=$(cat "$OUT/gs-share-env.txt" 2>/dev/null || echo CHECK-FAILED)
+    echo "- the rank-0 container env carries TF_KV_SHARE EMPTY: $SENV" \
+      >> "$P"
+    FMT="{{range .Config.Env}}{{println .}}{{end}}"
+    R1ENV=$(ssh -o BatchMode=yes "$WORKER" \
+      "docker inspect $CONTAINER_NAME --format '$FMT'" \
+      " | grep -c 'TF_KV_SHARE=$'" \
+      2>/dev/null || echo CHECK-FAILED)
+    echo "- the rank-1 container env carries TF_KV_SHARE EMPTY: $R1ENV" \
+      >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "giantshare: the arm-2 (copyout) refused to serve"
+  fi
+  giantshare_cells copyout
+  # ---- the verdict
+  echo "## the verdict" >> "$P"
+  echo "- arm 1 (share16): the fault MUST reproduce (6-for-6 entering" \
+    "this window); a clean run VOIDs the arm — re-verify before" \
+    "reading" >> "$P"
+  echo "- arm 2 (copyout): the column RUNS CLEAN (5/5) = the" \
+    "shared-page adoption path is the actor (the fix targets the" \
+    "pool page adopt/cover path under the fp8-pages marriage; the" \
+    "design then weighs a targeted repair vs the copy-out trade);" \
+    "the column FAULTS at d50 too = the actor is BELOW the mode" \
+    "split — the fp8-pages page path itself under giant prefills" \
+    "(the next instrument narrows to the page bytes); the fault" \
+    "MOVES = both participate" >> "$P"
+  touch "$OUT/.giantshare.done"
 fi
 
 if want needle522ab && ! phase_done needle522ab; then

@@ -7393,3 +7393,69 @@ carries it.
 included), DRY_RUN, then the giantroce A/B re-launches. Arm 1s data
 from this window is VALID (the fault reproduced 5-for-5 under RoCE-on —
 the control arm held); only arm 2 needs the re-run.
+
+## (round 202, cont. 10) THE GIANTROCE A/B CLOSES: THE RoCE PATH IS
+## CLEARED — THE ACTOR IS THE FP8-PAGES KEPT-STATE LIFECYCLE; THE
+## KEPT-STATE-LIFECYCLE A/B (giantshare) STAGES AS THE NEXT
+## INSTRUMENT (2026-12-09)
+
+**The re-run receipt** (campaign-20261209-071048, w1504960; rc=0):
+both fixes held — `TF_ROCE=0` verified in BOTH ranks' container env
+(the cont. 9 regex fix live; the rank-0 count 1, the rank-1 count 1),
+and the arm-2 serve line printed `RoCE gathers off` (rank 1: "rank 1
+of 2 (--tp) sums through the group collective (RoCE gathers off)").
+
+**The verdict**: **the fault PERSISTS with RoCE off** — arm 2 died at
+the identical d50 boundary: `cuLaunchKernel: CUDA_ERROR_ILLEGAL_ADDRESS
+(700)`, grid 2048x32x1, block 512x1x1 — the same sticky-700 signature,
+at 432,118 tokens, with the store progression identical to every run
+(844 → 1684 pages across d0+d25). Arm 1 (RoCE on) reproduced as
+required: d0/d25 done, d50 crashed mid-prefill (the 5th-for-5
+control). **The RoCE gather path is NOT the actor** — the fault rides
+the copy path / kept-state lifecycle, exactly the cont. 7 matrix's
+persistent branch.
+
+**The matrix now reads**:
+- unsanitized serve fires at d50 5-for-5 (the control held)
+- sync-each fires 3-for-3, ZERO launches faulted in execution — the
+  launch path is clean (every kernel launch synced clean through the
+  full d0+d25 prefills; rank 0's log shows d0/d25 DONE with shas,
+  rank 1 faulted at d50 OUTSIDE any launch's execution window)
+- compute-sanitizer NEVER fired through d50+d75 (full serialization
+  closes the race)
+- RoCE-off persists at the identical boundary — the collective is
+  not the actor
+**⇒ the actor is the fp8-pages kept-state lifecycle** (the
+round-201 bisect already narrowed the marriage; the lifecycle now
+bounds WHICH part of it).
+
+**The next instrument (giantshare) — the kept-state-lifecycle A/B**:
+the lifecycle has two selectable shapes and the knobs already select
+between them — arm 1 the promoted shared-page store
+(`TF_KV_SHARE=16`: kept states leave their prefix's pages BOUND in
+the pool; the store column grows 844 pages a cell — the mode every
+window has run since round 133) vs arm 2 the copy-out store
+(`TF_KV_SHARE` empty: kept state rows COPIED out to the store, pool
+pages FREED back between cells — the store column stays 0 and free
+returns up; kv_prompts.zig:148, the pre-133 mode). The verdict tree:
+- the column RUNS CLEAN under copy-out → the shared-page adoption
+  path is the actor; the fix targets the pool page adopt/cover path
+  under the fp8-pages marriage
+- the column FAULTS at d50 under copy-out too → the actor is BELOW
+  the mode split — the fp8-pages page path itself under giant
+  prefills; the next instrument narrows to the page bytes
+- the fault MOVES → both participate
+
+**The staging discipline held**: the arm-2 env pair desk-checked
+live (`TF_KV_SHARE=` empty overrides the exported default and the
+engine reads empty as copies — kv_prompts's own test); the
+arm-distinctness observable is the store column's behavior (the
+phase captures both arms' idle lines); the rank-1 env check
+desk-checked live against the worker (the split-quote FMT shape);
+the line-length ratchet clean; DRY_RUN green.
+
+**The state**: production healthy on v1.4.1 on 8000 throughout;
+all hosts at the sync of this sitting's commit. The 522K column
+stays OUT of the gate (the (user) round-195 ruling holds); the
+fp8-pages serving mode remains the qualified optimum at every
+TESTED operating point.
