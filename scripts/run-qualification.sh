@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync giantroce}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery giantlaunchsync giantroce; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -3438,6 +3438,120 @@ DOCKEOF
   fi
   touch "$OUT/.giantlaunchsync.done"
   fi
+fi
+
+if want giantroce && ! phase_done giantroce; then
+  log "=== giantroce (the RoCE-gather A/B on the d50 boundary: the"
+  log "promoted config vs TF_ROCE=0 — the actor is the RoCE" \
+    "collective or the copy path; the round-202-cont-7 matrix)"
+  P="$OUT/40-giantroce.md"; : > "$P"
+  echo "# giantroce (the RoCE-gather A/B on the giant-cell d50 boundary:" \
+    "arm 1 the promoted config (the fault must reproduce — it is" \
+    "4-for-4), arm 2 TF_ROCE=0 on both ranks (the NCCL fallback; the" \
+    "actor splits: the RoCE path vs the copy path/kept-state lifecycle)" \
+    >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_giantroce.md" >> "$P"
+  echo "- the attribution matrix (round 202 cont. 7): the unsanitized" \
+    "serve fires at d50 3-for-3; sync-each fires 3-for-3 (the launch" \
+    "path is clean); the sanitizer NEVER fires through d50+d75 — the" \
+    "fault is a race on rank 1 riding the copy path or the RoCE" \
+    "collective, needing unsanitized timing" >> "$P"
+  giantroce_cells() { # $1 the tag; the 522K column at all five depths
+    local tag=$1
+    local LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+    echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+    mkdir -p "$OUT/gr-$tag"
+    local RC=0
+    PYTHONUNBUFFERED=1 \
+      "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
+      --base-url "http://127.0.0.1:$PORT/v1" \
+      --model "$SERVED_NAME" \
+      --format openai \
+      --tokenizer "$MODEL_ID" \
+      --seed 42 --needle --needle-only --needle-lengths 1 \
+      --needle-depths 5 \
+      --parallel 1 --timeout 240 --no-live \
+      --label "giantroce-$tag" --output-dir "$OUT/gr-$tag" \
+      --json-file "$OUT/gr-$tag/result.json" \
+      2>&1 | tee "$OUT/gr-$tag/bench.log" &
+      local TEEPID=$!
+      ( tail -f "$OUT/gr-$tag/bench.log" \
+        >> "$LOG" ) & local TAILPID=$!
+      wait $TEEPID || RC=$?
+      kill $TAILPID 2>/dev/null || true
+    echo "- the $tag arm bench exit: $RC" >> "$P"
+    echo "## the $tag arm rank 0s lines during the cells" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((LOGPOS + 1))" \
+      | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+      | grep -iE "error|warning|kv pool" | head -20 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((LOGPOS + 1))" > "$OUT/gr-$tag-engine-r0.log"
+    ssh -o BatchMode=yes "$WORKER" "docker logs $CONTAINER_NAME 2>&1" \
+      > "$OUT/gr-$tag-engine-r1.log" 2>/dev/null || true
+    echo "## the $tag arm rank 1s lines during the cells (the faulting" \
+      "rank historically)" >> "$P"
+    grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+      "$OUT/gr-$tag-engine-r1.log" \
+      | grep -iE "error|warning|kv pool|RoCE" | head -20 \
+      | cut -c1-190 | sed 's/^/  /' >> "$P"
+  }
+  # ---- arm 1: the promoted config (RoCE on; the fault MUST reproduce)
+  echo "## arm 1: the promoted config (RoCE on; the fault must reproduce)" \
+    >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 | grep -m1 "RoCE all-gather" \
+      >> "$P" 2>/dev/null || true
+  else
+    echo "- REFUSED (the prepare/start log tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "giantroce: the arm-1 (roce-on) refused to serve"
+  fi
+  giantroce_cells rocon
+  # ---- arm 2: TF_ROCE=0 on both ranks (the NCCL fallback)
+  echo "## arm 2: TF_ROCE=0 on both ranks (the NCCL fallback; the actor" \
+    "splits: the RoCE path vs the copy path/kept-state lifecycle)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_ROCE=0; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 | grep -m1 "RoCE all-gather" \
+      >> "$P" 2>/dev/null || true
+    docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | grep -c "TF_ROCE=0" > "$OUT/gr-roce-env.txt" 2>/dev/null || true
+    RENV=$(cat "$OUT/gr-roce-env.txt" 2>/dev/null || echo CHECK-FAILED)
+    echo "- the rank-0 container env carries TF_ROCE=0: $RENV" >> "$P"
+    FMT="{{range .Config.Env}}{{println .}}{{end}}"
+    R1ENV=$(ssh -o BatchMode=yes "$WORKER" \
+      "docker inspect $CONTAINER_NAME --format '$FMT' | grep -c TF_ROCE=0" \
+      2>/dev/null || echo CHECK-FAILED)
+    echo "- the rank-1 container env carries TF_ROCE=0: $R1ENV" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "giantroce: the arm-2 (roce-off) refused to serve"
+  fi
+  giantroce_cells roceoff
+  # ---- the verdict
+  echo "## the verdict" >> "$P"
+  echo "- arm 1 (roce-on): the fault MUST reproduce (4-for-4 entering" \
+    "this window); a clean run VOIDs the arm — re-verify before" \
+    "reading" >> "$P"
+  echo "- arm 2 (roce-off): the fault DIES = the RoCE path is the actor" \
+    "(the fix targets the gathers receive-side staging or its" \
+    "doorbell/proxy race on rank 1); the fault PERSISTS = the copy" \
+    "path/kept-state lifecycle is the actor (the next instrument: the" \
+    "pre-clear-between-cells A/B); the fault MOVES = both participate" \
+    >> "$P"
+  touch "$OUT/.giantroce.done"
 fi
 
 if want needle522ab && ! phase_done needle522ab; then

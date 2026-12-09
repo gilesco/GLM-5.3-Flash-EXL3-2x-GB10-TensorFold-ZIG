@@ -7321,3 +7321,37 @@ ACCUMULATED kept states, not the count of them.
 **The state**: production healthy on v1.4.1; the giant-cell fix design
 awaits the next sittings instrument choice. The perf plan resumes on
 the next wake.
+
+## (round 202, cont. 8) THE USERS DIRECTIVE: SOLVE THE 522K NEEDLE
+## PROBLEM — THE RoCE-GATHER A/B STAGED AS THE NEXT INSTRUMENT
+## (giantroce) (2026-12-09)
+
+**The directive** (the user, this sitting): solve the 522K needle
+problem — the giant-cell crash blocks the 522K column. The attribution
+matrix (cont. 7) is complete; the actor is a race on rank 1 riding the
+copy path or the RoCE collective. The next instrument splits that
+actor space in half with a pure env flip.
+
+**The instrument (giantroce)**: the RoCE-gather A/B on the d50
+boundary — arm 1 the promoted config (the fault MUST reproduce;
+4-for-4 entering), arm 2 `TF_ROCE=0` on BOTH ranks (the NCCL fallback;
+`roce.zig:42 asked()` — two ranks default RoCE on, 0 keeps NCCL; the
+bits are the same: the round-139 RoCE-vs-NCCL receipts held the content
+gates on both paths). The verdict:
+- the fault DIES under RoCE-off → the RoCE path is the actor; the fix
+  targets the gathers receive-side staging or its doorbell/proxy race
+- the fault PERSISTS → the copy path/kept-state lifecycle is the
+  actor; the next instrument is the pre-clear-between-cells A/B
+- the fault MOVES → both participate
+
+**The staging discipline held**: the phase lists (PHASES + NEEDS_GPU)
+carry `giantroce` (and `giantlaunchsync` was missing from NEEDS_GPU —
+fixed while here); the arm-checks desk-checked live (the
+container-env `TF_ROCE=0` count on BOTH ranks; the FMT-variable shape
+for the rank-1 ssh inspect — the two-token `--format` split broke
+dockers template parsing and the desk-check caught it before the
+window); the line-length ratchet clean; DRY_RUN green.
+
+**The brief**: docs/STAGE_BRIEF_giantroce.md — the arms, the value-if-
+yes for each verdict, the kill criterion (arm 1 running clean voids the
+window), the receipt shape.
