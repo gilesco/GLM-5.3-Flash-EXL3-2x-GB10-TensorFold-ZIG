@@ -19,6 +19,7 @@ config regimes are not.
 | kindlingai/glm-5.3-flash-exlr8-gx10 | vLLM + exlr8 MoE kernel | **EXL3-trellis experts** (k2/k3/k4) | decode +3–8% vs NVFP4, KV +15%, prefill −7.7% (open gap); k3 TP2: 84.2 code t/s, 4.2M KV pool |
 | eugr/spark-vllm-docker | vLLM (regular + B12X images) | recipe system for many models; GLM-5.3 = B12X + MTP + 1M ctx | the hub the other vLLM stacks are derived from |
 | Entrpi/glm-5.3-flash-exl3-2x-spark | vLLM | **EXL3 4-bit** checkpoint, 1.29M ctx at parity | the other "easy button"; one-shot installer with rollback |
+| Alexbob0/glm53-flash-tensorfold-zig-2x-dgx-spark | TensorFold native Zig (`0ca16774`, a post-v1.3.8 main commit) | **8 engine patches + the EAQ Dense v3 line** (a calibrated EXL3 K8/K6 dense pack: 119 ungrouped projections at 8 bpw, 197 grouped at 6 bpw, BF16-parity NLL 1.50665 vs Q8's 1.50609; the patch + the HF pack + a reproducible quantizer) | HumanEval 860 samples 96.0% (BF16 parity); quality.py 0.74507 beats their own Q8 reference; the 5-needle 458.7K probe 5/5 at 1,576 tok/s cold prefill; the upstream PRs #6249/#6250/#6251 open |
 | goshi/tensorfold-spark-dashboard-metrics-exporter | bridge, engine-agnostic | **TensorFold metrics → Spark Dashboard** | zero-dependency; primary profile targets our engine line |
 | 0rand / DragonScale / rodman80 / gitcommit90 / kindlingai gr8 / aidenle | misc | NVFP4, W4A16, single-Spark, from-scratch CUDA | different hardware targets or quant lines — noted, not studied |
 | 0rand/glm53-tensorfold-spark (`main-0rand`) | jayleaton-family fork (TF 0.3.4-era base) | **EngineMetrics/Prometheus patch 0710** (engine-native request/token/draft counters, five latency histograms, KV-pool gauges); isolated image tags; a 1.57M-token shared KV pool at lowered guards; ToolEval Q1 93/100 | first studied 2026-11-17 — see the dated watch entry below |
@@ -712,6 +713,69 @@ fp8-page-path bug prior art from BadAd84's Flash Next port —
 including a boot-time cache-buffer byte-size assertion that
 caught a constructor building bf16 while the memory line priced
 fp8 — a candidate instrument for our giant-bisect follow-up.
+
+## The recipe scan (the (user) 2026-12-09 ask: five GLM-5.3 2-GB10
+## recipes reviewed for anything we could incorporate)
+
+The repos: MiaAI's -EXL3-2x- recipe, MiaAI's 1104 sibling, kindlingai's
+gx10, Enntity/sparkglm, Alexbob0's zig-2x recipe. Three were already in
+the table/queue (the Mia pair, kindlingai); two were scanned new
+(Enntity, Alexbob0). The verdicts:
+
+1. **Alexbob0/glm53-flash-tensorfold-zig-2x-dgx-spark — the closest
+   sibling and the one real find.** A 6-day-old repo, 8 engine patches
+   on a post-v1.3.8 main commit, closely derived from the Mia 1104
+   lineage but on OUR engine line. Genuinely new to us:
+   - **THE EAQ DENSE V3 LINE (their 0001 + 0006 + the HF pack + the
+     quantizer)**: a sequential-calibration dense-projection quantizer
+     — all 119 ungrouped dense projections at 8 bpw, 197 grouped at 6,
+     calibrated on 327,680 real tokens; BF16-parity NLL 1.50665 vs Q8's
+     1.50609 (0.12σ), HumanEval 96.0% on 860 samples, and their
+     quality.py 0.74507 BEATS their own Q8 reference. Shipped as
+     `BobAIDigger/GLM-5.3-Flash-Dense-EXL3-K6-TensorFold` + a
+     reproducible exllamav3 quantizer script. Upstreamed as
+     **ashhart/TensorFold PR #6249 (OPEN)**. Our desk-check: v1.4.1 has
+     NO EXL3-dense-projection loader (the DSV41 dense-EXL3 work never
+     went GLM) — this is a real engine capability we lack. The value
+     question: a quality lever on the dense projections the whole
+     depth-ladder instrument would read; the trade is +memory on the
+     dense side and ~3.5% decode on their own protocol read. The
+     decision fronts the user (a store-member-class adoption).
+   - Their three upstream PRs (#6250 fp8-pages, #6251 vectorized keys +
+     absorb-MMA) overlap what our v1.4.1 already ships — upstream is
+     converging on our shape through THEIR PRs. Recorded as data.
+   - Their knob list desk-checked: `TF_GLM_DRAFT_CONFIDENCE=0.7` is
+     ALREADY our engine default (environment.zig:275 — "default 0.7 on
+     CUDA"); `CHUNK_SOLO` is Qwen35/FlashNext-scoped (no GLM knob);
+     `TF_GLM_COPIES` exists (priority_copies.zig — an unqualified-copies
+     opt-in, default off, drafts-gated); `TF_GLM_PROMPT_TAIL` exists but
+     is xpu/qwen27-scoped. `TF_GLM_CHUNK_SOLO` and the E-core preset are
+     the only candidates, both weak.
+   - Their effort-line template surgery: our round-74 effort-tail
+     template already emits the effort line conditionally — redundant.
+   - Their worker image-sha drift check: our ENGINE all-gathers its own
+     binary sha at rank start and refuses a mismatched pair —
+     engine-native, already stronger.
+   - Their SMOKE_TEST pattern: **ADOPTED** (the boot smoke staged in
+     start.sh this sitting — one greedy probe after /health whose
+     content sha must match the witness 80cc3802…; the wrong-config
+     serve class from the round-202 cont. 13/14 voids now dies at boot).
+2. **MiaAI 1104 — the 2026-11-18 inventory is still complete.** They
+   moved to TF 1.3.0 (`81de26f6`) with a 16-patch stack since; their
+   0014 (the DFlash no-winner guard) is IN our v1.4.1 upstream
+   (dflash_select.zig carries the exact skip); 0015/0016 are
+   KV_SHARD-scoped (we do not shard). Their issues: #32 (thinking-off
+   garbage at ~620K tokens) does not reproduce at 200K on OUR line
+   (a live probe answered coherently) — AND their failing case is
+   619,938 tokens, past our 524,288 window entirely; the class can
+   only matter to us if the window grows. #50 (the /v1/models efforts
+   mismatch): our serve's shape does not carry the
+   default_effort-outside-list defect they patched. #54 (L2PF
+   default-1 on 1.3.0): matches our own receipt (L2PF active at GB10
+   defaults, value ~zero at our shape). #56 (CONTEXT=auto scope):
+   their quality tooling, not a serving lever.
+3. **Enntity/sparkglm + the other two**: scanned in parallel; the
+   row(s) land here when the scan returns.
 
 ## The patch-value audit (the (user) 2026-12-08 question: do our
 ## patches still contribute, or are they redundant on v1.4.0?)
