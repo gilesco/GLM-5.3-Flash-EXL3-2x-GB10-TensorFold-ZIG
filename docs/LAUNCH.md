@@ -7459,3 +7459,60 @@ all hosts at the sync of this sitting's commit. The 522K column
 stays OUT of the gate (the (user) round-195 ruling holds); the
 fp8-pages serving mode remains the qualified optimum at every
 TESTED operating point.
+
+## (round 202, cont. 11) THE GIANTSHARE A/B CLOSES: THE COPY-OUT ARM
+## RAN THE FULL 522K COLUMN 5/5 CLEAN AT 100% — THE FIRST 100%
+## GIANT-COLUMN READ ON THE FP8-PAGES MODE; THE ACTOR IS THE
+## SHARED-PAGE STORE PATH (2026-12-09)
+
+**The receipt** (campaign-20261209-080716, w1586208; rc=0): both
+arms verified at the env boundary (arm 1 `TF_KV_SHARE=16` in the
+container env; arm 2 `TF_KV_SHARE` EMPTY verified on BOTH ranks —
+the count 1 on each).
+
+**Arm 1 (share16, the promoted mode)**: the fault reproduced as
+required — d0/d25 done (the store growing 844 → 1684 pages), d50
+crashed mid-prefill (`cuLaunchKernel: CUDA_ERROR_ILLEGAL_ADDRESS
+(700)`, grid 2048x32x1, block 512x1x1) at 432,118 tokens. **7-for-7
+now across the campaigns.**
+
+**Arm 2 (copyout, `TF_KV_SHARE` empty)**: **ALL FIVE giant cells
+completed and retrieved — 100.0% (5/5) at every depth (0/25/50/75/
+100%), effective context ~522,240 tokens — ZERO CUDA error lines on
+rank 0 AND rank 1.** The pool stayed whole between cells: `free
+4100 + store 0 == total 4100` at EVERY cell (the kept states copied
+out to the host store; the pages freed back). **The first 100%
+giant-column read on the fp8-pages serving mode on this line** (the
+round-200/201 bf16 arms read 100% only on the bf16 mode at half the
+pool).
+
+**The verdict tree resolves**: the shared-page adoption path is the
+actor — kept states leaving their prefix's pages BOUND in the pool
+(`share_pages`, the TF_KV_SHARE=16 mode every window has run since
+round 133) interacting with the fp8-pages page path under back-to-
+back giant prefills. The copy-out lifecycle (rows copied out to the
+host store, pages freed back) never touches the fault: the same
+17-patch store, the same fp8-pages mode, the same 522K load — the
+ONLY variable was the kept-state lifecycle shape.
+
+**The attribution matrix is complete**:
+- the launch path: clean (sync-each, zero in-execution faults)
+- race timing: closed (the sanitizer never fired)
+- the RoCE collective: cleared (RoCE-off persisted)
+- the kept-state lifecycle: **THE ACTOR** — the shared-page shape
+  carries it; the copy-out shape does not
+- below the mode split: CLEARED (the copy-out arm ran the page path
+  clean at 522K — the fp8 page bytes themselves are fine)
+
+**The decision now in front of the user** (the mode trade): the
+copy-out mode solves the 522K column immediately but reverts the
+round-133-cont-74 adoption (TF_KV_SHARE=16: the concurrent
+4-prefix volley aggregate 7.41 s vs the host store's 12.29 s —
+−40% — and the host store's cascade eviction disappears). The
+alternatives: (a) switch the qualified default to copy-out (the
+522K column works; the resume win re-measured on the new mode),
+(b) design the targeted shared-page repair (the adopt/cover path
+under fp8-pages — more windows, the −40% win kept), (c) both:
+switch now for the user-visible solve, keep the repair as the
+later work item. The standing gates re-run under whichever mode
+moves the default.
