@@ -7516,3 +7516,45 @@ under fp8-pages — more windows, the −40% win kept), (c) both:
 switch now for the user-visible solve, keep the repair as the
 later work item. The standing gates re-run under whichever mode
 moves the default.
+
+## (round 202, cont. 12) THE QUALIFICATION BATTERY FOR THE DECISION
+## STAGED (sharequal): THE COPY-OUT MODE THROUGH THE STANDING GATES +
+## THE RESUME-COST MEASUREMENT (2026-12-09)
+
+**Why this window** (cont. 11 named the actor; every branch of the
+user's decision needs the same data): the copy-out mode
+(`TF_KV_SHARE` empty) is the user-visible solve candidate — the
+battery qualifies it end to end AND measures the mode trade's cost
+side on this line, so the user's choice (switch the default /
+targeted repair / both) is informed. The battery: the §2 gates
+(g1-g5 — g3's resume gate exercises the copy-out resume path
+directly), the concurrent 4-prefix volley against the
+round-133-cont-74 anchors (the shared-page 7.41 s / the host store's
+12.29 s — the win copy-out gives back), the warm-solo resume against
+the 1.841 s anchor, hardmode parallel 2 on the v3.2.0 frame, the
+vision suite 4/4, the needle gate 348K/15-15 with the 522K column
+riding as the headline read (the giantshare receipt expects 5/5),
+and the value bracket's steady-state decode cells.
+
+**The gate arithmetic measured before the window** (the
+desk-calibration rule): the bench's needle grid is 4 length steps ×
+5 depths at CONTEXT=524288 — `needle_context_lengths(524288, 4)`
+computes [1024, 174,762, 348,501, 522,240] (plugin_needle.py:45, the
+overhead const 2048, the floor 1024). The first three columns ARE
+the 348K gate's 15 cells; the 522,240 column's 5 cells ride as the
+headline read. The volley's fill generator is the kvshare2 contract
+verbatim (range(4096 // 4), the seeded `-{(i+off)%89}` seams, the
+same prompt tail) — desk-run green locally.
+
+**The staging discipline held**: `run_gates` grew a `--no-restart`
+flag (the probes on the ALREADY-SERVING config — the sharequal serve
+is verified once at the env boundary and the gates run on it;
+kvqual/kvqual4 keep their restart-per-arm form; no duplicated gate
+code — the 80-col ratchet BENT DOWN one line); the needle-grid
+arithmetic desk-computed before the window; the line-length ratchet clean (the block wrapped
+as written); phase-lint 0 failing classes; DRY_RUN green.
+
+**NO default changes from this window**: the mode switch is the
+user's decision (the cont. 11 ruling fronted it); this receipt IS
+the decision's data. Production serves the promoted v1.4.1 config
+throughout.

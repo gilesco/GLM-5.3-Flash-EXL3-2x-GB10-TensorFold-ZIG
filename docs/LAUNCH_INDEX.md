@@ -474,3 +474,4 @@
 | [round 202 cont. 9] (round 202, cont. 9) THE GIANTROCE A/B VOID: THE ROCE KNOB DIED ON | docs/LAUNCH.md | — | VOID |
 | [round 202 cont. 10] (round 202, cont. 10) THE GIANTROCE A/B CLOSES: THE RoCE PATH IS | docs/LAUNCH.md | — | — |
 | [round 202 cont. 11] (round 202, cont. 11) THE GIANTSHARE A/B CLOSES: THE COPY-OUT ARM | docs/LAUNCH.md | — | — |
+| [round 202 cont. 12] (round 202, cont. 12) THE QUALIFICATION BATTERY FOR THE DECISION | docs/LAUNCH.md | — | — |

@@ -80,14 +80,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare sharequal}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val cardbattery giantlaunchsync giantroce giantshare sharequal; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -557,9 +557,14 @@ fi
 # VALIDATION §2 gates, content form — shared by kvqual (dense8) and kvqual4
 # (dense4fp8)
 # ---------------------------------------------------------------------------
-run_gates() {      # $1 tag (receipt file prefix), $2.. the gated config's env pairs
+run_gates() {      # $1 tag (receipt file prefix), then the gated config's
+                   # env pairs; leading --no-restart runs the probes on the
+                   # ALREADY-SERVING config (sharequal verifies its copy-out
+                   # env once, then reuses the server for every part)
   local tag="$1"; shift
-  if ! restart_fb "$@" PARALLEL=4; then
+  local skip=0
+  if [[ "${1:-}" == "--no-restart" ]]; then skip=1; shift; fi
+  if [[ $skip == 0 ]] && ! restart_fb "$@" PARALLEL=4; then
     echo "- SKIP: server refused to start for the gate config" >> "$P"
     return 1
   fi
@@ -3678,6 +3683,266 @@ if want giantshare && ! phase_done giantshare; then
     "MOVES = both participate" >> "$P"
   touch "$OUT/.giantshare.done"
 fi
+
+if want sharequal && ! phase_done sharequal; then
+  log "=== sharequal (the copy-out mode qualified through the standing"
+  log "gates + the resume-cost measurement — the giantshare verdict"
+  log "names the shared-page store as the giant-cell actor; the"
+  log "copy-out shape is the user-visible solve candidate)"
+  P="$OUT/42-sharequal.md"; : > "$P"
+  echo "# sharequal (the copy-out mode TF_KV_SHARE empty: the standing" \
+    "gates + the volley/resume cost + hardmode + the vision + the" \
+    "needle gate 348K/15-15 + the 522K column + the value bracket)" \
+    >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_sharequal.md" >> "$P"
+  echo "- the actor receipt (round 202 cont. 11): the copy-out arm ran" \
+    "the full 522K column 5/5 CLEAN at 100% — the first 100%" \
+    "giant-column read on the fp8-pages mode; the promoted" \
+    "shared-page arm reproduced 7-for-7" >> "$P"
+  BV=$("$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" --version \
+    2>/dev/null); BV=${BV##* }
+  echo "- the bench version: ${BV:-UNKNOWN}" >> "$P"
+  case "$BV" in
+    3.2.*) : ;;
+    *) echo "- REFUSED: the bench is not 3.2.x" >> "$P"
+       die "sharequal: bench version mismatch (${BV:-none})" ;;
+  esac
+  # ---- part 1: the serve + the §2 gates (g1-g5) — run_gates restarts
+  # with the gated config itself and verifies the env before the gates
+  echo "## part 1: the serve (the promoted config + TF_KV_SHARE empty)" \
+    >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_KV_SHARE=; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    E0=$(docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | grep -c "TF_KV_SHARE=$" 2>/dev/null || true)
+    echo "- the rank-0 container env carries TF_KV_SHARE EMPTY: $E0" \
+      >> "$P"
+    FMT="{{range .Config.Env}}{{println .}}{{end}}"
+    E1=$(ssh -o BatchMode=yes "$WORKER" \
+      "docker inspect $CONTAINER_NAME --format '$FMT'" \
+      " | grep -c 'TF_KV_SHARE=$'" 2>/dev/null || echo CHECK-FAILED)
+    echo "- the rank-1 container env carries TF_KV_SHARE EMPTY: $E1" \
+      >> "$P"
+    [[ "$E0" == 1 && "$E1" == 1 ]] || die \
+      "sharequal: the copy-out env did not reach both ranks"
+  else
+    echo "- REFUSED (the prepare/start log tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "sharequal: the copy-out serve refused"
+  fi
+  echo "## part 1b: the §2 content gates (g1-g5; the same server; the" \
+    "g3 resume gate exercises the copy-out resume path directly)" \
+    >> "$P"
+  run_gates sharequal --no-restart
+  # ---- part 2: the concurrent 4-prefix volley + the resume cost
+  echo "## part 2: the volley + the resume cost (the round-133-cont-74" \
+    "anchors: the shared-page aggregate 7.41 s; the host store's" \
+    "12.29 s — the copy-out mode's win to give back)" >> "$P"
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  mark() {
+    echo "- --- $1 ---" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | tail -n +"$((LOGPOS + 1))" \
+      | grep -iE "prompt cache|store|keep|evict|resumed|kv pool" \
+      | tail -4 | cut -c1-170 | sed 's/^/  /' >> "$P"
+    LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  }
+  for i in 1 2 3 4; do
+    bf="$OUT/sq-cc$i.json"
+    FILL_WORDS="$FILL_WORDS" python3 -c "
+import json, os, sys
+words = os.environ['FILL_WORDS'].split(); off = int(sys.argv[1])
+fill = ' '.join(
+    w if i % 11 == 0 else w + f'-{(i + off) % 89}'
+    for i, w in ((i, words[i % len(words)])
+                 for i in range(4096 // 4)))
+json.dump({'model': 'X', 'temperature': 0, 'max_tokens': 1,
+           'messages': [{'role': 'user',
+                         'content': fill + ' Name three colors.'}]},
+          open(sys.argv[2], 'w'))
+" "$((i * 7))" "$bf"
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c "
+import json, sys
+try: print(json.load(sys.stdin)['data'][0]['id'])
+except Exception: print('')")
+    python3 -c "import json,sys
+b=json.load(open(sys.argv[1])); b['model']=sys.argv[2]
+json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
+    T=$(curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" --data @"$bf" \
+      -o "$OUT/sq-cc$i.json.out" -w "%{time_starttransfer}" \
+      2>/dev/null || echo 0)
+    echo "- cc$i cold ttft_wall ${T}s" >> "$P"
+  done
+  mark "after the 4 colds (did all four keep?)"
+  T=$(curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H "Content-Type: application/json" --data @"$OUT/sq-cc1.json" \
+    -o "$OUT/sq-solo.json" -w "%{time_starttransfer}" \
+    2>/dev/null || echo 0)
+  echo "- cc1 WARM SOLO ttft_wall ${T}s (the round-133 receipt:" \
+    "1.841 s on the shared-page mode)" >> "$P"
+  mark "after the solo warm (the copy-out resume: the host store serves it)"
+  S=$(date +%s.%N)
+  for i in 1 2 3 4; do
+    curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      --data @"$OUT/sq-cc$i.json" -o "$OUT/sq-cc$i-w.json" || true
+  done &
+  wait
+  E=$(date +%s.%N)
+  AGG=$(python3 -c "print(f'{$E-$S:.2f}')")
+  echo "- the 4 concurrent resumes: $AGG s aggregate (the round-133" \
+    "anchors: the shared-page 7.41 s; the host store 12.29 s)" >> "$P"
+  mark "after the concurrent warms"
+  echo "- the warms' engine lines (cached= is the verdict):" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 \
+    | grep -oE "done chatcmpl-[a-f0-9]+ .*ttft=[0-9.]+" \
+    | tail -6 | cut -c1-160 | sed 's/^/  /' >> "$P" || true
+  # ---- part 3: hardmode + the battery (perf long; parallel 2)
+  echo "## part 3: the battery (perf long + hardmode; --parallel 2)" >> "$P"
+  mkdir -p "$OUT/sq-b"
+  BRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai --tokenizer "$MODEL_ID" \
+    --seed 42 --perf --perf-preset long --hardmode \
+    --parallel 2 --timeout 240 --no-live \
+    --label "sharequal-battery" --output-dir "$OUT/sq-b" \
+    --json-file "$OUT/sq-b/result.json" \
+    2>&1 | tee "$OUT/sq-b/bench.log" &
+    TEEPID=$!
+    ( tail -f "$OUT/sq-b/bench.log" >> "$LOG" ) & TAILPID=$!
+    wait $TEEPID || BRC=$?
+    kill $TAILPID 2>/dev/null || true
+  echo "- the battery exit: $BRC" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/sq-b/result.json'))
+    s = d.get('scores', {})
+    print('- final_score:', s.get('final_score'),
+          '(total', s.get('total_points'), '/',
+          s.get('max_points'), ')')
+    t = (s.get('throughput') or {}).get('results') or []
+    print('- the long-grid cells:', len(t))
+    for r in t:
+        print('  d%(depth)s c%(concurrency)s:' % r,
+              'pp', round(r['pp_tps'], 1), 'tg',
+              round(r['tg_tps'], 1), 'ttft',
+              round(r['ttft_ms']), 'ms')
+except Exception as e:
+    print('- the scores parse failed:', e)
+" >> "$P" 2>&1 || true
+  # ---- part 4: the vision suite (the repo's own assets)
+  echo "## part 4: the vision suite (the repo's assets; 4/4 must hold)" >> "$P"
+  if [ -f scripts/vision-suite-probe.py ]; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/sqvision/vision.json" 2>&1 | tail -8 | sed 's/^/  /' >> "$P" || true
+  else
+    echo "- the vision-suite runner is MISSING at" \
+      "scripts/vision-suite-probe.py" >> "$P"
+  fi
+  # ---- part 5: the needle gate 348K/15-15 + the 522K column
+  echo "## part 5: the needle (the gate 348K/15-15 + the 522K column;" \
+    "--parallel 1; the default grid is 4 length steps x 5 depths —" \
+    "the first three columns ARE the 15-cell gate: 1024/174,762/" \
+    "348,501 tokens; the 522,240 column rides as the mode's" \
+    "headline read)" >> "$P"
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+  mkdir -p "$OUT/sq-n"
+  NRC=0
+  PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai --tokenizer "$MODEL_ID" \
+    --seed 42 --needle --needle-only \
+    --parallel 1 --timeout 240 --no-live \
+    --label "sharequal-needle" --output-dir "$OUT/sq-n" \
+    --json-file "$OUT/sq-n/result.json" \
+    2>&1 | tee "$OUT/sq-n/bench.log" | tail -12 || NRC=$?
+  echo "- the needle exit: $NRC" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/sq-n/result.json'))
+    n = d.get('needle') or d.get('scores', {})
+    print('- the needle:', n.get('retrieved'), '/', n.get('total'),
+          '| errors:', n.get('errors'),
+          '| incomplete:', n.get('incomplete'))
+    print('- by_length:', n.get('by_length'))
+except Exception as e:
+    print('- the needle parse failed:', e)
+" >> "$P" 2>&1 || true
+  echo "## the engine's lines during the needle cells" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+    | grep -iE "error|warning|kv pool" | head -20 \
+    | cut -c1-190 | sed 's/^/  /' >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    > "$OUT/sq-n-engine.log"
+  # ---- part 6: the value bracket (the steady-state decode, order-matched)
+  echo "## part 6: the value bracket — order-matched (the steady-state" \
+    "decode default(1) -> default(2))" >> "$P"
+  v136_decode_cell() { local tag; tag=$1
+    local bf model S W
+    bf=$(mktemp /tmp/sqd.XXXXXX.json)
+    python3 -c "
+import json, sys
+print(json.dumps({'model': sys.argv[1],
+  'messages': [{'role': 'user',
+                'content': 'Write a 400-word essay about lighthouses.'}],
+  'max_tokens': 2048, 'temperature': 0, 'seed': 42}))" \
+      "$SERVED_NAME" > "$bf"
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" | python3 -c "
+import json, sys
+try: print(json.load(sys.stdin)['data'][0]['id'])
+except Exception: print('')" 2>/dev/null) || model=""
+    python3 -c "import json,sys
+b = json.load(open(sys.argv[1]))
+b['model'] = sys.argv[2]
+json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
+    S=$(date +%s)
+    curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      --data @"$bf" -o "$OUT/sq-$tag-decode.json" || true
+    W=$(( $(date +%s) - S )); rm -f "$bf"
+    python3 -c "
+import json, sys
+try:
+    d = json.load(open('$OUT/sq-$tag-decode.json'))
+    u = d.get('usage', {})
+    c = u.get('completion_tokens', 0)
+    print('- $tag steady-state decode: %d tokens in ${W} s'
+          ' = %.1f tok/s (wall incl. prefill)'
+          % (c, c / max(${W}, 1)))
+except Exception as e:
+    print('- the $tag decode parse failed:', e)" >> "$P"
+  }
+  v136_decode_cell "default1"
+  v136_decode_cell "default2"
+  # ---- the verdict
+  echo "## the verdict" >> "$P"
+  echo "- the copy-out mode QUALIFIES if: the §2 gates PASS + the" \
+    "vision 4/4 + the needle gate 348K/15-15 + hardmode holds on" \
+    "the v3.2.0 frame; the 522K column rides as the headline (the" \
+    "giantshare receipt expects 5/5)" >> "$P"
+  echo "- the resume-cost side of the trade: the volley aggregate vs" \
+    "the 7.41 s (shared-page) and 12.29 s (host store) anchors;" \
+    "the warm-solo vs the 1.841 s anchor" >> "$P"
+  echo "- NO default change from this phase alone: the mode switch is" \
+    "the user's decision (the cont. 11 ruling); this receipt IS the" \
+    "decision's data" >> "$P"
+  touch "$OUT/.sharequal.done"
+fi
+
 
 if want needle522ab && ! phase_done needle522ab; then
   log "=== needle522ab (the giant-cell crash A/B: the store arm vs"
