@@ -7270,3 +7270,54 @@ clean (the sanitizer answer so far) — the fault sits PAST d0s boundary,
 in the region between d0s kept state and d50s prefill: the kept-state
 lifecycle itself. The next window runs the sanitizer THROUGH the d50
 boundary (the timeout fixed) and the report names the ADDRESS there.
+
+## (round 202, cont. 7) THE SANITIZER RAN CLEAN THROUGH d50 — FOUR GIANT
+## PREFILLS, ZERO MEMCHECK ERRORS: THE FAULT IS A RACE THE SANITIZERS
+## SERIALIZED EXECUTION DODGES — THE ATTRIBUTION MATRIX IS COMPLETE
+## (2026-12-09)
+
+**The run** (campaign-20261209-021938, w1212071; the window rc=0 — the
+phase completed): the sanitizer arm ran with the 1200 s timeout and the
+plain arm skipped. Four cells' prefills ran to completion server-side
+(d0, d25, d50, d75 — the store grew 56 → 112 → 168 → 224 pages, each
+`ended ... after=~1205-1223 s reason=client-left`: the client left at
+the timeout, the prefill finished anyway). **ZERO memcheck errors
+through all four** — the d50 boundary, where the unsanitized engine
+crashes deterministically (3-for-3), passed clean under the sanitizer.
+
+**The attribution matrix is now complete**:
+| instrument | serializes | the d50 fault |
+| --- | --- | --- |
+| unsanited serve (rounds 198-201, the needle522ab chain) | nothing | fires at d50, 3-for-3 |
+| sync-each (TF_GLM_LAUNCH_SYNC=1) | kernel LAUNCHES | fires at d50, 3-for-3 — the launch path is clean |
+| compute-sanitizer memcheck | EVERYTHING (~5x) | NO FAULT through d50+d75 — clean |
+
+**The conclusion**: the fault is a RACE on rank 1 whose window the
+sanitizer's full serialization closes but launch-syncing alone does not
+— the poison rides the COPY path or the RoCE group collective (the
+work sync-each does not serialize), and it needs unsanitized timing to
+land. The kept-state lifecycle between d0 and d50 is the stage; rank 1
+the actor. The two instruments have extracted what position/timing
+evidence can give; the next instrument must be state-based, not
+position-based (the round-139 lesson: position-independent evidence
+when a race is in play).
+
+**The state-based instrument candidates** (the design choice for the
+next sitting):
+(a) **The kept-state surface dump at d50**: a diagnostic mark at the
+kept-state adoption (the store's page lease) that dumps the adopted
+page ids + the tables contents before d50s prefill reads them — the
+round-199 pre-clear-between-cells instrument, hardened into a
+compareable form.
+(b) **The RoCE-gather A/B**: TF_ROCE off (the group collective falls
+back to NCCLs ring — the gathers path changes shape) on the d50
+boundary; if the fault moves or dies, the gathers receive-side staging
+is the actor.
+(c) **The pre-clear-between-cells A/B** (the round-199 candidates
+option): a restart between cells — crude but discriminative: if the
+fault dies with a cleared store between cells, the fault rides the
+ACCUMULATED kept states, not the count of them.
+
+**The state**: production healthy on v1.4.1; the giant-cell fix design
+awaits the next sittings instrument choice. The perf plan resumes on
+the next wake.
