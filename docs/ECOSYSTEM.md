@@ -774,8 +774,94 @@ the table/queue (the Mia pair, kindlingai); two were scanned new
    default-1 on 1.3.0): matches our own receipt (L2PF active at GB10
    defaults, value ~zero at our shape). #56 (CONTEXT=auto scope):
    their quality tooling, not a serving lever.
-3. **Enntity/sparkglm + the other two**: scanned in parallel; the
-   row(s) land here when the scan returns.
+3. **Enntity/sparkglm — a DIFFERENT engine (Atlas, NVFP4, 1M ctx), the
+   value is in its measurement/ops discipline, not its perf numbers.**
+   Their own Dec-1 head-to-head CONFIRMS our lineage's strength:
+   TensorFold won short-code concurrency C4 (+11.2%) and C8 (+10.6%)
+   and C1 TTFT against Atlas on the same boxes; Atlas wins cold
+   prefill ~2.3× (NVFP4 hardware FP4 vs EXL3 software-unpack — a
+   weight-format consequence, no config fix on an EXL3-only line) and
+   boot (40 s vs 83 s). Adoptable items desk-checked:
+   - **The staggered-arrival instrument** (4×16K requests 1 s apart,
+     wall + per-stream TTFT + the longest visible gap): measures
+     decode-under-prefill interference — the ECOSYSTEM item-2 watch
+     (prefill fairness) named exactly this measurement as its
+     instrument and we never built the lane. The strongest
+     measurement candidate; the value-if-yes is a measured
+     decode-under-prefill number for OUR line (potentially a measured
+     upstream ask).
+   - The GID env pair (`NCCL_IB_ADDR_FAMILY=AF_INET` +
+     `NCCL_IB_ROCE_VERSION_NUM=2`): desk-checked — fixes the
+     Mia-launcher's NCCL-transport GID problem; OUR engine resolves
+     the RoCE v2 IPv4 GID natively by sysfs scan (roce_verbs.zig:153)
+     and both rails come up (the boot line: 2 HCA(s), 2 stripe(s) a
+     peer). The NCCL fallback is cold on our line at 2 ranks — a
+     hardening note, not a window.
+   - The clock-cap start gate (verify-then-serve): no local failure to
+     point at (the W44-class power-off is the skill's case history,
+     not ours); park as a hardening note.
+   - The docker `--memory 114g` cgroup OOM guard: belt-and-braces —
+     our engine's admission arithmetic (the #6975 work) refuses by
+     name BEFORE the cgroup would kill; park as a note.
+   - DSpine2 (γ=16 drafter, +17.8% structured decode on their
+     engine): license-gated (cc-by-nc-nd-4.0) AND engine-side
+     acceptance unproven on TensorFold's DFlash2 path; the value
+     question would need its own brief.
+   - Their engine concepts (the prefill scheduler trio, the
+     prefix-cache write floor, the packed SP gathers, live-width
+     verify pricing): Atlas-side implementations; recorded as ideas,
+     not ports.
+4. **kindlingai/glm-5.3-flash-gx10 — ARCHIVED 2026-12-03.** The vLLM
+   recipe is declared legacy; the successor to watch is their gr8
+   EXLR8 2-box recipe (`glm-5.3-flash-exlr8-2x-spark`, no vLLM). No
+   new commits since ~Nov 20. The TP=2 comparison row: we lead on
+   needle depth (20/20 incl 522K vs their 6/6 at 128K max), load wall
+   (83 s vs ~180 s) and longest request; their C1 structured decode
+   (94.7) is a different protocol, not dimension-matched. Their
+   vLLM-agnostic items desk-checked: RecoverSSM (one saved KDA state
+   per request) is vLLM/EXLR8-side, not an upstream TF concept; the
+   weight-snapshot restart idea is superseded by our digest-cached
+   load (the tensorfold-cache mount: the byte-verify skips on a warm
+   start — our boot log reads `0.0 GiB read in 0.1 s, 55/55 cached`);
+   the `gate/longreply.py` drift instrument is a cheap borrow
+   candidate beside the staggered-arrival lane; the KDA-block-size
+   chunk-cap caution and the `GPU_MEM_UTIL` 0.90-wedges corroboration
+   are recorded cautions, both already honored by our line's own
+   receipts.
+5. **MiaAI -EXL3-2x- (the v0.6.0 fork) — desk-checked against our
+   v1.4.1.** The A1 cold-start loader fix: CLOSED — our native Zig
+   loader already reads direct past the page cache (the boot line:
+   `weights: the layers read direct, past the page cache
+   (TF_LOAD_DIRECT)`; the digest cache skips the byte-verify on a warm
+   start: `0.0 GiB read in 0.1 s, 55/55 cached`). A2 MULTI_DEPTH=joint:
+   CLOSED on their own receipt (upstream never took it; their
+   maintainer kept `policy` after two independent repeats read
+   −1.6%…+2.4%). A5 the GIL/restore fixed-cost items: CLOSED
+   (Python-era-specific; our engine is Zig with no python
+   pre-admission). A8 the kept-state reserve erosion: SOLVED BY THE
+   COPY-OUT SWITCH ITSELF (their erosion was the shared-page device
+   reserve; our store is host-side). The OPEN candidates with value
+   questions at our shape:
+   - **A4 `PREFIX_WAIT`** (a request whose prefix another request is
+     still prefilling waits instead of re-prefilling; their six-agent
+     read: wall 47.0→14.7 s, re-prefilled system tokens 60,160→0): no
+     prefix-wait admission path found in our v1.4.1 — the value
+     question is the duplicate system-prompt prefill cost at N
+     concurrent opencode sessions. A measurable phase.
+   - **A3 the fork-sharing block store** (NVMe blocks named by
+     lineage hashes, shared across forks, resume after `kill -9`):
+     our copy-out store is host-RAM and the cross-restart resume is
+     receipted COLD; the value question is opencode-session survival
+     across the window flow's restarts (production restarts on every
+     window entry/exit).
+   - **A10 the unterminated tool-call probe** (their #248: a `<tool_call>`
+     that never closes decodes to max_tokens with no deltas): a cheap
+     probe on our line; distinct from the round-142-145 tool-guard
+     assessments.
+   - A6 draft-prelaunch, A7 the BadAd84 kernel class: their wins are
+     at 300-590K on THEIR fork; our depth ladder + the 522K column
+     hold on v1.4.1 upstream — a round-timing check at ~500K would
+     quantify any residual, gated on the byte-equal gate.
 
 ## The patch-value audit (the (user) 2026-12-08 question: do our
 ## patches still contribute, or are they redundant on v1.4.0?)
