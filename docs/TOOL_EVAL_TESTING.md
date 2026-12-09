@@ -1440,6 +1440,22 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
 
 ## Open items
 
+- [x] **THE GIANT-CELL CRASH (the 522K needle column) — SOLVED TO THE
+  ACTOR AND QUALIFIED OUT (rounds 198-202 cont. 15, 2026-12-08/09)**:
+  the state-based instrument chain bounded the actor — the RoCE
+  collective cleared (TF_ROCE=0 persisted at the d50 boundary), the
+  launch path clean (sync-each), race timing closed (the sanitizer
+  never fired), then the kept-state-lifecycle A/B NAMED IT: the
+  shared-page store path (TF_KV_SHARE=16 keeps kept-state pages bound
+  in the pool; the copy-out shape never touches the fault). The
+  sharequal battery (campaign-20261209-104616) QUALIFIED the copy-out
+  mode end to end: the §2 gates ALL PASS, hardmode 94, the vision
+  4/4, **the needle 20/20 at 100% INCLUDING the 522K column** (the
+  first complete grid on the fp8-pages mode), the value bracket in
+  band — and the round-133 resume-cost trade INVERTED (the copy-out
+  volley 4.54 s vs the shared-page receipt's 7.41 s; the warm-solo
+  1.134 s vs 1.841 s). The default-mode switch is the user's
+  decision (the round-202-cont-11 ruling); the data is complete.
 - [x] **THE v1.3.6 BUMP'S BISECT** (rounds 163-164): CLOSED — the twelfth
   bump QUALIFIED and PROMOTED (campaign-20261127-123738: the witness
   80cc3802 IDENTICAL — the twelfth consecutive; the section-2 gates PASS;
