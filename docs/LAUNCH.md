@@ -8072,3 +8072,50 @@ desk-fixed (the heredoc converted to an env-passed URL, desk-tested
 against a live probe BEFORE the window — the aligned-probe-oracle
 rule), and re-run it alone (one-syncval's bracket is complete; its
 .done marker stands).
+
+## (round 202, cont. 23) THE REQSTARTSVAL RE-RUN VOIDED AGAIN — THE ENGINE'S
+## OWN REFUSAL CAUGHT THE MIS-STAGING; THE INSTRUMENT'S SHAPE ALSO BROKEN
+## (2026-12-10)
+
+**The window** (campaign-20261210-154227, `reqstartsval summary`, rc=1,
+~2 minutes; production stopped 15:42:27, restored healthy 15:46:08 —
+the exit path held):
+
+- **The ON arm REFUSED at startup — the engine's own gate fired**:
+  `TF_GLM_REQUEST_STARTS=1 cannot be used with TF_KV_SHARE above 0`
+  (cuda_env.zig's requestStartsAlone). ROOT CAUSE: the restart pairs
+  did NOT carry `TF_KV_SHARE=` — the arms inherited the testing
+  line's config default **16** (the shared-page store). The
+  round-202-cont-16 ruling warned exactly this: the testing line's
+  config default stays 16, and windows meaning production-matching
+  arms set `TF_KV_SHARE=` in the restart pairs. The staging missed
+  it. THE REFUSAL IS THE RECEIPT — the engine refused the wrong
+  config instead of measuring it.
+- **The def1 arm's loop cell caught the SECOND defect in its own
+  receipt**: `turn2 (the value cell) 31 prompt tokens in 9.0 s` —
+  the history never grew. Turn-1 asked for a 600-word briefing at
+  max_tokens 1024 and the THINKING budget consumed it (40 visible
+  tokens in 20.1 s ≈ 2 tok/s — the reasoning ate ~980 of the 1024);
+  turn-2's prompt carried ~31 tokens of accumulated history. The
+  round-139 instrument's shape is ~9-10K loop tokens — the resume
+  mechanism has NOTHING to resume past at 31. The window's greedy
+  witness held on def1 (`80cc3802…` IDENTICAL — the shared-page
+  store carries the same bits, consistent with the cont-16 ruling),
+  but the value cell measured a two-token history. VOID.
+- **The instrument self-check now built in**: the loop cell dies the
+  window when the def1 arm's turn-2 prompt_tokens land below the
+  history floor (4,000) — a broken shape cannot burn the ON and
+  def2 arms.
+
+**The re-stage fixes** (both desk-proved before the next launch):
+1. `TF_KV_SHARE=` rides ALL the bracket's restart pairs (the
+   production-matching arm rule, cont. 16) — and the ON arm's env
+   witness check now verifies the container carries BOTH the knob=1
+   AND the empty share var.
+2. The loop cell's history is a FIXED long text (deterministic
+   repeat, sized ~8K words) carried in turn 1's USER content — not a
+   generated reply — so the history is long, fixed, and
+   engine-independent. Turn-1's output ask is tiny ("acknowledged")
+   so the thinking budget cannot eat the shape. The receipt's
+   turn-2 prompt_tokens line is the instrument's own witness of the
+   history size.

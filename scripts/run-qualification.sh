@@ -5004,6 +5004,22 @@ if want reqstartsval && ! phase_done reqstartsval; then
   RQ_LOOP_TURN1+=" and the failure modes of wire ropes. Be thorough."
   RQ_LOOP_TURN2="Summarize your briefing in exactly three sentences,"
   RQ_LOOP_TURN2+=" then add one maintenance recommendation for winter."
+  # the loop cell's history is a FIXED LONG TEXT (the round-139 shape's
+  # ~9-10K loop tokens) carried in turn 1's USER content — NOT a
+  # generated reply: the first re-run's turn-1 asked for a 600-word
+  # briefing at max_tokens 1024 and the THINKING budget consumed it
+  # (40 visible tokens; the history never grew past ~31 prompt tokens
+  # at turn 2 — campaign-20261210-154227). A repeat-built text is
+  # deterministic, long, and engine-independent; turn 1's output ask
+  # is tiny ("acknowledged") so the thinking budget cannot eat the
+  # shape. The history floor: the cell DIES the window when turn-2's
+  # prompt_tokens land below 4000 — a broken shape cannot burn the
+  # ON and def2 arms.
+  RQ_LOOP_FILL=$(python3 -c "
+print(('The harbor crane maintenance manual section twelve covers '
+       'wire rope inspection intervals, drum wear limits, brake '
+       'calibration procedure, hydraulic seal replacement, and the '
+       'quarterly load-test protocol. ') * 120)")
   rq_loop_cell() {  # $1 tag — turn 1 then turn 2; turn 2's TTFT recorded
     local tag="$1" model
     model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
@@ -5015,13 +5031,16 @@ except Exception: print("")' 2>/dev/null) || model=""
     # the quoted heredoc (<<'RQPY') prevents $PORT expansion and the
     # first window died on `InvalidURL: nonnumeric port '$PORT'`
     # (campaign-20261210-150814). RQ_URL is expanded by the shell
-    # BEFORE python reads it.
+    # BEFORE python reads it. The fixed fill text rides RQ_TURN1.
     RQ_URL="http://127.0.0.1:$PORT/v1/chat/completions" \
-      python3 - "$OUT" "$tag" "$model" "$RQ_LOOP_TURN1" \
-      "$RQ_LOOP_TURN2" <<'RQPY'
+      RQ_TURN1="$RQ_LOOP_TURN1 $RQ_LOOP_FILL" \
+      RQ_TURN2="$RQ_LOOP_TURN2" \
+      python3 - "$OUT" "$tag" "$model" <<'RQPY'
 import json, os, sys, time, urllib.request
-out, tag, model, turn1, turn2 = sys.argv[1:6]
+out, tag, model = sys.argv[1:4]
 url = os.environ["RQ_URL"]
+turn1 = os.environ["RQ_TURN1"]
+turn2 = os.environ["RQ_TURN2"]
 def turn(content, max_tokens):
     body = {"model": model,
             "messages": [{"role": "user", "content": content}],
@@ -5032,22 +5051,38 @@ def turn(content, max_tokens):
     t0 = time.time()
     r = json.load(urllib.request.urlopen(req, timeout=600))
     return r, time.time() - t0
-r1, w1 = turn(turn1, 1024)
+r1, w1 = turn(turn1, 512)
 r2, w2 = turn(turn2, 512)
+pt2 = r2["usage"]["prompt_tokens"]
 line = ("- loop %s: turn1 %d tokens in %.1f s; turn2 "
         "(the value cell) %d prompt tokens in %.1f s wall"
-        % (tag, r1["usage"]["prompt_tokens"], w1,
-           r2["usage"]["prompt_tokens"], w2))
+        % (tag, r1["usage"]["prompt_tokens"], w1, pt2, w2))
 print(line)
+# the instrument self-check: the history floor. The round-139 shape
+# is ~9-10K loop tokens; turn-2's prompt must carry the turn-1
+# history (the fill text ~6-7K tokens + the turn-1 ask) — below
+# 4000 the shape is broken and the value cell measures nothing.
+if pt2 < 4000:
+    print("- INSTRUMENT FAULT: turn-2's history is %d prompt tokens "
+          "(floor 4000) — the loop shape is broken; the window dies"
+          % pt2)
+    sys.exit(3)
 RQPY
+    return $?
   }
 
-  # the bracket arms: default(1) -> ON -> default(2)
+  # the bracket arms: default(1) -> ON -> default(2). TF_KV_SHARE= rides
+  # every pair — the production-matching arm rule (the round-202-cont-16
+  # ruling: the testing line's config default stays 16; windows meaning
+  # production-matching arms set TF_KV_SHARE= in the restart pairs; the
+  # first re-run missed it and the ON arm's OWN refusal caught it —
+  # campaign-20261210-154227).
   reqstarts_arm() {  # $1 tag, then the arm's env pairs
     local tag="$1"; shift
     log "reqstartsval: the $tag arm"
     if ! restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
-        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 "$@"; then
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_KV_SHARE= "$@"; then
       echo "- the $tag arm REFUSED (the prepare/start log's tail):" \
         >> "$P"
       tail -6 "$LOG" | sed 's/^/  /' >> "$P"
@@ -5060,6 +5095,11 @@ RQPY
       echo "- the serve env carries the knob on ${RS:-0} rank" \
         "container(s) — the refusal check (cuda_env's" \
         "requestStartsAlone) passed: the serve is UP" >> "$P"
+      KS=$(docker exec "$CONTAINER_NAME" env 2>/dev/null \
+        | grep -c "^TF_KV_SHARE=$" || true)
+      echo "- the copy-out store witness: TF_KV_SHARE EMPTY on" \
+        "${KS:-0} rank container(s) — the round-202-cont-16" \
+        "production-matching arm" >> "$P"
       RSL=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -cm1 \
         "request.starts\|request_starts" || true)
       echo "- the request-starts state line in the boot log: " \
@@ -5085,7 +5125,7 @@ RQPY
   # the §2 gates ride the ON arm's config
   echo "## the section-2 content gates (the ON arm's config)" >> "$P"
   run_gates rq DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
-    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 TF_KV_SHARE= \
     TF_GLM_REQUEST_STARTS=1 \
     || true
 

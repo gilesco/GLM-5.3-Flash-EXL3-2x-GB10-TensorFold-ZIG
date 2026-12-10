@@ -1798,14 +1798,20 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   desk-closed REFUSED (needs `TF_GLM_COPIES=1` first — two value
   questions in one window is refused) — both value questions and their
   re-open conditions recorded in docs/STAGE_BRIEF_levers-desk-closed.md.
-- [ ] **THE REQSTARTSVAL A/B VOIDED — RE-STAGE** (round 202 cont. 22,
-  the same campaign): the loop instrument died mid-bracket (the
-  heredoc passed `$PORT` literally — `InvalidURL`), the def1 arm's
-  witness IDENTICAL before the crash. The one-syncval ITL cell was
-  dead by construction (the `if False else` leftover) — no ITL rows.
-  The re-stage: the loop cell desk-fixed (an env-passed URL, desk-
-  tested against a live probe before the window) and run ALONE
-  (one-syncval's bracket is complete; its .done marker stands).
+- [ ] **THE REQSTARTSVAL A/B VOIDED TWICE — RE-STAGED WITH THE
+  ARM-RULE FIX + THE HISTORY FLOOR** (rounds 202 cont. 22-23):
+  void 1 (campaign-20261210-150814) died on the loop cell's
+  `$PORT`-in-heredoc bug; void 2 (campaign-20261210-154227) died
+  on the ENGINE'S OWN REFUSAL — the arms inherited the testing
+  default `TF_KV_SHARE=16` because the restart pairs missed the
+  round-202-cont-16 production-matching rule (`TF_KV_SHARE=`
+  rides the pairs), and the def1 loop cell caught the SECOND
+  defect: turn-2's history was 31 prompt tokens (the thinking
+  budget ate turn-1's output — the shape measured nothing). The
+  re-stage: `TF_KV_SHARE=` on every pair + the env witness, the
+  loop history a FIXED ~7K-token fill text in turn 1's USER
+  content, and the instrument self-check (turn-2 prompt_tokens
+  below 4000 dies the window).
 - [ ] **THE EAQ DENSE V3 DECISION** (the brief docs/DECISION_EAQ-dense-v3.md):
   three options — wait for PR #6249 to mainline / adopt now as a store
   member / measure-only on the testing line. The desk recommends
