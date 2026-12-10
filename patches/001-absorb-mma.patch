@@ -52,72 +52,14 @@ prompt_pair.piecesOf now - .absorb_mma re-inserted beside them; the numerics tes
 appended at the new EOF (v1.2.4 added the KV_SHARE adapter test after the old one).
 
 
-REGEN-NOTE (2026-11-15, the v1.2.9 rebase): the body regenerated state-machine style — this patch's owned files jump from their state at this point in the stack to the verified final state; later stack members' edits to shared files ride inside (the end-state replay verifies byte-exact).
-
-
-REGEN-NOTE (2026-11-21, the v1.3.2 rebase): the body regenerated from the hand-composed tree (branch compose-v132) — the PDL launch-rewrite (#3776) collided with this member's hunks; the round-trip verifies byte-exact (pristine v1.3.2 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-21, the v1.3.3 rebase): the body regenerated from the composed tree (branch compose-v133) — v1.3.3's the latent attention's absorb-mma port ground moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.3 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134) — v1.3.4's the engine/memory refactor (#4427's budget, the mla Shape work) moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (the paired-slot ABI composed) — the before-state is the pristine tree (001 is the first member); forward_pair joins this member's file set (the fork slot ABI rides where the engine hooks live); the round-trip verifies byte-exact.
-
-REGEN-NOTE (2026-11-25, the v1.3.5 rebase): the body regenerated from the composed tree (branch compose-v135) — the before-state anchors at the tree the earlier members left (pristine v1.3.5 for 001; post-001 for 003); the round-trip verifies byte-exact (pristine v1.3.5 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-25, the v1.3.5 rebase): the body regenerated from
-the composed tree (branch compose-v135) — the before-state anchors at the
-tree the earlier members left; the round-trip verifies byte-exact
-(pristine v1.3.5 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-11-26, the v1.3.6 rebase): the body regenerated from
-the composed tree (branch compose-v136) — the before-state anchors at the
-tree the earlier members left; the round-trip verifies byte-exact
-(pristine v1.3.6 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-11-26, the v1.3.6 rebase): the body regenerated from
-the composed tree (branch compose-v136) — the before-state anchors at the
-tree the earlier members left; the round-trip verifies byte-exact
-(pristine v1.3.6 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at b732b2aa7
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 8bbe2edf7
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 5b6b8ae32
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 72c355bb2
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 42aca7626 — the pages-test seam fixed) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 16c0333a6 — the compile-gate fixes: the launch wrappers 11th arg and the tool_custom double prefix) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at a9efe7023 — the instrument knob renamed TF_LAUNCH_SYNC -> TF_GLM_LAUNCH_SYNC: the env-forward prefix rule carries TF_GLM_ natively; the round-139 knob name rides inside the diagnostics line text) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-12-09, the v1.4.2 rebase): the body regenerated from the
-compose ground f439dca83 (the three-way merge against the base — the
-fp8-pages substance is upstream-native now, #6250; the round-trip GREEN
-on the fresh worktree, zero diffs against the committed store).
+REGEN-NOTE (2026-12-10, the v1.4.2 rebase): the body regenerated from the
+fixed compose ground 758bce6cb — the three-way merges resolved to the base
+where upstream's #6250 is native (the fp8-pages template order, the kernel
+definitions, v1.4.2's admission surface) and to our store where our members
+carry substance the base lacks (CHUNK_THREADS + the fetch8/store8 pipeline,
+the pageCacheBytes fp8 layout, the TF_GLM_LAUNCH_SYNC instrument with
+validateDynamicShared kept); the 18-member round-trip GREEN on the fresh
+worktree, byte-exact against the committed ground.
 
 
 diff --git a/zig/kernels/cuda/glm_glue.cu b/zig/kernels/cuda/glm_glue.cu
@@ -633,7 +575,7 @@ index 55597cc07..939b11295 100644
              try g.st.setMtpLen(e.stream, g.st.mtp_len + g.rows - 1);
          }
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index e09556c5a..2d3e00050 100644
+index e09556c5a..ecefcbe48 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
 @@ -31,6 +31,7 @@ pub const Settings = struct {
@@ -682,7 +624,7 @@ index e09556c5a..2d3e00050 100644
          capacity,
          heat_high,
          heat_low,
-@@ -511,7 +529,51 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
+@@ -511,7 +529,54 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
      return error.SplitUnreachable;
  }
  
@@ -692,6 +634,7 @@ index e09556c5a..2d3e00050 100644
 +        .layout => "a different build of this check",
 +        .rank => "a rank number given twice or out of order",
 +        .world => "the ranks were started with different world sizes",
++        .index_nan => "TF_GLM_INDEX_NAN",
 +        .keep_seqs => "TF_GLM_KEEP_SEQS",
 +        .kv8 => "--kv-cache fp8",
 +        .pages => "TF_KV_PAGES (unset or auto pages from two ranks)",
@@ -707,6 +650,7 @@ index e09556c5a..2d3e00050 100644
 +        .pair_experts => "TF_GLM_PAIR_EXPERTS",
 +        .layers => "TF_GLM_LAYERS",
 +        .mtp => "--no-drafts given to some ranks and not others",
++        .mtp_chain => "TF_GLM_MTP_CHAIN",
 +        .vision => "--vision (or its image tokens) given to some ranks and not others",
 +        .video_tokens => "--vision-video-tokens (when not given: 64 on a rank with no video library, else 16384)",
 +        .max_images => "the image count limit",
@@ -716,6 +660,7 @@ index e09556c5a..2d3e00050 100644
 +        .roce_wide => "TF_ROCE=1 at three ranks or more (the RoCE gather and the drafter split)",
 +        .draft_split => "TF_GLM_DRAFT_SPLIT=1 at three ranks or more (the drafter split)",
 +        .index_share => "TF_GLM_INDEX_SHARE",
++        .dflash2_one_sync => "TF_GLM_DFLASH2_ONE_SYNC",
 +        .kv_host => "TF_GLM_KV_HOST or TF_GLM_KV_HOST_SHARED",
 +        .kv_host_gib => "TF_GLM_KV_HOST_GIB",
 +        .solo => "TF_GLM_CHUNK_SOLO",
@@ -723,13 +668,13 @@ index e09556c5a..2d3e00050 100644
 +        .shared_expert => "TF_GLM_SHARED_EXPERT",
 +        .gather_post => "TF_GLM_GATHER_POST",
 +        .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",
-+        .numerics => "TF_GLM_ABSORB_MMA",
 +        .capacity => "the sequence capacity (the context)",
 +        .heat_high => "TF_HEAT_HIGH",
 +        .heat_low => "TF_HEAT_LOW",
 +        .config => "config.json",
 +        .program => "the executable",
 +        .checkpoint => "checkpoint metadata or shard bytes",
++        .numerics => "TF_GLM_ABSORB_MMA",
 +    };
 +}
  

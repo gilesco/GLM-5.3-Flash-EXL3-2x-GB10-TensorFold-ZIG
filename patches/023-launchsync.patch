@@ -41,17 +41,21 @@ carries TF_GLM_LAUNCH_SYNC natively — TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV
 ---
 ---
 
-REGEN-NOTE (2026-12-09, the v1.4.2 rebase): the body regenerated from the
-compose ground f439dca83 (the three-way merge against the base — the
-fp8-pages substance is upstream-native now, #6250; the round-trip GREEN
-on the fresh worktree, zero diffs against the committed store).
+REGEN-NOTE (2026-12-10, the v1.4.2 rebase): the body regenerated from the
+fixed compose ground 758bce6cb — the three-way merges resolved to the base
+where upstream's #6250 is native (the fp8-pages template order, the kernel
+definitions, v1.4.2's admission surface) and to our store where our members
+carry substance the base lacks (CHUNK_THREADS + the fetch8/store8 pipeline,
+the pageCacheBytes fp8 layout, the TF_GLM_LAUNCH_SYNC instrument with
+validateDynamicShared kept); the 18-member round-trip GREEN on the fresh
+worktree, byte-exact against the committed ground.
 
 
 diff --git a/zig/src/cuda/launch.zig b/zig/src/cuda/launch.zig
-index eaaf05227..98863de59 100644
+index eaaf05227..0184552c3 100644
 --- a/zig/src/cuda/launch.zig
 +++ b/zig/src/cuda/launch.zig
-@@ -191,14 +191,26 @@ pub fn validateDynamicSharedLive(f: Function, shared: u32) Error!void {
+@@ -191,14 +191,27 @@ pub fn validateDynamicSharedLive(f: Function, shared: u32) Error!void {
  }
  
  /// cuLaunchKernel for plain launches, cuLaunchKernelEx when a cluster, PDL or cooperative attribute is set.
@@ -65,7 +69,7 @@ index eaaf05227..98863de59 100644
 +
  pub fn launch(f: Function, cfg: Config, stream: Stream, args: *Args) Error!void {
      try cfg.validate();
--    try validateDynamicShared(f, cfg.shared);
+     try validateDynamicShared(f, cfg.shared);
 +    if (launch_sync == null) launch_sync = if (std.c.getenv("TF_GLM_LAUNCH_SYNC")) |v|
 +        !std.mem.eql(u8, std.mem.span(v), "0") else false;
      const d = f.d;
@@ -80,7 +84,7 @@ index eaaf05227..98863de59 100644
      }
      var attrs: [4]abi.LaunchAttribute = undefined;
      const n = fillAttributes(cfg, &attrs);
-@@ -214,7 +226,22 @@ pub fn launch(f: Function, cfg: Config, stream: Stream, args: *Args) Error!void
+@@ -214,7 +227,22 @@ pub fn launch(f: Function, cfg: Config, stream: Stream, args: *Args) Error!void
          .attrs = &attrs,
          .num_attrs = @intCast(n),
      };

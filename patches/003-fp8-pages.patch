@@ -66,92 +66,28 @@ the tool-parse host suite 51/51 and compile RC=0 (fatbins + native, sm_121)
 receipted on that tree.
 
 
-REGEN-NOTE (2026-11-15, the v1.2.9 rebase): the body regenerated state-machine style — this patch's owned files jump from their state at this point in the stack to the verified final state; later stack members' edits to shared files ride inside (the end-state replay verifies byte-exact).
-
-
-REGEN-NOTE (2026-11-21, the v1.3.2 rebase): the body regenerated from the hand-composed tree (branch compose-v132) — the PDL launch-rewrite (#3776) collided with this member's hunks; the round-trip verifies byte-exact (pristine v1.3.2 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-21, the v1.3.3 rebase): the body regenerated from the composed tree (branch compose-v133) — v1.3.3's the fp8-pages marriage ground moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.3 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134) — v1.3.4's the Shape/Geometry cache refactor moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134, the four compile defects fixed) — the before-state is the mid-replay tree (the members before this one applied), the state-machine discipline; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-25, the v1.3.5 rebase): the body regenerated from the composed tree (branch compose-v135) — the before-state anchors at the tree the earlier members left (pristine v1.3.5 for 001; post-001 for 003); the round-trip verifies byte-exact (pristine v1.3.5 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-25, the v1.3.5 rebase): the body regenerated from
-the composed tree (branch compose-v135) — the before-state anchors at the
-tree the earlier members left; the round-trip verifies byte-exact
-(pristine v1.3.5 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-11-26, the v1.3.6 rebase): the body regenerated from
-the composed tree (branch compose-v136) — the before-state anchors at the
-tree the earlier members left; the round-trip verifies byte-exact
-(pristine v1.3.6 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-11-27, the v1.3.7 rebase): the body regenerated from
-the composed tree (branch compose-v136 at 810ccf65a) — the before-state
-anchors at the tree the earlier members left; the round-trip verifies
-byte-exact (pristine v1.3.7 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-11-27, the v1.3.7 rebase): the body re-cut against the
-composed tree at the v1.3.7 merge (810ccf65a) — the before-state is the
-replay state at this member's stack position; the byte-exact round-trip
-(pristine v1.3.7 + the store = the composed tree) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at b732b2aa7
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 8bbe2edf7
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 5b6b8ae32
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 72c355bb2
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 42aca7626 — the pages-test seam fixed) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 16c0333a6 — the compile-gate fixes: the launch wrappers 11th arg and the tool_custom double prefix) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at a9efe7023 — the instrument knob renamed TF_LAUNCH_SYNC -> TF_GLM_LAUNCH_SYNC: the env-forward prefix rule carries TF_GLM_ natively; the round-139 knob name rides inside the diagnostics line text) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-REGEN-NOTE (2026-12-09, the v1.4.2 rebase): the body regenerated from the
-compose ground f439dca83 (the three-way merge against the base — the
-fp8-pages substance is upstream-native now, #6250; the round-trip GREEN
-on the fresh worktree, zero diffs against the committed store).
+REGEN-NOTE (2026-12-10, the v1.4.2 rebase): the body regenerated from the
+fixed compose ground 758bce6cb — the three-way merges resolved to the base
+where upstream's #6250 is native (the fp8-pages template order, the kernel
+definitions, v1.4.2's admission surface) and to our store where our members
+carry substance the base lacks (CHUNK_THREADS + the fetch8/store8 pipeline,
+the pageCacheBytes fp8 layout, the TF_GLM_LAUNCH_SYNC instrument with
+validateDynamicShared kept); the 18-member round-trip GREEN on the fresh
+worktree, byte-exact against the committed ground.
 
 
 diff --git a/zig/build/glm_family_host.zig b/zig/build/glm_family_host.zig
-index 35d6febf9..ce0331813 100644
+index 35d6febf9..d4e55b7ec 100644
 --- a/zig/build/glm_family_host.zig
 +++ b/zig/build/glm_family_host.zig
-@@ -162,7 +162,7 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
+@@ -162,6 +162,7 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
      const snapshots_run = b.addRunArtifact(b.addTest(.{ .root_module = snapshots }));
      b.step("test-glm-snapshots-host", "Prompt-sized GLM state copies, page budgets and rank ordering without devices").dependOn(&snapshots_run.step);
      step.dependOn(&snapshots_run.step);
--    b.step("test-glm-warm-host", "GLM warm policy, drafter spans and cold-cut invariants without devices").dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = glm, .filters = &.{"GLM warm turns:"} })).step);
 +    b.step("test-glm-kv-pages-host", "TF_KV_PAGES for bf16 and E4M3, the page layouts, admission and refusals, on the CPU").dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = glm, .filters = &.{ "TF_KV_PAGES", "capacity keeps", "the plan's window" } })).step);
+     b.step("test-glm-warm-host", "GLM warm policy, drafter spans and cold-cut invariants without devices").dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = glm, .filters = &.{"GLM warm turns:"} })).step);
      b.step("test-glm-prompt-settings-host", "Actual opt-in settings and rank agreement on the CPU").dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = glm, .filters = &.{ "prompt K experiment", "TF_GLM_PAIR_EXPERTS", "startup switches", "nvfp4 paired prompt staging bytes", "plan sizes as the Python" } })).step);
      const request_starts = b.addRunArtifact(b.addTest(.{ .root_module = glm, .filters = &.{"glm request starts:"} }));
-     b.step("test-glm-request-starts-host", "GLM message-start prompt cuts and the shared-KV startup refusal without devices").dependOn(&request_starts.step);
 diff --git a/zig/glm_snapshot_host.zig b/zig/glm_snapshot_host.zig
 index 95ed16a78..105e9592f 100644
 --- a/zig/glm_snapshot_host.zig
@@ -303,15 +239,14 @@ index 95ed16a78..105e9592f 100644
 +}
 \ No newline at end of file
 diff --git a/zig/kernels/cuda/common/mla.cuh b/zig/kernels/cuda/common/mla.cuh
-index 2c3557ba7..8af8ffc00 100644
+index 2c3557ba7..d9c3441d2 100644
 --- a/zig/kernels/cuda/common/mla.cuh
 +++ b/zig/kernels/cuda/common/mla.cuh
-@@ -44,8 +44,15 @@ constexpr int wide_smem() {
+@@ -44,7 +44,14 @@ constexpr int wide_smem() {
    return (HB * (LW + RW) + 2 * KT * (LW + RW) + HB * KT) * 2 + (HB * 4 + 2 * HB) * 4;
  }
  
 -// RW roped columns follow latent; SPLIT pages by chunk; PAGED8 maps E4M3 codes+scales via page table pt (step pstep).
--template <int HB, bool FP8 = false, int RW = 0, bool SPLIT = false, bool PAGED8 = false>
 +// chunks_wide's block: its 8 warps' (key group, head block) split and the FP8 tiles' units a thread both assume it;
 +// cuda_latent.chunk_threads launches it, and a launch of any other width traps instead of leaving keys unloaded.
 +constexpr int CHUNK_THREADS = 256;
@@ -320,10 +255,9 @@ index 2c3557ba7..8af8ffc00 100644
 +// RW roped columns (Ling's 64) follow the latent in q and keys; SPLIT: block z is chunk z * sw + sr, keys page z.
 +// PAGED8: an E4M3 cache on KV pages (pt, pstep bytes apart): a dense chunk is one page, a sparse key's logical token goes
 +// through the table to its page; codes and scales then load as on a window, so the arithmetic is the window's.
-+template <int HB, bool FP8 = false, bool PAGED8 = false, int RW = 0, bool SPLIT = false>
+ template <int HB, bool FP8 = false, int RW = 0, bool SPLIT = false, bool PAGED8 = false>
  __device__ void chunks_wide(const __nv_bfloat16* qa, const __nv_bfloat16* lc, const int* pos, const int* tok,
                              const int* cnt, float* po, float* pm, float* pl, int64_t rows, int64_t heads, int64_t w,
-                             float scale, int sparse, const int* pt, int64_t pstep, const float* scales = nullptr,
 @@ -61,6 +68,7 @@ __device__ void chunks_wide(const __nv_bfloat16* qa, const __nv_bfloat16* lc, co
    __nv_bfloat16* ps = kvs + 2 * KT * KW;
    float* red = reinterpret_cast<float*>(ps + HB * KT);
@@ -444,35 +378,6 @@ index 2c3557ba7..8af8ffc00 100644
      commit();
    }
    for (int i = 0; i < MT; ++i)
-diff --git a/zig/kernels/cuda/glm_glue_attn.cuh b/zig/kernels/cuda/glm_glue_attn.cuh
-index c0c17be85..61d94b450 100644
---- a/zig/kernels/cuda/glm_glue_attn.cuh
-+++ b/zig/kernels/cuda/glm_glue_attn.cuh
-@@ -62,6 +62,24 @@ extern "C" __global__ void __launch_bounds__(256)
- }
- 
- // latent._merge, block (row, head), 128 threads: chunks merged in order, o / l by div.full; skips sparse count-0 rows.
-+// The E4M3 variants on KV pages: the stream's table `pt`, its pages `pstep` bytes apart (codes and scales in each).
-+extern "C" __global__ void __launch_bounds__(256)
-+    tf_glm_chunks_16_fp8_paged(const __nv_bfloat16* qa, const unsigned char* lc, const float* scales, const int* pos,
-+                               const int* tok, const int* cnt, float* po, float* pm, float* pl, int64_t rows,
-+                               int64_t heads, int64_t w, float scale, int sparse, const int* pt, int64_t pstep) {
-+  glm_pdl::enter();
-+  glm_attn::chunks_wide<16, true, true>(qa, reinterpret_cast<const __nv_bfloat16*>(lc), pos, tok, cnt,
-+                                       po, pm, pl, rows, heads, w, scale, sparse, pt, pstep, scales);
-+}
-+extern "C" __global__ void __launch_bounds__(256)
-+    tf_glm_chunks_32_fp8_paged(const __nv_bfloat16* qa, const unsigned char* lc, const float* scales, const int* pos,
-+                               const int* tok, const int* cnt, float* po, float* pm, float* pl, int64_t rows,
-+                               int64_t heads, int64_t w, float scale, int sparse, const int* pt, int64_t pstep) {
-+  glm_pdl::enter();
-+  glm_attn::chunks_wide<32, true, true>(qa, reinterpret_cast<const __nv_bfloat16*>(lc), pos, tok, cnt,
-+                                       po, pm, pl, rows, heads, w, scale, sparse, pt, pstep, scales);
-+}
-+
- extern "C" __global__ void __launch_bounds__(128)
-     tf_glm_merge(const float* po, const float* pm, const float* pl, __nv_bfloat16* out, const int* cnt, int64_t rows,
-                  int64_t heads, int nch, int sparse) {
 diff --git a/zig/kernels/cuda/glm_glue_latent.cuh b/zig/kernels/cuda/glm_glue_latent.cuh
 index 7a6610d92..d64bf28bb 100644
 --- a/zig/kernels/cuda/glm_glue_latent.cuh
@@ -900,7 +805,7 @@ index acafa5fce..1e42fbcd0 100644
      }
      for ([_]anyerror{ error.Fp8OnPages, error.PoolTooSmall, error.GlmKvHostNeedsPages, error.KvSplitShare }) |e| try std.testing.expect(explain(null, e) != null);
 diff --git a/zig/src/families/glm/cuda_pages.zig b/zig/src/families/glm/cuda_pages.zig
-index 0e9c4c50f..817d614cc 100644
+index 0e9c4c50f..762507df8 100644
 --- a/zig/src/families/glm/cuda_pages.zig
 +++ b/zig/src/families/glm/cuda_pages.zig
 @@ -14,11 +14,12 @@ pub fn tableLen(capacity: usize) usize {
@@ -919,17 +824,15 @@ index 0e9c4c50f..817d614cc 100644
      const classes: u32 = if (e.settings.kv_split) @intCast(e.share.world) else 1; // TF_GLM_KV_SPLIT: an owner class a rank
      return .{ .fixed_bytes = fixed + extra, .token_bytes = page / state.page_rows, .page_tokens = state.page_rows, .snap_bytes = 0, .classes = classes };
  }
-@@ -27,9 +28,6 @@ pub fn layout(gpa: std.mem.Allocator, e: *const Engine, extra: u64) !kv.Layout {
+@@ -27,6 +28,7 @@ pub fn layout(gpa: std.mem.Allocator, e: *const Engine, extra: u64) !kv.Layout {
  pub fn pageBytes(e: *const Engine) u64 {
      return state.pageBytesOf(&e.w, e.settings.kv8, e.mtp);
  }
--fn pkPageBytes(e: *const Engine) u64 {
--    return state.shapeOfFormat(&e.w, e.settings.kv8, e.mtp).pkPageBytes();
--}
- 
- /// A paged sequence of engine `e`'s format on the pages at `at`.
- fn pagedState(e: *const Engine, at: state.Paged) !fw.State {
-@@ -60,7 +58,7 @@ pub fn ownSequence(e: *Engine) !void {
++
+ fn pkPageBytes(e: *const Engine) u64 {
+     return state.shapeOfFormat(&e.w, e.settings.kv8, e.mtp).pkPageBytes();
+ }
+@@ -60,7 +62,7 @@ pub fn ownSequence(e: *Engine) !void {
      if (e.seqs.items[0] != null) return error.SlotTaken;
      const q = try e.gpa.create(types.Seq);
      errdefer e.gpa.destroy(q);
@@ -938,64 +841,17 @@ index 0e9c4c50f..817d614cc 100644
      e.seqs.items[0] = q;
      e.cur = q;
      e.slot = 0;
-@@ -89,6 +87,7 @@ pub const Pages = struct {
-     used: []bool,
-     leader: bool,
-     poison: bool, // TF_KV_POISON=1: a stream's pages start as NaN, so a row read before its write shows in the reply
-+    waiting: ?usize = null, // rank 0: the pages the request admission last held back needs (one log line a wait)
-     prompts: ?kp.Prompts = null, // TF_KV_SHARE: the shared prompt store over this pool (rank 0's), from the server
-     waiting: ?usize = null, // the page count of the request admission is holding back (for one-line wait logs)
- 
-@@ -214,31 +213,14 @@ pub const Pages = struct {
-         return slot < p.used.len;
+@@ -231,7 +233,8 @@ pub const Pages = struct {
+         };
      }
  
--    /// Max reply length the pool holds for `prompt` (window + run included), or null if even the prompt exceeds it.
--    pub fn replyFor(p: *const Pages, prompt: usize, max_tokens: usize) ?usize {
--        const budget = p.pool.total();
--        if (need(p.layout, prompt, max_tokens) <= budget) return max_tokens;
--        const rows = (budget -| p.layout.runPages()) * @as(usize, p.layout.page_tokens);
--        if (prompt + fw.window_rows > rows) return null;
--        return rows - prompt - fw.window_rows;
--    }
--
--    /// Cap `max_new` to `replyFor` when the pool holds fewer pages than requested, logging once.
--    pub fn capReply(p: *const Pages, prompt: usize, max_new: *u32) void {
--        if (p.replyFor(prompt, max_new.*)) |capped| if (capped < max_new.*) {
--            std.log.info("kv pool: a request of {d} prompt tokens asks {d} reply tokens and opens with {d}: the pool holds no more pages", .{ prompt, max_new.*, capped });
--            max_new.* = @intCast(capped);
--        };
--    }
--
 -    /// Whether pages fit now and a paged sequence is free; over-pool prompts admit immediately to fail cleanly.
 +    /// Whether a request's pages fit now and a paged sequence is free for it. One that needs more pages than the whole
 +    /// pool holds is admitted at once, so its opening refuses it (error.PoolTooSmall) instead of it waiting forever.
      pub fn fits(p: *Pages, prompt: usize, max_tokens: usize) bool {
--        const capped = if (p.pool.classes > 1) max_tokens else p.replyFor(prompt, max_tokens) orelse max_tokens;
--        const n = need(p.layout, prompt, capped);
-+        const n = need(p.layout, prompt, max_tokens);
-         const free_seq = for (p.used) |u| {
-             if (!u) break true;
-         } else false;
--        const ok = free_seq and ((p.pool.classes == 1 and n > p.pool.total()) or p.pool.fitsAny(n));
-+        const ok = free_seq and (n > p.pool.total() or p.pool.fits(n));
-         p.noteWait(n, prompt, max_tokens, ok, free_seq);
-         return ok;
-     }
-@@ -294,10 +276,8 @@ pub const Pages = struct {
-         if (!p.paged(slot) or p.used[slot]) return error.SlotTaken;
-         const n = need(p.layout, prompt, max_tokens);
-         if (n > tableLen(p.e.capacity) or adopted.len > n) return error.PromptTooLong;
--        if (p.pool.classes > 1 and n > p.pool.classCap()) return error.ClassTooSmall; // not LaneMemory: never requeued
--        const reply = if (p.pool.classes > 1) max_tokens else p.replyFor(prompt, max_tokens) orelse return error.PoolTooSmall;
--        const m = need(p.layout, prompt, reply);
--        if (adopted.len > m) return error.PoolTooSmall;
-+        if (n > p.pool.total()) return error.PoolTooSmall; // never fits, even with every other stream done
-+if (p.pool.classes > 1 and n > p.pool.classCap()) return error.ClassTooSmall; // not LaneMemory: never requeued
-         const in = owner orelse if (adopted.len > 0) adopted[0] % p.pool.classes else null; // a resume keeps its class
-         if (in) |c| if (c >= p.pool.classes) return error.BadStep;
-         for (adopted) |id| if (id % p.pool.classes != in.?) return error.ResidueMismatch; // one class a lease
-@@ -338,7 +318,8 @@ pub const Pages = struct {
+         const capped = if (p.pool.classes > 1) max_tokens else p.replyFor(prompt, max_tokens) orelse max_tokens;
+         const n = need(p.layout, prompt, capped);
+@@ -338,7 +341,8 @@ pub const Pages = struct {
  
      /// The slot's sequence reaches its pages' rows (past the `kept` first, NaN first under TF_KV_POISON).
      fn mapped(p: *Pages, slot: u32, ids: []const u32, kept: usize) !void {
