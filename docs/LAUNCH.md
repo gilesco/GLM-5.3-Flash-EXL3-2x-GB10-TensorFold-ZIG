@@ -7958,3 +7958,57 @@ re-cut, the round-trip re-verified GREEN byte-exact, and the
 rebuild is running. Two gate catches in two builds: the compile
 gate is not a formality after a rebase — it is the only
 instrument in the chain that reads the whole tree at once.
+
+## (round 202, cont. 21) THE EIGHTEENTH BUMP QUALIFIES AND IS PROMOTED: v1.4.2 LIVE (2026-12-10)
+
+**The window** (campaign-20261210-104542, rc=0): the battery ran every
+gate on v1.4.2 + the re-anchored store + the inert instrument —
+- **The same-bits greedy witness `80cc3802…` IDENTICAL** — the
+  NINETEENTH consecutive, and the first one on the engine where the
+  fp8-pages marriage is upstream-native.
+- **The §2 content gates ALL PASS** (g1 determinism, g2
+  drafted=plain, g3 resumed=fresh, g4 concurrent=solo, g5 sampled
+  NOTE) — zero strict-TF_ refusals at boot.
+- **Hardmode 94 ×2** on the v3.2.0 frame — the boundary holds.
+- **The vision suite 4/4.**
+- **The walls 86/90 s** — in band vs the 83-row (the prepare's first
+  load rode the new engine; the loading row stands).
+- **The value bracket 75.9/73.1** vs the anchor 74.5: arm 1
+  in-band, arm 2 below — **no row move** (the rule: both arms must
+  agree beyond the band); the def2 drift recorded as the value
+  finding.
+- The v142val compile gate caught TWO staging defects before the
+  window: the stateSizes arity (the 6-arg call against the 7-param
+  signature) and the pointless-discard error that fix introduced —
+  both folded into the 003 re-cut; the round-trip GREEN byte-exact
+  after each.
+
+**The promotion sequence** (the round-187/202 pattern, all steps
+this sitting):
+1. The production store synced — **ALL 18 MEMBERS MATCH** the
+   testing store byte-for-byte (the all-member cmp), and the image
+   staging re-staged to the same bytes.
+2. The knobs + the rank secret verified present in the production
+   local.sh (the pre-promotion checklist).
+3. The pin moved to `4781e2836f6f…` through git's own
+   rev-parse-into-a-variable output (the round-187 lesson held —
+   no transcription slip).
+4. The promotion commit (064aaf2 on the production checkout).
+5. **The serving swap**: stop + start through production's own
+   scripts — the prepare staged **18 patches** at commit
+   `4781e2836f6f…`, healthy on 8000 in 101 s.
+6. **The boot witness probe holds**: the manual smoke (production's
+   start.sh does not carry the round-202 boot smoke — the adoption
+   lives on the testing line's start.sh) returned
+   `80cc3802da241e4c…` — **the NINETEENTH consecutive**, the
+   coherence check GREEN on the promoted serve.
+7. The copy-out default verified live: `TF_KV_SHARE=` empty in the
+   serving container's env, the pool whole at 4100 pages.
+8. The release watch PIN_TAG moved to v1.4.2.
+
+**The state**: production serves v1.4.2 natively (the fp8-pages
+marriage upstream-native, no fork patch carrying it); the line's
+load-bearing fork-only member is retired into upstream. The v1.4.2
+GLM-CUDA levers (`MTP_CHAIN`, `DFLASH2_ONE_SYNC`, `COPY_SHARE`,
+`REQUEST_STARTS`) ride the base inert — their value briefs front
+the user next, with the EAQ Dense v3 decision.
