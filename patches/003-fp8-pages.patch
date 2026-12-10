@@ -67,12 +67,12 @@ receipted on that tree.
 
 
 REGEN-NOTE (2026-12-10, the v1.4.2 rebase): the body regenerated from the
-fixed compose ground 758bce6cb — the three-way merges resolved to the base
+fixed compose ground 5d105de98 — the three-way merges resolved to the base
 where upstream's #6250 is native (the fp8-pages template order, the kernel
 definitions, v1.4.2's admission surface) and to our store where our members
 carry substance the base lacks (CHUNK_THREADS + the fetch8/store8 pipeline,
-the pageCacheBytes fp8 layout, the TF_GLM_LAUNCH_SYNC instrument with
-validateDynamicShared kept); the 18-member round-trip GREEN on the fresh
+the pageCacheBytes fp8 layout with the head-conditional ring keep, the
+admission surface kept); the 18-member round-trip GREEN on the fresh
 worktree, byte-exact against the committed ground.
 
 
@@ -964,7 +964,7 @@ index 6e43f7952..34aa26c2d 100644
      const v = text orelse "auto";
      if (std.mem.eql(u8, v, "auto")) return world >= 2 and !kv8;
 diff --git a/zig/src/families/glm/cuda_state.zig b/zig/src/families/glm/cuda_state.zig
-index 7fe6c9c2a..3bd5f14ac 100644
+index 7fe6c9c2a..4b4dee380 100644
 --- a/zig/src/families/glm/cuda_state.zig
 +++ b/zig/src/families/glm/cuda_state.zig
 @@ -72,17 +72,40 @@ pub fn latentPageBytesOf(w: *const weights.Weights, kv8: bool, head: bool) u64 {
@@ -1051,7 +1051,7 @@ index 7fe6c9c2a..3bd5f14ac 100644
 +
 +    pub fn pagedBytesOf(gpa: std.mem.Allocator, w: *const weights.Weights, capacity: usize, pages: usize, kv8: bool, head: bool, split: bool) !usize {
 +        _ = head; // the head's rows are the pages' part on this tree: the flag does not move the fixed bytes
-+        const sizes = try stateSizes(gpa, w, capacity, kv8, pages, split);
++        const sizes = try stateSizes(gpa, w, capacity, kv8, pages, split, head);
          defer gpa.free(sizes);
          var total: usize = 0;
          for (sizes) |n| total += std.mem.alignForward(usize, n, 256);
