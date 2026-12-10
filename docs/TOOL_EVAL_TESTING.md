@@ -1759,3 +1759,19 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   Production serves v1.3.10 live (coherence-verified; the
   fingerprint gate re-prepared on the pin + store change
   automatically — the round-181 fix working).
+
+## Round 202, cont. 19-21 (2026-12-10) — the v1.4.2 rebase, the battery, the promotion
+
+- [x] **THE EIGHTEENTH BUMP QUALIFIED AND PROMOTED** (the v142val battery,
+  campaign-20261210-104542, the 18-member store on v1.4.2 4781e283): the
+  same-bits greedy witness IDENTICAL (the NINETEENTH consecutive), the S2
+  gates ALL PASS, hardmode 94 x2 on the v3.2.0 frame, the vision 4/4, the
+  walls 86/90 s, the value bracket 75.9/73.1 (arm 1 in-band of the 74.5
+  anchor; no row move). The rebase's headline: **#6250 landed the fp8-pages
+  marriage UPSTREAM-NATIVE** — the line's load-bearing fork-only member is
+  retired into upstream, the mla.cuh template order restored to the base's,
+  the store re-cut three times through the compile gate's catches (the
+  stateSizes arity, the pointless discard). The promotion: the store synced
+  byte-for-byte (ALL 18 members), the pin moved through rev-parse, the
+  serving swap healthy in 101 s, the boot witness probe holds live, the
+  copy-out env verified in the serving container.
