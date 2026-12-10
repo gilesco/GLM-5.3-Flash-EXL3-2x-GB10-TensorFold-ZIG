@@ -24,8 +24,8 @@ DRY_RUN="${DRY_RUN:-0}"
 # stopped production, ran preflight+summary in 10 s, and exited rc=0). Every
 # requested phase name must appear in the script's `want` dispatch table or
 # the launch REFUSES — before production is ever stopped.
-WANT_TABLE=$(grep -oP "want \K[a-z0-9_]+" scripts/run-qualification.sh | sort \
-  -u)
+WANT_TABLE=$(grep -oP "want \K[a-z0-9_-]+" scripts/run-qualification.sh | \
+  sort -u)
 UNKNOWN=""
 for p in ${1:-preflight summary}; do
   echo "$WANT_TABLE" | grep -qx "$p" || UNKNOWN="$UNKNOWN $p"

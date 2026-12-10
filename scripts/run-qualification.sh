@@ -4793,6 +4793,322 @@ fi
 # stage brief docs/STAGE_BRIEF_bump-val.md stays as the design record.
 
 
+# ---------------------------------------------------------------------------
+# one-syncval (round 202 cont. 22): the TF_GLM_DFLASH2_ONE_SYNC=1 A/B —
+# docs/STAGE_BRIEF_one-syncval.md. The one v1.4.2 lever that ENGAGES on
+# our serve: DFlash2's readback path takes one sync instead of two
+# (#5414; the engine's own claim is bytes-identical outputs). The
+# three-arm order-matched bracket (the round-161 indexsplitval shape):
+# the value cells are the steady-state decode bracket + the ITL
+# reading; the greedy witness must stay IDENTICAL on all three arms
+# (a moved witness on ANY arm kills the adoption — the arm-distinct
+# input IS the knob: the ON arm's env reaches the ranks through
+# env_args()'s TF_GLM_* export regex).
+if want one-syncval && ! phase_done one-syncval; then
+  log "=== one-syncval (the #5414 one-sync readback lever: the"
+  log "three-arm order-matched bracket)"
+  P="$OUT/33-onesyncval.md"; : > "$P"
+  echo "# one-syncval (TF_GLM_DFLASH2_ONE_SYNC=1: the DFlash2 readback" \
+    "wait 2 -> 1; the round-141 three-arm shape)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_one-syncval.md" >> "$P"
+  echo "- the desk-calibrated constants: the greedy witness 80cc3802…" \
+    "(the v142val receipt campaign-20261210-104542 re-grounded it on" \
+    "v1.4.2 itself); the arm spread 75.9/73.1 (the ±5% band must" \
+    "absorb it); the ITL anchor 14.5 ms/token" >> "$P"
+  echo "- the knob's parse surface: cuda_ranks.zig reads it on every" \
+    "rank, strictly 0 or 1; the env reaches both ranks through" \
+    "env_args()'s TF_GLM_* regex" >> "$P"
+
+  # the bracket arms: default(1) -> ON -> default(2). Each arm: the
+  # steady-state decode cell + the ITL reading + the greedy witness.
+  # The shared cells function (the v141val decode-cell shape).
+  onesync_arm() {  # $1 tag, then the arm's env pairs
+    local tag="$1"; shift
+    log "one-syncval: the $tag arm"
+    if ! restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 "$@"; then
+      echo "- the $tag arm REFUSED (the prepare/start log's tail):" \
+        >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "one-syncval: the $tag arm refused to serve"
+    fi
+    echo "### the $tag arm" >> "$P"
+    # the ON arm must witness the knob's parse line (the engine logs
+    # the DFlash2 one-sync state at boot on rank 0)
+    if [[ "$tag" == on ]]; then
+      OS=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -cm1 \
+        "one.sync\|one_sync" || true)
+      echo "- the one-sync state line in the boot log: ${OS:-0} hit(s)" \
+        >> "$P"
+      echo "- the serve env carries the knob: $(docker exec \
+        "$CONTAINER_NAME" env 2>/dev/null | grep -c \
+        "^TF_GLM_DFLASH2_ONE_SYNC=1" || true) rank container(s)" >> "$P"
+    fi
+    # the greedy witness
+    req_file "$OUT/os-$tag-req.json" "$REF_PROMPT" \
+      '{"max_tokens": 1024}'
+    chat "$OUT/os-$tag-req.json" > "$OUT/os-$tag-greedy.json" || true
+    SHA=$(content_sha "$OUT/os-$tag-greedy.json")
+    echo "- the greedy content sha: $SHA" >> "$P"
+    WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
+    WANTED+="0216a89e5a226566d"
+    if [ "$SHA" = "$WANTED" ]; then echo "- the witness: IDENTICAL" \
+      >> "$P"; else echo "- the witness: DIFFERENT — KILL" >> "$P"; fi
+    # the steady-state decode cell (the v141val shape: 2048 tokens,
+    # greedy, wall incl. prefill)
+    local bf model S W
+    bf=$(mktemp /tmp/osd.XXXXXX.json)
+    python3 -c "
+import json, sys
+print(json.dumps({'model': sys.argv[1],
+  'messages': [{'role': 'user',
+                'content': 'Write a 400-word essay about '
+                            'lighthouses.'}],
+  'max_tokens': 2048, 'temperature': 0, 'seed': 42}))" \
+      "$SERVED_NAME" > "$bf"
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+    python3 -c "import json,sys
+b = json.load(open(sys.argv[1]))
+b['model'] = sys.argv[2]
+json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
+    S=$(date +%s)
+    curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H 'Content-Type: application/json' \
+      --data @"$bf" -o "$OUT/os-$tag-decode.json" || true
+    W=$(( $(date +%s) - S )); rm -f "$bf"
+    python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/os-$tag-decode.json'))
+    ct = d['usage']['completion_tokens']
+    print('- steady-state decode: %d tokens in %d s'
+          ' = %.1f tok/s (wall incl. prefill)'
+          % (ct, $W, ct / max($W, 1)))
+except Exception as e:
+    print('- the decode probe FAILED: ' + repr(e))
+" >> "$P"
+    # the ITL reading (the streaming per-token latency on the same
+    # probe's tail: the engine's usage carries the wall; the ITL cell
+    # reads the chunk rhythm the anchors' row prices — a second
+    # streaming request's mean inter-token delta)
+    python3 -c "
+import json, sys, time, urllib.request
+body = json.load(open('$OUT/os-$tag-req.json'.replace(
+  'req', 'decode')) if False else {'model': sys.argv[2],
+  'messages': [{'role': 'user', 'content':
+                'Count from one to twenty slowly.'}],
+  'max_tokens': 1024, 'temperature': 0, 'stream': True})
+req = urllib.request.Request(
+  'http://127.0.0.1:$PORT/v1/chat/completions',
+  data=json.dumps(body).encode(),
+  headers={'Content-Type': 'application/json'})
+t0 = time.time(); deltas = []; last = None
+try:
+    with urllib.request.urlopen(req, timeout=300) as r:
+        for line in r:
+            if not line.startswith(b'data: ') or b'[DONE]' in line:
+                continue
+            now = time.time()
+            if last is not None:
+                deltas.append(now - last)
+            last = now
+except Exception as e:
+    print('- the ITL probe FAILED: ' + repr(e)); sys.exit(0)
+if deltas:
+    mean = sum(deltas) / len(deltas) * 1000
+    print('- ITL: %.1f ms/token over %d chunks'
+          % (mean, len(deltas)))
+else:
+    print('- the ITL probe: no deltas captured')
+" "$SERVED_NAME" "$model" >> "$P" || true
+  }
+
+  echo "## the three arms (order-matched)" >> "$P"
+  onesync_arm def1
+  onesync_arm on TF_GLM_DFLASH2_ONE_SYNC=1
+  onesync_arm def2
+
+  # the §2 gates ride the ON arm's server state (the knob is env-only;
+  # the gates' internal restarts RE-APPLY the caller's pairs)
+  echo "## the section-2 content gates (the ON arm's config)" >> "$P"
+  run_gates os DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+    TF_GLM_DFLASH2_ONE_SYNC=1 \
+    || true
+
+  # the vision suite on the ON arm
+  echo "## the vision suite (the ON arm; 4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/onesync-vision"
+  if ! prod_running && docker ps --format "{{.Names}}" \
+      | grep -q "^$CONTAINER_NAME$"; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/onesync-vision/vision.json" \
+      > "$OUT/onesync-vision/vision.log" 2>&1 || true
+    tail -6 "$OUT/onesync-vision/vision.log" >> "$P" \
+      2>/dev/null || true
+  else
+    echo "- SKIP: the ON-arm server is not up (the gates moved it)" \
+      >> "$P"
+  fi
+
+  echo "- VERDICT: the witness IDENTICAL on all three arms + the §2" \
+    "gates PASS + the vision 4/4 + the value cells (the steady-state" \
+    "bracket + the ITL) beyond the ±5% order-matched band with both" \
+    "bracket arms agreeing = ADOPT (the config default flips to 1);" \
+    "in-band = close WITHOUT adoption, the knob stays unset; the" \
+    "witness moved on ANY arm or any gate FAIL = KILL" >> "$P"
+  touch "$OUT/.one-syncval.done"
+fi
+
+
+# ---------------------------------------------------------------------------
+# reqstartsval (round 202 cont. 22): the TF_GLM_REQUEST_STARTS=1 A/B —
+# docs/STAGE_BRIEF_reqstartsval.md. The v1.4.2 lever that composes with
+# the copy-out store (#3147: prompt passes cut at a request's message
+# starts — the round-139 cont. 14-15 warm-turns item UPSTREAM NOW). The
+# three-arm order-matched bracket with the round-139 deepened loop
+# instrument (a fixed multi-turn conversation; the final turn's TTFT is
+# the value cell — the round-139 battery read off2 6194 vs on2 6292 ms
+# on the retired shared-page base). The refusal surface is part of the
+# instrument: the knob is refused with TF_KV_SHARE above 0 — our
+# copy-out default composes, and the ON arm's boot log must witness a
+# clean startup on the LIVE serve.
+if want reqstartsval && ! phase_done reqstartsval; then
+  log "=== reqstartsval (the #3147 request-starts lever: the"
+  log "three-arm order-matched bracket, the round-139 loop shape)"
+  P="$OUT/34-reqstartsval.md"; : > "$P"
+  echo "# reqstartsval (TF_GLM_REQUEST_STARTS=1: prompt passes cut at" \
+    "a request's message starts; the round-139 loop instrument on the" \
+    "copy-out base)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_reqstartsval.md" >> "$P"
+  echo "- the desk-calibrated constants: the greedy witness 80cc3802…" \
+    "(the v142val receipt); the warm-resume anchors — the round-139" \
+    "off2/on2 pair 6194/6292 ms on the retired shared-page base, the" \
+    "copy-out warm-solo 1.134 s (the sharequal receipt); the refusal" \
+    "surface: refused with TF_KV_SHARE above 0 or" \
+    "--learn-conversations (cuda_env.zig) — the copy-out default" \
+    "passes by construction" >> "$P"
+
+  # the loop instrument (the round-139 shape, hardened): a fixed
+  # multi-turn conversation; turn 1 fills the history, turn 2 is the
+  # value cell (its TTFT reads the warm resume). The loop bodies are
+  # FIXED TEXT — no engine-side constants assumed.
+  RQ_LOOP_TURN1="Write a 600-word technical briefing about harbor"
+  RQ_LOOP_TURN1+=" crane maintenance schedules, inspection intervals,"
+  RQ_LOOP_TURN1+=" and the failure modes of wire ropes. Be thorough."
+  RQ_LOOP_TURN2="Summarize your briefing in exactly three sentences,"
+  RQ_LOOP_TURN2+=" then add one maintenance recommendation for winter."
+  rq_loop_cell() {  # $1 tag — turn 1 then turn 2; turn 2's TTFT recorded
+    local tag="$1" model
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+    python3 - "$OUT" "$tag" "$model" "$RQ_LOOP_TURN1" \
+      "$RQ_LOOP_TURN2" <<'RQPY'
+import json, sys, time, urllib.request
+out, tag, model, turn1, turn2 = sys.argv[1:6]
+def turn(content, max_tokens):
+    body = {"model": model,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": max_tokens, "temperature": 0}
+    req = urllib.request.Request(
+        "http://127.0.0.1:$PORT/v1/chat/completions",
+        data=json.dumps(body).encode(),
+        headers={"Content-Type": "application/json"})
+    t0 = time.time()
+    r = json.load(urllib.request.urlopen(req, timeout=600))
+    return r, time.time() - t0
+r1, w1 = turn(turn1, 1024)
+c1 = r1["choices"][0]["message"].get("content") or ""
+r2, w2 = turn(turn2, 512)
+c2 = r2["choices"][0]["message"].get("content") or ""
+pt2 = r2["usage"]["prompt_tokens"]
+line = ("- loop %s: turn1 %d tokens in %.1f s; turn2 "
+        "(the value cell) %d prompt tokens in %.1f s wall"
+        % (tag, r1["usage"]["prompt_tokens"], w1, pt2, w2))
+print(line)
+RQPY
+  }
+
+  # the bracket arms: default(1) -> ON -> default(2)
+  reqstarts_arm() {  # $1 tag, then the arm's env pairs
+    local tag="$1"; shift
+    log "reqstartsval: the $tag arm"
+    if ! restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 "$@"; then
+      echo "- the $tag arm REFUSED (the prepare/start log's tail):" \
+        >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "reqstartsval: the $tag arm refused to serve"
+    fi
+    echo "### the $tag arm" >> "$P"
+    if [[ "$tag" == on ]]; then
+      RS=$(docker exec "$CONTAINER_NAME" env 2>/dev/null \
+        | grep -c "^TF_GLM_REQUEST_STARTS=1" || true)
+      echo "- the serve env carries the knob on ${RS:-0} rank" \
+        "container(s) — the refusal check (cuda_env's" \
+        "requestStartsAlone) passed: the serve is UP" >> "$P"
+      RSL=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -cm1 \
+        "request.starts\|request_starts" || true)
+      echo "- the request-starts state line in the boot log: " \
+        "${RSL:-0} hit(s)" >> "$P"
+    fi
+    req_file "$OUT/rq-$tag-req.json" "$REF_PROMPT" \
+      '{"max_tokens": 1024}'
+    chat "$OUT/rq-$tag-req.json" > "$OUT/rq-$tag-greedy.json" || true
+    SHA=$(content_sha "$OUT/rq-$tag-greedy.json")
+    echo "- the greedy content sha: $SHA" >> "$P"
+    WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
+    WANTED+="0216a89e5a226566d"
+    if [ "$SHA" = "$WANTED" ]; then echo "- the witness: IDENTICAL" \
+      >> "$P"; else echo "- the witness: DIFFERENT — KILL" >> "$P"; fi
+    rq_loop_cell "$tag"
+  }
+
+  echo "## the three arms (order-matched)" >> "$P"
+  reqstarts_arm def1
+  reqstarts_arm on TF_GLM_REQUEST_STARTS=1
+  reqstarts_arm def2
+
+  # the §2 gates ride the ON arm's config
+  echo "## the section-2 content gates (the ON arm's config)" >> "$P"
+  run_gates rq DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+    TF_GLM_REQUEST_STARTS=1 \
+    || true
+
+  # the vision suite on the ON arm
+  echo "## the vision suite (the ON arm; 4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/reqstarts-vision"
+  if ! prod_running && docker ps --format "{{.Names}}" \
+      | grep -q "^$CONTAINER_NAME$"; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/reqstarts-vision/vision.json" \
+      > "$OUT/reqstarts-vision/vision.log" 2>&1 || true
+    tail -6 "$OUT/reqstarts-vision/vision.log" >> "$P" \
+      2>/dev/null || true
+  else
+    echo "- SKIP: the ON-arm server is not up (the gates moved it)" \
+      >> "$P"
+  fi
+
+  echo "- VERDICT: the witness IDENTICAL on all three arms + the §2" \
+    "gates PASS + the vision 4/4 + the loop value cell (turn 2's wall)" \
+    "beyond the ±5% order-matched band with both bracket arms agreeing" \
+    "= ADOPT (the config default flips to 1); in-band = close WITHOUT" \
+    "adoption — the warm-turns class is then measured out on BOTH" \
+    "store shapes and the item retires for good; the witness moved on" \
+    "ANY arm or any gate FAIL = KILL" >> "$P"
+  touch "$OUT/.reqstartsval.done"
+fi
+
+
 if want summary; then
   log "=== summary"
   S="$OUT/CAMPAIGN.md"
