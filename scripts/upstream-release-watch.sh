@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 : "${OPENCODE_UNIT:?set OPENCODE_UNIT (the opencode server systemd unit path) in scripts/local.sh}"
 LOG="$HOME/upstream-release-watch.log"
 MARKER="$HOME/.upstream-release-last-poked"
-PIN_TAG="v1.4.1"  # the promoted pin (the seventeenth bump: the #6975
+PIN_TAG="v1.4.2"  # the promoted pin (the seventeenth bump: the #6975
                   # admission refusals + the fp32 repetition_penalty +
                   # the #2856 batched MTP drafts ride; the fp8-pages
                   # marriage holds — #3064 stayed closed)
