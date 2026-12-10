@@ -1775,3 +1775,24 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   byte-for-byte (ALL 18 members), the pin moved through rev-parse, the
   serving swap healthy in 101 s, the boot witness probe holds live, the
   copy-out env verified in the serving container.
+
+## Open items — round 202 cont. 22 (2026-12-10)
+
+- [ ] **THE FOUR v1.4.2 OPT-IN LEVERS — BRIEFED, AWAITING THE USER'S PICKS**
+  (the desk-check at the v1.4.2 tag, no window spent): `TF_GLM_DFLASH2_ONE_SYNC`
+  engages on our DFlash2 serve (the brief docs/STAGE_BRIEF_one-syncval.md —
+  the ITL/steady-state A/B, the round-141 three-arm shape);
+  `TF_GLM_REQUEST_STARTS` composes with the copy-out store (the brief
+  docs/STAGE_BRIEF_reqstartsval.md — the warm multi-turn resume
+  instrument, the round-139 warmturnsqual shape on the new base);
+  `TF_GLM_MTP_CHAIN` is desk-closed INERT (the engine's gate requires
+  `!o.drafter`; we serve DFlash2) and `TF_GLM_COPY_SHARE` is
+  desk-closed REFUSED (needs `TF_GLM_COPIES=1` first — two value
+  questions in one window is refused) — both value questions and their
+  re-open conditions recorded in docs/STAGE_BRIEF_levers-desk-closed.md.
+- [ ] **THE EAQ DENSE V3 DECISION** (the brief docs/DECISION_EAQ-dense-v3.md):
+  three options — wait for PR #6249 to mainline / adopt now as a store
+  member / measure-only on the testing line. The desk recommends
+  measure-only (our receipts on our shape before any promotion
+  decision; the witness re-cuts and the anchors re-ground only if
+  promoted). The user picks.

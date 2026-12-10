@@ -727,7 +727,9 @@ the table/queue (the Mia pair, kindlingai); two were scanned new
    on a post-v1.3.8 main commit, closely derived from the Mia 1104
    lineage but on OUR engine line. Genuinely new to us:
    - **THE EAQ DENSE V3 LINE (their 0001 + 0006 + the HF pack + the
-     quantizer)**: a sequential-calibration dense-projection quantizer
+     quantizer)** — the DECISION BRIEF is written:
+     docs/DECISION_EAQ-dense-v3.md (three options; the desk recommends
+     measure-only). A sequential-calibration dense-projection quantizer
      — all 119 ungrouped dense projections at 8 bpw, 197 grouped at 6,
      calibrated on 327,680 real tokens; BF16-parity NLL 1.50665 vs Q8's
      1.50609 (0.12σ), HumanEval 96.0% on 860 samples, and their
