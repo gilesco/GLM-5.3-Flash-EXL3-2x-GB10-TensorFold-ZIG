@@ -8400,3 +8400,26 @@ arm IDENTICAL at `80cc3802…`, 75.9 tok/s):
 
 **The re-launch**: denseval summary — only after the desk-gate build
 passes CLEAN.
+
+## (round 202, cont. 32) THE DESK GATE'S FIRST CATCH — THE TILE
+## SWITCH, ZERO WINDOWS (2026-12-10)
+
+**The desk-gate build** (the compile gate's exact command, run
+desk-side in /tmp/deskgate with production live throughout):
+- **The catch**: `cuda_tile.zig:39` — switch must handle all
+  possibilities: the `addProj` switch over `projection.Proj` did not
+  handle the renamed `dense`/`dense_pair` members. The same
+  exhaustive-switch class as the mtp_load catch, in the sixth file
+  that switches over the head union.
+- **The v8 fix**: the `addProj` switch's empty arm extended with
+  `.dense, .dense_pair` (the exl3-quantized weights never read as
+  bf16 tiles). The round-trip GREEN both ways against the composed
+  tree (the round-trip harness itself fixed: `git apply
+  --allow-empty` for the empty-body provenance members — the
+  un-guarded loop had been silently skipping them).
+- **The cost**: zero windows, zero production stops. Five windows
+  caught five classes; the desk gate caught the sixth at ~10 minutes
+  of CPU while opencode kept serving. The discipline is working.
+
+**The re-launch**: denseval summary — only after the desk-gate build
+passes CLEAN.
