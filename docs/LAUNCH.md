@@ -8151,3 +8151,47 @@ assistant turn-1 reply, user turn-2 question]. The desk-test
 against the live serve: turn-2 prompt **2,434 tokens** (the
 history threaded — vs 31 before), the thread witness TRUE. The
 floor check now verifies the threading, not the fill delivery.
+
+## (round 202, cont. 25) THE REQSTARTSVAL FOURTH STAGING COMPLETED —
+## CLOSED IN-BAND; THE WARM-TURNS CLASS IS MEASURED OUT ON BOTH
+## STORE SHAPES; THE INSTRUMENT LESSON BANKED (2026-12-10)
+
+**The window** (campaign-20261210-161627, `reqstartsval summary`,
+rc=0 — the FIRST clean completion of the A/B after three staged
+voids; production restored healthy in 82 s):
+
+- **The witness `80cc3802…` IDENTICAL on all three arms** — on the
+  copy-out serve this run (the round-202-cont-16 rule applied: the
+  `TF_KV_SHARE=` pairs held; NO engine refusal).
+- **The §2 gates ALL PASS** (g1-g4 + the g5 note); **the vision
+  4/4**.
+- **The threading fix held**: turn-2's prompt carried 4,319 tokens
+  on every arm (the floor 4,000) — the loop value cell measured a
+  real multi-turn history on all three arms.
+- **THE VALUE CELL: def1 11.1 / ON 11.1 / def2 11.3 s — the ON arm
+  −0.89% vs the bracket mean 11.20, dead inside the ±5%
+  order-matched band.** The ruling: `TF_GLM_REQUEST_STARTS` buys
+  nothing at our shape on the copy-out store — the same verdict
+  the round-139 cont. 15 battery reached on the shared-page store
+  (off2 6,194 / on2 6,292 ms). The mechanism is now **measured out
+  on BOTH store shapes**: the copy-out store's own resume path
+  (the radix keeps through the host copy-out) already carries what
+  the warm pass adds. The brief's kill criterion fired as
+  written: close WITHOUT adoption — **the warm-turns class
+  retires for good**; `TF_GLM_REQUEST_STARTS` STAYS UNSET.
+- **The ON-arm boot log carried no request-starts banner** (the
+  env witness confirmed the knob reached the container; the
+  engine prints no boot line for it) — the value cells are the
+  engagement witness, and they read flat.
+
+**The instrument lesson banked**: the four-void arc (the `$PORT`
+heredoc → the missed `TF_KV_SHARE=` arm rule → the unthreaded
+conversation → the clean run) is the desk-test-before-launch rule
+earning its keep the hard way — every instrument change now runs
+its live-serve desk test BEFORE the window, and the self-check
+(floor 4,000) died void 3 on its first live catch instead of
+burning two arms on a broken shape.
+
+**The state**: no config change; the defaults stand; production
+serves v1.4.2 + the copy-out store live throughout. No row move
+(the value cell in-band; the anchors untouched).

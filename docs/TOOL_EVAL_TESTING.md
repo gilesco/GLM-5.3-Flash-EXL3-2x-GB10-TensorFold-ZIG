@@ -1798,8 +1798,9 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   desk-closed REFUSED (needs `TF_GLM_COPIES=1` first — two value
   questions in one window is refused) — both value questions and their
   re-open conditions recorded in docs/STAGE_BRIEF_levers-desk-closed.md.
-- [ ] **THE REQSTARTSVAL A/B VOIDED THREE TIMES — RE-STAGED WITH
-  THE THREADED-CONVERSATION FIX** (rounds 202 cont. 22-24):
+- [x] **THE REQSTARTSVAL A/B CLOSED IN-BAND — THE WARM-TURNS
+  CLASS RETIRES FOR GOOD** (rounds 202 cont. 22-25, four
+  stagings: three voids then the clean run):
   void 1 (campaign-20261210-150814) died on the loop cell's
   `$PORT`-in-heredoc bug; void 2 (campaign-20261210-154227) died
   on the ENGINE'S OWN REFUSAL — the arms inherited the testing
@@ -1817,7 +1818,16 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   single-message request — the history never carried). The fix:
   turn-2's messages array threads [user fill, assistant reply,
   user question]; the desk-test against the live serve reads
-  turn-2 prompt 2,434 tokens (the thread witness TRUE).
+  turn-2 prompt 2,434 tokens (the thread witness TRUE). THE CLEAN
+  RUN (campaign-20261210-161627, rc=0): the witness `80cc3802…`
+  IDENTICAL on all three arms on the copy-out serve, the §2 gates
+  ALL PASS, the vision 4/4, turn-2 prompt 4,319 tokens on every
+  arm — and the VALUE CELL def1 11.1 / ON 11.1 / def2 11.3 s:
+  −0.89% vs the bracket mean, dead inside the ±5% band.
+  `TF_GLM_REQUEST_STARTS` buys nothing on the copy-out store —
+  the same verdict the round-139 battery reached on the
+  shared-page store; the mechanism is measured out on BOTH store
+  shapes; the knob STAYS UNSET.
 - [ ] **THE EAQ DENSE V3 DECISION** (the brief docs/DECISION_EAQ-dense-v3.md):
   three options — wait for PR #6249 to mainline / adopt now as a store
   member / measure-only on the testing line. The desk recommends
