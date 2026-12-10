@@ -22,20 +22,22 @@ nothing but docker, ssh and the NVIDIA driver.
   paged KV, the copy-out kept-state store** (`TF_KV_SHARE` empty — the
   round-202-cont-16 (user) ruling; the shared-page store carried the
   giant-cell crash and is retired from the default).
-- **Engine**: TensorFold **v1.4.1** + **the adopted 17-patch store
+- **Engine**: TensorFold **v1.4.2** + **the adopted 17-patch store
   re-anchored + the 023-launchsync instrument** (`PATCHES` below; each
   patch's full record: [patches/README.md](patches/README.md); the store
-  replay is proven byte-exact — pristine v1.4.1 + the store = the composed
-  tree; the fp8-pages marriage holds on every release — upstream still
-  refuses fp8-on-pages, so the fork's paged path stays load-bearing).
+  replay is proven byte-exact — pristine v1.4.2 + the store = the composed
+  tree; the fp8-pages marriage is upstream-native on this engine —
+  #6250 landed the paged E4M3 path mainline, and the line's
+  load-bearing fork-only member is retired into upstream).
   The v1.3.8 shared-expert overlap defect is held off by the **#5679
   restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in
   local.sh — the bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round
-  177). **The seventeenth bump (v1.4.1, 2ff9f5c33, 2026-12-08)
+  177). **The eighteenth bump (v1.4.2, 4781e2836f6f, 2026-12-10)
   QUALIFIED and is promoted live**: the witness `80cc3802…` IDENTICAL
-  (the seventeenth consecutive), the §2 gates ALL PASS, hardmode 94 ×2
-  on the v3.2.0 frame, the vision 4/4, the walls 83/84, the value
-  bracket 75.9/75.9 — in-band (±5% of the 74.5 anchor), no row move.
+  (the nineteenth consecutive), the §2 gates ALL PASS, hardmode 94 ×2
+  on the v3.2.0 frame, the vision 4/4, the walls 86/90, the value
+  bracket 75.9/73.1 — arm 1 in-band of the 74.5 anchor, no row move
+  (the v142val battery, campaign-20261210-104542).
   **The giant-cell defect SOLVED and the copy-out store promoted
   (the (user) round-202-cont-16 ruling, 2026-12-09)**: the
   giantshare A/B named the shared-page kept-state store path as the
