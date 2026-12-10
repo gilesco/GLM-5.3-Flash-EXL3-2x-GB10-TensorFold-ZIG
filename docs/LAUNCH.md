@@ -8240,3 +8240,42 @@ branch tip 60de287a, 2026-12-07); the engine refuses/warns on a
 missing pack (the review fix); the bit-inert-when-unset contract is
 the PR's own claim, and the OFF arms will witness it (the greedy
 sha must hold `80cc3802…` on both).
+
+## (round 202, cont. 27) THE DENSEVAL FIRST VOID — THE COMPILE GATE'S
+## CATCH: THE STORE MEMBER WAS COMPOSED AGAINST THE WRONG BASE (2026-12-10)
+
+**The window** (campaign-20261210-165133, `denseval summary`, rc=1 —
+the compile gate caught the defect BEFORE any GPU work; production
+restored healthy in 88 s; the def1 arm ran its bracket cell first:
+**the witness `80cc3802…` IDENTICAL, steady-state 73.1 tok/s** — the
+OFF arm is the standing config and behaved exactly as the standing
+serve):
+
+- **The on arm REFUSED at the image build**: `PATCH FAILED:
+  024-dense-exl3.patch` — the member applies onto pristine v1.4.2
+  but NOT onto the composed tree (the 18 members first, then 024).
+  Three files conflict: cuda_forward.zig:205, cuda_kda_block.zig:152,
+  cuda_ranks.zig:31 — the members 001/012 changed the exact hunks
+  the PR diff context expected.
+- **ROOT CAUSE (mine)**: my compose used `git apply -3` of the PR
+  diff onto PRISTINE v1.4.2 — the round-trip I verified was against
+  pristine, not the composed tree. Worse: the -3 resolution
+  DROPPED ours-side hunks wholesale (2,424 deleted lines vs the
+  true composed tree — the numerics lines from 001 among them).
+- **THE FIX**: the compose redone as a **real git cherry-pick
+  merge** — the 18 members applied as ONE commit on v1.4.2, then
+  the four PR commits cherry-picked on top (the true 3-way merge;
+  the ours side survives inside hunks — the numerics lines
+  verified present). The regenerated `024-dense-exl3.patch` is the
+  diff composed→picked, and **the round-trip is GREEN against the
+  plain-apply composed tree both ways** — the property the build's
+  apply sequence actually exercises.
+- **The lesson (the instrument)**: a store member's round-trip must
+  be verified against the BASE THE BUILD APPLIES IT ON — the
+  composed tree, not pristine. The -3 shortcut is not a merge: it
+  silently drops ours-side context inside conflicted hunks. The
+  cherry-pick merge is the tool for composing a feature onto a
+  patched tree.
+
+**The re-launch**: denseval summary — the compile gate re-runs in
+the window prepare against the corrected member.
