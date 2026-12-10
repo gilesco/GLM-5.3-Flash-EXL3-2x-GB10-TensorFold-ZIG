@@ -114,6 +114,12 @@ REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the compos
 
 REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at a9efe7023 — the instrument knob renamed TF_LAUNCH_SYNC -> TF_GLM_LAUNCH_SYNC: the env-forward prefix rule carries TF_GLM_ natively; the round-139 knob name rides inside the diagnostics line text) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
 
+REGEN-NOTE (2026-12-09, the v1.4.2 rebase): the body regenerated from the
+compose ground f439dca83 (the three-way merge against the base — the
+fp8-pages substance is upstream-native now, #6250; the round-trip GREEN
+on the fresh worktree, zero diffs against the committed store).
+
+
 diff --git a/zig/kernels/cuda/glm_glue.cu b/zig/kernels/cuda/glm_glue.cu
 index 27ec32eb9..b0183d9d2 100644
 --- a/zig/kernels/cuda/glm_glue.cu
@@ -290,10 +296,10 @@ index 000000000..7378c6ed4
 +}
 +
 diff --git a/zig/src/families/glm/cuda_engine.zig b/zig/src/families/glm/cuda_engine.zig
-index 2ab749982..84d8ef3a3 100644
+index fc3339f1a..955a04606 100644
 --- a/zig/src/families/glm/cuda_engine.zig
 +++ b/zig/src/families/glm/cuda_engine.zig
-@@ -78,6 +78,7 @@ pub const Engine = struct {
+@@ -79,6 +79,7 @@ pub const Engine = struct {
      m: fw.Modules,
      stream: cuda.Stream,
      pieces: fw.Pieces,
@@ -301,16 +307,16 @@ index 2ab749982..84d8ef3a3 100644
      w: weights.Weights,
      bp: fw.Buffers, // prompt chunks
      pair: ?prompt_pair.Pair = null, // TF_GLM_PROMPT_PAIR: a paired prompt step's second chunk
-@@ -180,7 +181,7 @@ pub const Engine = struct {
+@@ -183,7 +184,7 @@ pub const Engine = struct {
          if (o.settings.layers > c.layers) return error.BadLayers;
          const layers = try a.alloc(u32, if (o.settings.layers > 0) o.settings.layers else c.layers);
          for (layers, 0..) |*l, i| l.* = @intCast(i);
--        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .group = null, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp, .graphs = if (o.settings.graphs) .{} else null };
+-        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .group = null, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp, .graphs = if (o.settings.graphs) .{} else null, .snap_drafter = rank == 0 and @import("cuda_env.zig").requestStarts() };
 +        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .group = null, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .moe_fuse = envOn("TF_GLM_MOE_FUSE"), .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp, .graphs = if (o.settings.graphs) .{} else null };
          // The engine copy owns mutable mul1 scratch before weights.load can reserve or grow it.
          m.mul1 = null;
          errdefer if (e.m.mul1) |*r| r.deinit();
-@@ -207,6 +208,7 @@ pub const Engine = struct {
+@@ -213,6 +214,7 @@ pub const Engine = struct {
          }
          e.bp = if (joint_experts) try fw.Buffers.initPairExperts(d, &e.w, prompt_solo.bufferRows(o.settings.solo), o.capacity) else try fw.Buffers.init(d, &e.w, prompt_solo.bufferRows(o.settings.solo), true, o.capacity);
          errdefer e.bp.deinit();
@@ -318,7 +324,7 @@ index 2ab749982..84d8ef3a3 100644
          if (o.settings.solo and rank == 0) std.log.info("glm: prompt passes of {d} rows, {d} while another stream decodes", .{ fw.solo_rows, fw.prefill_rows });
          if (world > 1 and rank == 0) std.log.info("glm: a prompt chunk's exchanges in {d} row pieces", .{o.settings.pieces});
          if (pair) e.pair = try prompt_pair.Pair.init(d, &e.w, &e.bp, &e.pieces, o.capacity, joint_experts);
-@@ -253,12 +255,14 @@ pub const Engine = struct {
+@@ -259,12 +261,14 @@ pub const Engine = struct {
          errdefer e.shared_buf.free();
          if (o.settings.bi and rank == 0) std.log.info("glm: a split piece's partials relayed along both ring directions (TF_GLM_PREFILL_REDUCE=bi; the fold is ring's)", .{});
          errdefer @import("cuda_load_owner.zig").drain(stream, d);
@@ -333,7 +339,7 @@ index 2ab749982..84d8ef3a3 100644
          if (e.shared_side) |*side| side.deinit();
          held_shares.deinit(e);
          e.processor_rows.deinit();
-@@ -306,6 +310,20 @@ pub const Engine = struct {
+@@ -312,6 +316,20 @@ pub const Engine = struct {
          std.log.info("[tensorfold] glm: rank {d} of {d} ({s}) sums through the {t} collective (RoCE gathers {s})", .{ g.rank, g.world, from, e.collective.kind(), if (g.fast != null or g.multi != null) "on" else "off" });
      }
  
@@ -354,7 +360,7 @@ index 2ab749982..84d8ef3a3 100644
      pub fn exchange(e: *const Engine) fw.Exchange {
          if (e.local.len > 0) return .local; // the held shares meet in this process
          return .{ .nccl = .{ .lib = e.lib, .comm = e.comm, .collective = e.collective, .gather_post = if (e.group) |g| (if (e.settings.gather_post) g.fast else null) else null } };
-@@ -314,7 +332,7 @@ pub const Engine = struct {
+@@ -320,7 +338,7 @@ pub const Engine = struct {
      pub fn view(e: *Engine, b: *fw.Buffers, out: *[1]fw.Rank) fw.Forward {
          out.* = .{.{ .w = &e.w, .st = &e.cur.st, .b = b }};
          const im: ?fw.ImageRows = if (e.images) |v| .{ .v = v, .slot = e.slot } else null;
@@ -377,10 +383,10 @@ index dcb8803dc..919423e3d 100644
      if (e.drafter) |dr| for (parts, own[0..parts.len], 0..) |p, g, i| try dr.noteVerify(p.slot, g.row0, g.rows, g.st.pos, i == 0);
      var picks: [shared_rows]u32 = undefined;
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index 72b4ac735..1f57c5f85 100644
+index 83ce0292e..b12e3b166 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
-@@ -203,7 +203,10 @@ pub const Forward = struct {
+@@ -197,7 +197,10 @@ pub const Forward = struct {
      pair_experts: bool = false, // TF_GLM_PAIR_EXPERTS=1: paired NVFP4 MoE layers route both chunks together
      taps: ?taps_mod.Taps = null, // DFlash2 (--drafter): the tapped layers' rows, after each such layer
      index_split: bool = false, // TF_GLM_INDEX_SPLIT: this prompt chunk's indexer rows split across the ranks (rank 0's choice)
@@ -392,16 +398,16 @@ index 72b4ac735..1f57c5f85 100644
      l2pf: ?*const l2pf_mod.L2pf = null, // TF_GLM_L2PF: a decode window's sites read their next weights into L2
      index_share: bool = false, // TF_GLM_INDEX_SHARE: a shared window's runs over one kept prefix score it once (cuda_index_share)
      /// TF_GLM_L2PF on this forward: a decode window of this process's one rank (a prompt chunk reads at full rate).
-@@ -212,7 +215,7 @@ pub const Forward = struct {
+@@ -205,7 +208,7 @@ pub const Forward = struct {
+         return if (f.ranks.len == 1 and !f.ranks[0].b.prefill) f.l2pf else null;
      }
- 
      pub fn set(f: *const Forward) glue.Set {
 -        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
 +        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .absorb_mma = f.absorb_mma and f.ranks[0].b.prefill, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
      }
- 
      /// The layer sums' boundary (cuda_boundary.zig): every rank's fp32 partial into every gathered buffer.
-@@ -306,7 +309,7 @@ pub const Forward = struct {
+     pub fn resolve(f: *const Forward, rows: usize) !void {
+@@ -296,7 +299,7 @@ pub const Forward = struct {
      }
  
      pub fn moeKernels(f: *const Forward) moe.Kernels {
@@ -432,7 +438,7 @@ index 3600b6c24..5dcf4bf49 100644
          try experts.runPair(k.experts, a.stream, m.routed, plan, ar.b.moe.pick, ar.b.normed, br.b.normed, d, ra, rb, ar.b.moe.eact, br.b.moe.eact, ar.b.moe.ey, br.b.moe.ey, @intCast(m.count));
      }
 diff --git a/zig/src/families/glm/cuda_glue.zig b/zig/src/families/glm/cuda_glue.zig
-index 0f8b38428..6ab325bb7 100644
+index 77c239d1d..cb9ba648e 100644
 --- a/zig/src/families/glm/cuda_glue.zig
 +++ b/zig/src/families/glm/cuda_glue.zig
 @@ -7,6 +7,7 @@ const mm_mod = @import("cuda_mm.zig");
@@ -459,20 +465,8 @@ index 0f8b38428..6ab325bb7 100644
      router_tile: cuda.Function,
      hc_partial: cuda.Function,
      hc_partial8: cuda.Function,
-@@ -68,6 +71,7 @@ pub const Kernels = struct {
-     expand_v: cuda.Function,
-     lat_write: cuda.Function,
-     lat_write_fp8: cuda.Function,
-+    lat_write_fp8_paged: cuda.Function,
-     index_write: cuda.Function,
-     pool_keys: cuda.Function,
-     select_rows: cuda.Function,
-@@ -86,8 +90,12 @@ pub const Kernels = struct {
-     chunks_32: cuda.Function,
-     chunks_16_fp8: cuda.Function,
-     chunks_32_fp8: cuda.Function,
-+    chunks_16_fp8_paged: cuda.Function,
-+    chunks_32_fp8_paged: cuda.Function,
+@@ -91,6 +94,8 @@ pub const Kernels = struct {
+     chunks_32_fp8_paged: cuda.Function,
      merge: cuda.Function,
      scores: cuda.Function,
 +    latent_mma_kn: cuda.Function, // TF_GLM_ABSORB_MMA (glm_glue_num.cuh): absorb_q's head-batched GEMM, B as [K][N]
@@ -480,18 +474,16 @@ index 0f8b38428..6ab325bb7 100644
  
      pub fn load(m: cuda.Module) !Kernels {
          var k: Kernels = undefined;
-@@ -98,6 +106,10 @@ pub const Kernels = struct {
-         try k.chunks_32.allowDynamicShared(chunksSmem(32));
-         try k.chunks_16_fp8.allowDynamicShared(chunksSmem(16));
+@@ -104,6 +109,8 @@ pub const Kernels = struct {
          try k.chunks_32_fp8.allowDynamicShared(chunksSmem(32));
-+        try k.chunks_16_fp8_paged.allowDynamicShared(chunksSmem(16));
-+        try k.chunks_32_fp8_paged.allowDynamicShared(chunksSmem(32));
+         try k.chunks_16_fp8_paged.allowDynamicShared(chunksSmem(16));
+         try k.chunks_32_fp8_paged.allowDynamicShared(chunksSmem(32));
 +        try k.latent_mma_kn.allowDynamicShared(latent_mma_smem[0]);
 +        try k.latent_mma_nk.allowDynamicShared(latent_mma_smem[1]);
          return k;
      }
  };
-@@ -213,6 +225,19 @@ pub fn select(set: Set, stream: cuda.Stream, logits: u64, bias: u64, pick: u64,
+@@ -219,6 +226,19 @@ pub fn select(set: Set, stream: cuda.Stream, logits: u64, bias: u64, pick: u64,
      try cuda_pdl.launch(set.glue.topk, .{ .grid = .{ .x = @intCast(rows) }, .block = .{ .x = 32 } }, stream, &a);
  }
  
@@ -511,7 +503,7 @@ index 0f8b38428..6ab325bb7 100644
  /// glue.combine: out [rows][d] fp32 = sum over slots in order of wts[r][k] y[r][k] (y fp32 in decode, bf16 in prefill).
  pub fn combine(set: Set, stream: cuda.Stream, y: u64, y_f32: bool, wts: u64, out: u64, rows: usize, d: usize, slots: usize) !void {
      var a: cuda.Args = .{};
-@@ -271,6 +296,8 @@ pub fn hcPost(set: Set, stream: cuda.Stream, x: u64, xout: u64, g: u64, post: u6
+@@ -277,6 +297,8 @@ pub fn hcPost(set: Set, stream: cuda.Stream, x: u64, xout: u64, g: u64, post: u6
      try rows8Launch(set.glue.hc_post, stream, &a, rows, d, .{ x, xout, g });
  }
  
@@ -521,7 +513,7 @@ index 0f8b38428..6ab325bb7 100644
  pub fn hcPostOwn(set: Set, stream: cuda.Stream, x: u64, xout: u64, g: u64, post: u64, comb: u64, rows: usize, d: usize, s: usize, world: usize, own: u64, me: usize) !void {
      if (s != 4) return error.StreamsNotFour;
 diff --git a/zig/src/families/glm/cuda_latent.zig b/zig/src/families/glm/cuda_latent.zig
-index c79cc58f2..d9ade417b 100644
+index 1c9e9fdfd..d9ade417b 100644
 --- a/zig/src/families/glm/cuda_latent.zig
 +++ b/zig/src/families/glm/cuda_latent.zig
 @@ -13,6 +13,10 @@ pub const heads_tile_wide = 32;
@@ -570,44 +562,35 @@ index c79cc58f2..d9ade417b 100644
      try rowBlocks(set.glue.expand_v, stream, ol, wv, out, rows, heads, dv / 16);
  }
  
-@@ -92,16 +114,23 @@ pub fn cacheBytes(capacity: usize, lw: usize, kv8: bool) !usize {
+@@ -91,10 +113,13 @@ pub fn cacheBytes(capacity: usize, lw: usize, kv8: bool) !usize {
+     return std.math.mul(usize, capacity, row);
  }
  
- /// On pages: the stream's table (i32 page ids) and the step from page to page in bytes and latent rows; 0: in order.
--pub const Table = struct { pt: u64 = 0, ps: u64 = 0, page_rows: u64 = 0 };
+-/// On pages: table (i32 page ids), byte/row page steps, and `logical` (sparse lists stay positions for paged E4M3).
++/// On pages: the stream's table (i32 page ids) and the step from page to page in bytes and latent rows; 0: in order.
 +/// `logical`: the sparse token lists stay positions (an E4M3 cache, whose chunks take each key through `pt`, its codes
 +/// and scales being different units); otherwise tf_glm_dsa_tokens writes each token's BF16 row on the pages.
-+pub const Table = struct { pt: u64 = 0, ps: u64 = 0, page_rows: u64 = 0, logical: bool = false };
+ pub const Table = struct { pt: u64 = 0, ps: u64 = 0, page_rows: u64 = 0, logical: bool = false };
  
--/// BF16 rows through `t`, or E4M3 rows and their scales (scales nonzero), which take no pages.
+-/// BF16 rows through `t`, or E4M3 codes and scales (scales nonzero), contiguous or on KV pages (`t.pt` nonzero).
 +/// BF16 rows through `t`, or E4M3 rows and their scales (scales nonzero): in order, or on pages through `t`, where
 +/// `cache` and `scales` are this cache's codes and scales in page 0 and pages lie `t.ps` bytes apart.
  pub fn latentWriteFormat(set: glue.Set, stream: cuda.Stream, lat: u64, lat_stride: usize, cache: u64, scales: u64, t: Table, pos: u64, rows: usize, lw: usize) !void {
      if (scales == 0) return latentWrite(set, stream, lat, lat_stride, cache, t, pos, rows, lw);
      if (lw != 512) return error.LatentShape;
--    if (t.pt != 0) return error.Fp8OnPages;
-     var a: cuda.Args = .{};
-     inline for (.{ lat, @as(i64, @intCast(lat_stride)), cache, scales, pos }) |v| a.add(v);
--    try cuda_pdl.launch(set.glue.lat_write_fp8, .{ .grid = .{ .x = @intCast(rows) }, .block = .{ .x = 512 } }, stream, &a);
-+    if (t.pt != 0) {
-+        a.add(t.pt);
-+        a.add(@as(i64, @intCast(t.ps)));
-+    }
-+    const f = if (t.pt != 0) set.glue.lat_write_fp8_paged else set.glue.lat_write_fp8;
-+    try cuda_pdl.launch(f, .{ .grid = .{ .x = @intCast(rows) }, .block = .{ .x = 512 } }, stream, &a);
+@@ -128,17 +153,18 @@ pub fn attentionFormat(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64,
+     try merge(set, stream, p, out, dummy, rows, heads, lw, nch, false);
  }
  
- /// latent.latent_write: rows of `lat` (stride `lat_stride`) into slots pos .. pos + rows - 1 (pos an i32 on device).
-@@ -125,31 +154,35 @@ pub fn attentionFormat(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64,
- }
- 
- /// latent._dense_chunks (keys through pos + r) and _sparse_chunks (row r's `counts` of `tokens`); `lw` 512 or 576.
+-/// latent._dense_chunks/_sparse_chunks; BF16 and paged E4M3 pass page table `t.pt` and byte step `t.ps`.
++/// latent._dense_chunks (keys through pos + r) and _sparse_chunks (row r's `counts` of `tokens`); `lw` 512 or 576.
 +/// BF16 takes the table always (pt 0: in order); E4M3 on pages its _paged kernels, the window's arguments then the table.
  fn chunks(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64, scales: u64, t: Table, pos: u64, tokens: u64, counts: u64, p: Partials, rows: usize, heads: usize, lw: usize, nch: usize, w: usize, scale: f32, hb: usize, sparse: bool) !void {
      const rope_cols = try ropeOf(lw);
--    if (scales != 0 and t.pt != 0) return error.Fp8OnPages;
+-    const kv8 = scales != 0;
+-    const paged8 = kv8 and t.pt != 0;
      if (rope_cols != 0) {
--        if (scales != 0) return error.LatentShape; // the E4M3 cache holds the latent alone
+-        if (kv8) return error.LatentShape; // the E4M3 cache holds the latent alone
          if (hb != heads_tile) return error.HeadBlock;
          const on: cuda.mla.On = .{ .pt = t.pt, .ps = t.ps, .tokens = tokens, .counts = counts, .w = w, .sparse = sparse };
          return (try roped(set)).chunksOn(stream, qa, cache, pos, on, .{ .po = p.po, .pm = p.pm, .pl = p.pl }, rows, heads, nch, scale);
@@ -615,24 +598,10 @@ index c79cc58f2..d9ade417b 100644
 +    if (lw != 512) return error.LatentShape;
 +    const kv8 = scales != 0;
 +    const paged8 = kv8 and t.pt != 0;
-+    // a paged sparse list's units are the kernel's: positions for E4M3 (Table.logical), the BF16 rows otherwise
-+    if (sparse and t.pt != 0 and t.logical != paged8) return error.TokenUnits;
+     // a paged sparse list's units are the kernel's: positions for E4M3 (Table.logical), the BF16 rows otherwise
+     if (sparse and t.pt != 0 and t.logical != paged8) return error.TokenUnits;
      const f = switch (hb) {
--        heads_tile => if (scales == 0) set.glue.chunks_16 else set.glue.chunks_16_fp8,
--        heads_tile_wide => if (scales == 0) set.glue.chunks_32 else set.glue.chunks_32_fp8,
-+        heads_tile => if (!kv8) set.glue.chunks_16 else if (paged8) set.glue.chunks_16_fp8_paged else set.glue.chunks_16_fp8,
-+        heads_tile_wide => if (!kv8) set.glue.chunks_32 else if (paged8) set.glue.chunks_32_fp8_paged else set.glue.chunks_32_fp8,
-         else => return error.HeadBlock,
-     };
-     var a: cuda.Args = .{};
-     a.add(qa);
-     a.add(cache);
--    if (scales != 0) a.add(scales);
-+    if (kv8) a.add(scales);
-     inline for (.{ pos, tokens, counts, p.po, p.pm, p.pl, @as(i64, @intCast(rows)), @as(i64, @intCast(heads)), @as(i64, @intCast(w)), scale, @as(c_int, @intFromBool(sparse)) }) |v| a.add(v);
--    if (scales == 0) {
-+    if (!kv8 or paged8) {
-         a.add(t.pt);
+@@ -156,7 +182,7 @@ fn chunks(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64, scales: u64,
          a.add(@as(i64, @intCast(t.ps)));
      }
      const shared = if (hb == heads_tile_wide) glue.chunksSmem(heads_tile_wide) else glue.chunksSmem(heads_tile);
@@ -664,10 +633,10 @@ index 55597cc07..939b11295 100644
              try g.st.setMtpLen(e.stream, g.st.mtp_len + g.rows - 1);
          }
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index 45fa15d42..8b4603aaa 100644
+index e09556c5a..2d3e00050 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
-@@ -29,6 +29,7 @@ pub const Settings = struct {
+@@ -31,6 +31,7 @@ pub const Settings = struct {
      layers: u32 = 0, // TF_GLM_LAYERS: the first this many layers only, a thin model for one-GPU checks (0: all)
      dense_bits: u8 = 16, // TF_GLM_DENSE_BITS: the dense linears packed at load to 4, 6 or 8 bits (16: bf16)
      head_bits: u8 = 16, // TF_GLM_HEAD_BITS: the head, likewise
@@ -675,7 +644,7 @@ index 45fa15d42..8b4603aaa 100644
      roce_multi: bool = false, // TF_GLM_ROCE_MULTI: 1 (three ranks or more: small all-gathers on fabric/tp's multirank RoCE beside NCCL) or 0
      roce_wide: bool = false, // TF_ROCE=1: at three ranks or more the RoCE gather and the drafter MLP split (two ranks: always)
      kv_host: u8 = 0, // TF_GLM_KV_HOST=1: KV pages in host memory (1); with TF_GLM_KV_HOST_SHARED=1, one copy a host (2)
-@@ -170,6 +171,12 @@ pub const Settings = struct {
+@@ -188,6 +189,12 @@ pub const Settings = struct {
                  },
              };
          };
@@ -688,7 +657,7 @@ index 45fa15d42..8b4603aaa 100644
          s.heat = heat.bandsFrom(get("TF_HEAT_HIGH"), get("TF_HEAT_LOW")) catch {
              problem.* = "TF_HEAT_HIGH and TF_HEAT_LOW: both or neither, in degrees, with low at or under high";
              return error.BadSetting;
-@@ -236,6 +243,16 @@ pub const Settings = struct {
+@@ -254,6 +261,16 @@ pub const Settings = struct {
      }
  };
  
@@ -705,7 +674,7 @@ index 45fa15d42..8b4603aaa 100644
  /// The most ranks a world holds: rank 0's greedy pick gathers every rank's top-1 into one host array of this size.
  pub const max_world = 16;
  
-@@ -338,6 +355,7 @@ pub const Fingerprint = extern struct {
+@@ -362,6 +379,7 @@ pub const Fingerprint = extern struct {
          shared_expert,
          gather_post,
          bits,
@@ -713,11 +682,56 @@ index 45fa15d42..8b4603aaa 100644
          capacity,
          heat_high,
          heat_low,
-@@ -572,6 +590,7 @@ fn explain(f: Fingerprint.Field) []const u8 {
-         .shared_expert => "TF_GLM_SHARED_EXPERT",
-         .gather_post => "TF_GLM_GATHER_POST",
-         .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",
+@@ -511,7 +529,51 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
+     return error.SplitUnreachable;
+ }
+ 
+-const explain = @import("cuda_ranks_explain.zig").explain;
++fn explain(f: Fingerprint.Field) []const u8 {
++    return switch (f) {
++        .layout => "a different build of this check",
++        .rank => "a rank number given twice or out of order",
++        .world => "the ranks were started with different world sizes",
++        .keep_seqs => "TF_GLM_KEEP_SEQS",
++        .kv8 => "--kv-cache fp8",
++        .pages => "TF_KV_PAGES (unset or auto pages from two ranks)",
++        .kv_split => "TF_GLM_KV_SPLIT",
++        .prompt_fixed_k => "TF_GLM_PROMPT_K",
++        .tiled => "TF_GLM_MM",
++        .split => "TF_GLM_PREFILL_REDUCE",
++        .kda_wide => "TF_GLM_KDA_DECODE_WIDE",
++        .kda_pad => "TF_GLM_KDA_PAD",
++        .kv_live_half => "TF_GLM_KV_LIVE_HALF",
++        .pieces => "TF_GLM_OVERLAP_PIECES",
++        .pair => "TF_GLM_PROMPT_PAIR",
++        .pair_experts => "TF_GLM_PAIR_EXPERTS",
++        .layers => "TF_GLM_LAYERS",
++        .mtp => "--no-drafts given to some ranks and not others",
++        .vision => "--vision (or its image tokens) given to some ranks and not others",
++        .video_tokens => "--vision-video-tokens (when not given: 64 on a rank with no video library, else 16384)",
++        .max_images => "the image count limit",
++        .max_videos => "the video count limit",
++        .max_frames => "the frame limit",
++        .roce_multi => "TF_GLM_ROCE_MULTI",
++        .roce_wide => "TF_ROCE=1 at three ranks or more (the RoCE gather and the drafter split)",
++        .draft_split => "TF_GLM_DRAFT_SPLIT=1 at three ranks or more (the drafter split)",
++        .index_share => "TF_GLM_INDEX_SHARE",
++        .kv_host => "TF_GLM_KV_HOST or TF_GLM_KV_HOST_SHARED",
++        .kv_host_gib => "TF_GLM_KV_HOST_GIB",
++        .solo => "TF_GLM_CHUNK_SOLO",
++        .l2pf => "TF_GLM_L2PF, _MB, _CTAS or _PACE_GBPS",
++        .shared_expert => "TF_GLM_SHARED_EXPERT",
++        .gather_post => "TF_GLM_GATHER_POST",
++        .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",
 +        .numerics => "TF_GLM_ABSORB_MMA",
-         .capacity => "the sequence capacity (the context)",
-         .heat_high => "TF_HEAT_HIGH",
-         .heat_low => "TF_HEAT_LOW",
++        .capacity => "the sequence capacity (the context)",
++        .heat_high => "TF_HEAT_HIGH",
++        .heat_low => "TF_HEAT_LOW",
++        .config => "config.json",
++        .program => "the executable",
++        .checkpoint => "checkpoint metadata or shard bytes",
++    };
++}
+ 
+ pub fn mediaFingerprint(f: *Fingerprint, limits: @import("cuda_images.zig").Limits) void {
+     f.vision = limits.image_tokens;
