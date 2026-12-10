@@ -1798,8 +1798,8 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   desk-closed REFUSED (needs `TF_GLM_COPIES=1` first — two value
   questions in one window is refused) — both value questions and their
   re-open conditions recorded in docs/STAGE_BRIEF_levers-desk-closed.md.
-- [ ] **THE REQSTARTSVAL A/B VOIDED TWICE — RE-STAGED WITH THE
-  ARM-RULE FIX + THE HISTORY FLOOR** (rounds 202 cont. 22-23):
+- [ ] **THE REQSTARTSVAL A/B VOIDED THREE TIMES — RE-STAGED WITH
+  THE THREADED-CONVERSATION FIX** (rounds 202 cont. 22-24):
   void 1 (campaign-20261210-150814) died on the loop cell's
   `$PORT`-in-heredoc bug; void 2 (campaign-20261210-154227) died
   on the ENGINE'S OWN REFUSAL — the arms inherited the testing
@@ -1809,9 +1809,15 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   defect: turn-2's history was 31 prompt tokens (the thinking
   budget ate turn-1's output — the shape measured nothing). The
   re-stage: `TF_KV_SHARE=` on every pair + the env witness, the
-  loop history a FIXED ~7K-token fill text in turn 1's USER
+  loop history a FIXED ~3.9K-token fill text in turn 1's USER
   content, and the instrument self-check (turn-2 prompt_tokens
-  below 4000 dies the window).
+  below 4000 dies the window). Void 3 (campaign-20261210-160331,
+  rc=3 — the SELF-CHECK's first live catch, working as designed):
+  the loop never threaded the conversation (turn 2 was a separate
+  single-message request — the history never carried). The fix:
+  turn-2's messages array threads [user fill, assistant reply,
+  user question]; the desk-test against the live serve reads
+  turn-2 prompt 2,434 tokens (the thread witness TRUE).
 - [ ] **THE EAQ DENSE V3 DECISION** (the brief docs/DECISION_EAQ-dense-v3.md):
   three options — wait for PR #6249 to mainline / adopt now as a store
   member / measure-only on the testing line. The desk recommends
