@@ -1,8 +1,10 @@
 # Test plan: raise the context to 512K (math first, then a ladder)
 
-> **2026-12-09: the FULL needle grid — including the 522K column — now reads
-> 20/20 at 100% on the promoted v1.4.1 + the copy-out store** (the sharequal
-> battery, campaign-20261209-104616). The giant-cell d50 crash that blocked
+> **2026-12-10: the FULL needle grid — including the 522K column — now reads
+> 20/20 at 100% on the promoted v1.4.2 + the copy-out store** (the sharequal
+> battery, campaign-20261209-104616; the v142val battery
+> campaign-20261210-104542 re-qualified the bump with the §2 gates ALL PASS and
+> the witness `80cc3802…` — the NINETEENTH consecutive). The giant-cell d50 crash that blocked
 > the 522K column on the shared-page store (rounds 198-202) is solved: the
 > actor was the shared-page kept-state path (the giantshare A/B,
 > campaign-20261209-080716); the copy-out mode (`TF_KV_SHARE` empty) is the

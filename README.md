@@ -56,7 +56,7 @@ nothing but docker, ssh and the NVIDIA driver.
 | --- | --- |
 | Quality | **Tool-eval-bench Hard Mode: Quality 94/100** (the results card, the v3.2.0 frame), **Deployability 75/100**; **plus the needle-in-a-haystack grid 20/20 — 100% retrieval at the 524,288-token window** (1K..522K × 5 depths, including the 522K column). The definitive card: [docs/results-card.svg](docs/results-card.svg) — the gate definitions: [docs/VALIDATION.md](docs/VALIDATION.md) |
 | Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k, and the needle grid **20/20 at 100% including the 522K column** — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
-| Speed | Decode **51.3 tok/s** single stream, prefill **1,537 tok/s**, TTFT at 128K **84.8 s cold / 1.7 s cached** (the results card's panels); the load wall **86 s** (the v142val receipt) — the chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
+| Speed | Decode **51.3 tok/s** single stream, prefill **1,537 tok/s**, TTFT at 128K **84.8 s cold / 1.7 s cached** (the results card's panels); the load wall's standing anchor row: **83 s** — the chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
 | Resume | The concurrent 4-prefix resume is **4.54 s**; the solo warm resume **1.134 s**; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
 | Vision | **Enabled as the standing default** at the 524,288 window; the test assets and runner: `assets/vision/` via `scripts/vision-suite-probe.py` |
 

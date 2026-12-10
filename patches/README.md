@@ -1,6 +1,6 @@
 <!-- LAYOUT (round 139): patches/*.patch at the TOP level are the living set — the
-16 adopted (config.sh's PATCHES default) plus 017-topk4b.patch (the sweep cells'
-opt-in). patches/archive/ holds the RETIRED, REJECTED and mainlined-upstream
+18 adopted (config.sh's PATCHES default) plus 017-topk4b.patch (the sweep cells'
+opt-in) and 019/020/021/022 (retired from the serve; their files stay on disk). patches/archive/ holds the RETIRED, REJECTED and mainlined-upstream
 patches — NOT in any serve; their records live in [RETIRED.md](RETIRED.md).
 The build consumes ONLY the named PATCHES list (prepare copies each named file
 into the image staging), so the archive is inert by construction. Do not
@@ -28,15 +28,15 @@ build. `config.sh`'s `PATCHES` knob selects them (empty = pristine upstream, the
 the tested configuration); `scripts/prepare.sh` stages the named files into `image/patches/`
 and the Docker build applies them right after the TensorFold checkout.
 
-> **THE CURRENT STATE (round 159, 2026-11-23)**: the serving stack is the
-> **17-patch store re-anchored onto TensorFold v1.3.4** (`12ebd414`; the
-> composed tree `46bae4f59` — pristine v1.3.4 + these patches, the round-trip
-> proven byte-exact). The store rode ten bump rebases since v1.2.3
-> (v1.2.4…v1.2.10, v1.3.0…v1.3.4; the sections below carry the early ones, the
-> LAUNCH.md round entries carry the rest); the fp8-pages marriage holds on
-> every release (upstream still refuses fp8-on-pages). The per-patch entries
-> below are each patch's record — the receipts cited there are the campaigns
-> that qualified them; the store replays byte-exact at the current pin.
+> **THE CURRENT STATE (round 202 cont. 21, 2026-12-10)**: the serving stack is
+> the **18-patch store on TensorFold v1.4.2** (`4781e283`; the composed tree —
+> pristine v1.4.2 + these patches, the round-trip proven byte-exact). The
+> store rode eighteen bump rebases since v1.2.3 (the LAUNCH.md round entries
+> carry each); **the fp8-pages marriage is upstream-native on v1.4.2**
+> (#6250 landed the paged E4M3 path mainline — the line's load-bearing
+> fork-only member is retired into upstream). The per-patch entries below are
+> each patch's record — the receipts cited there are the campaigns that
+> qualified them; the store replays byte-exact at the current pin.
 
 ## THE v1.2.4 REBASE (2026-11-07, round 135) — all 8 stack patches + one new wiring
 

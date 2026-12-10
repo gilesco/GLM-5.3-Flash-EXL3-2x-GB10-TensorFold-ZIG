@@ -866,9 +866,11 @@ the table/queue (the Mia pair, kindlingai); two were scanned new
 ## The patch-value audit (the (user) 2026-12-08 question: do our
 ## patches still contribute, or are they redundant on v1.4.0?)
 
-Every member of the 17-patch store carries a RECEIPTED contribution —
-the question is answered per-patch from the adoption and bump receipts,
-not from memory. The provenance: 11 of 17 port from Mia's fork recipes
+Every member of the store carries a RECEIPTED contribution — the question
+is answered per-patch from the adoption and bump receipts, not from memory.
+(The audit read the 17-member store of 2026-12-08; the eighteenth member,
+023-launchsync, was adopted with the round-202 re-anchor and rides the
+store inert.) The provenance: 11 of 17 port from Mia's fork recipes
 (the RTX PRO 6000 recipe's series + the 1104 recipe), 3 are this line's
 own fixes (005 pagerows, 006 selist, 011 zclose), 3 are ported from the
 sibling recipe's ports of upstream ideas (010 tools256, 018 callquote)

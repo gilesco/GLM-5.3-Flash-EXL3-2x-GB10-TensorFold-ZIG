@@ -12,11 +12,11 @@ campaign receipt. All edits in the underlying repository are AI-generated
 - **Hardware**: a pair of NVIDIA DGX Spark (GB10) boxes as a TP=2 pair — one head
   (rank 0 + API), one worker (rank 1) — connected over RoCE.
 - **Engine**: TensorFold's **native** engine (Zig + CUDA, no Python at serve time)
-  at v1.3.4, plus a **17-patch local tuning stack** (below). Context **524,288
+  at v1.4.2, plus an **18-patch local tuning stack** (below). Context **524,288
   tokens**, 4 concurrent streams, fp8 KV pages, fp8 dense weights, images and video
   in.
 
-## The tuning stack (17 patches, each A/B-qualified bit-identical)
+## The tuning stack (18 patches, each A/B-qualified bit-identical)
 
 Every patch is content-verified: its A/B's greedy outputs are identical to the
 byte across arms, the §2 content gates pass, and hardmode holds. Each has an
@@ -43,6 +43,7 @@ patches = the composed tree).
 | 15 | tools256 | a call to a tool the request did not offer goes out under its own name (server-layer) |
 | 16 | zclose | the tool-call envelope closer scans value-aware — quoted markup inside a call's arguments is data |
 | 17 | callquote | a call after prose that quotes its opener is still a call (server-layer) |
+| 18 | launchsync | the sync-each diagnostic instrument (`TF_LAUNCH_SYNC=1` names the faulting kernel in execution; the knob stays off in serving) |
 
 (The twelve load-path and kernel patches above were joined by zstep, tools256,
 zclose and callquote after the card's first posting; two more — the
@@ -167,5 +168,5 @@ campaign-20261108-010714):
 The what's-next list from the card's first posting (the fork's decode-side
 series, the PDL launch-chain set, the hyper-connection split/overlap set) has
 since LANDED: zstep (the PDL wrapper) and zshfl are patches 14/13 in the
-served stack; the release watch is armed at TensorFold v1.3.4 and every bump
-through the tenth has qualified and promoted.
+served stack; the release watch is armed at TensorFold's latest v1 release and
+every bump (eleven of them, v1.2.1 through v1.4.2) has qualified and promoted.
