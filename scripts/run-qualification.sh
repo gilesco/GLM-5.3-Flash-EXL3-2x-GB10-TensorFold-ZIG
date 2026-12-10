@@ -3071,9 +3071,9 @@ except Exception as e:
   touch "$OUT/.v1310val.done"
 fi
 if want v142val && ! phase_done v142val; then
-  log "=== v142val (the eighteenth bump: v1.4.2, the minor gate"
-  log "rebase — #6975 admission refusals + the float32 repetition" \
-    "penalty + #2856 batched MTP drafts ride; the value bracket rides)"
+  log "=== v142val (the eighteenth bump: v1.4.2 — #6250's fp8-pages"
+  log "marriage goes upstream-native; the re-anchored store rides; the" \
+    "value bracket rides)"
   P="$OUT/32-v142val.md"; : > "$P"
   echo "# v142val (v1.4.2 4781e283 + the re-anchored store + the" \
     "023-launchsync instrument inert; the value bracket: the" \
@@ -3098,9 +3098,9 @@ if want v142val && ! phase_done v142val; then
     N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
       "malformed\|BadSetting" || true)
     echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
-    req_file "$OUT/v141-req.json" "$REF_PROMPT" '{"max_tokens": 1024}'
-    chat "$OUT/v141-req.json" > "$OUT/v141-greedy.json" || true
-    SHA=$(content_sha "$OUT/v141-greedy.json")
+    req_file "$OUT/v142-req.json" "$REF_PROMPT" '{"max_tokens": 1024}'
+    chat "$OUT/v142-req.json" > "$OUT/v142-greedy.json" || true
+    SHA=$(content_sha "$OUT/v142-greedy.json")
     echo "- the greedy content sha: $SHA" >> "$P"
     WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
     WANTED+="0216a89e5a226566d"
@@ -3119,7 +3119,7 @@ if want v142val && ! phase_done v142val; then
   echo "## hardmode (the v3.2.0 frame; --parallel 2; NO cross-compare" \
     "with the v3.1.0 chain)" \
     >> "$P"
-  mkdir -p "$OUT/v141hm"
+  mkdir -p "$OUT/v142hm"
   model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
     | python3 -c '
 import json, sys
@@ -3128,26 +3128,26 @@ except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
-    --label "v142val" --output-dir "$OUT/v141hm" --parallel 2 \
-    --json-file "$OUT/v141hm/hm.json" > "$OUT/v141hm/hm.log" 2>&1 \
+    --label "v142val" --output-dir "$OUT/v142hm" --parallel 2 \
+    --json-file "$OUT/v142hm/hm.json" > "$OUT/v142hm/hm.log" 2>&1 \
     || true
-  grep -o '"final_score": [0-9]*' "$OUT/v141hm/hm.json" \
+  grep -o '"final_score": [0-9]*' "$OUT/v142hm/hm.json" \
     >> "$P" 2>/dev/null || true
   python3 -c "
 import json
 try:
-    d = json.load(open('$OUT/v141hm/hm.json'))
+    d = json.load(open('$OUT/v142hm/hm.json'))
     print('- the bench version: %s' %
           d.get('tool_eval_bench_version', 'NOT RECORDED'))
 except Exception: pass
 " >> "$P"
   echo "## the vision suite (4/4 must hold)" >> "$P"
-  mkdir -p "$OUT/v141vision"
+  mkdir -p "$OUT/v142vision"
   if [ -f scripts/vision-suite-probe.py ]; then
     python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
-      "$OUT/v141vision/vision.json" > "$OUT/v141vision/vision.log" \
+      "$OUT/v142vision/vision.json" > "$OUT/v142vision/vision.log" \
       2>&1 || true
-    tail -6 "$OUT/v141vision/vision.log" >> "$P" 2>/dev/null || true
+    tail -6 "$OUT/v142vision/vision.log" >> "$P" 2>/dev/null || true
   else
     echo \
       "- the vision-suite runner is MISSING at" \
@@ -3155,9 +3155,9 @@ except Exception: pass
   fi
   echo "## the value bracket — order-matched (the steady-state decode)" \
     >> "$P"
-  v141_decode_cell() {  # $1 tag — the steady-state decode probe per arm
+  v142_decode_cell() {  # $1 tag — the steady-state decode probe per arm
     local tag="$1" bf model S W
-    bf=$(mktemp /tmp/v141d.XXXXXX.json)
+    bf=$(mktemp /tmp/v142d.XXXXXX.json)
     python3 -c "
 import json, sys
 print(json.dumps({'model': sys.argv[1],
@@ -3178,12 +3178,12 @@ json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
     S=$(date +%s)
     curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
       -H 'Content-Type: application/json' \
-      --data @"$bf" -o "$OUT/v141-$tag-decode.json" || true
+      --data @"$bf" -o "$OUT/v142-$tag-decode.json" || true
     W=$(( $(date +%s) - S )); rm -f "$bf"
     python3 -c "
 import json
 try:
-    d = json.load(open('$OUT/v141-$tag-decode.json'))
+    d = json.load(open('$OUT/v142-$tag-decode.json'))
     ct = d['usage']['completion_tokens']
     print('- steady-state decode: %d tokens in %d s'
           ' = %.1f tok/s (wall incl. prefill)'
@@ -3193,9 +3193,9 @@ except Exception as e:
 " >> "$P"
   }
   echo "### the default(1) arm" >> "$P"
-  v141_decode_cell def1
+  v142_decode_cell def1
   echo "### the default(2) arm (the bracket's close)" >> "$P"
-  v141_decode_cell def2
+  v142_decode_cell def2
   echo "## the timed load walls (the loading row's re-take on" \
     "v1.3.10; the #5455 per-rank prefetch may move them)" \
     >> "$P"
