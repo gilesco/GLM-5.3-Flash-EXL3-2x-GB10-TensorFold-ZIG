@@ -19,44 +19,17 @@ nothing but docker, ssh and the NVIDIA driver.
 - **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`,
   resharded locally to 55 shards) with the **DFlash2 drafter**; **vision on** as the
   standing default; **524,288-token window, 4 concurrent streams, fp8
-  paged KV, the copy-out kept-state store** (`TF_KV_SHARE` empty — the
-  round-202-cont-16 (user) ruling; the shared-page store carried the
-  giant-cell crash and is retired from the default).
-- **Engine**: TensorFold **v1.4.2** + **the adopted 17-patch store
-  re-anchored + the 023-launchsync instrument** (`PATCHES` below; each
-  patch's full record: [patches/README.md](patches/README.md); the store
-  replay is proven byte-exact — pristine v1.4.2 + the store = the composed
-  tree; the fp8-pages marriage is upstream-native on this engine —
-  #6250 landed the paged E4M3 path mainline, and the line's
-  load-bearing fork-only member is retired into upstream).
-  The v1.3.8 shared-expert overlap defect is held off by the **#5679
-  restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in
-  local.sh — the bisect matrix: [docs/LAUNCH.md](docs/LAUNCH.md) round
-  177). **The eighteenth bump (v1.4.2, 4781e2836f6f, 2026-12-10)
-  QUALIFIED and is promoted live**: the witness `80cc3802…` IDENTICAL
-  (the nineteenth consecutive), the §2 gates ALL PASS, hardmode 94 ×2
-  on the v3.2.0 frame, the vision 4/4, the walls 86/90, the value
-  bracket 75.9/73.1 — arm 1 in-band of the 74.5 anchor, no row move
-  (the v142val battery, campaign-20261210-104542).
-  **The giant-cell defect SOLVED and the copy-out store promoted
-  (the (user) round-202-cont-16 ruling, 2026-12-09)**: the
-  giantshare A/B named the shared-page kept-state store path as the
-  actor (the copy-out arm ran the 522K needle column 5/5 clean at
-  100% while the shared-page arm crashed 7-for-7); the sharequal
-  battery qualified the copy-out mode end to end — the §2 gates ALL
-  PASS, the witness `80cc3802…` IDENTICAL (the eighteenth
-  consecutive), hardmode 94, the vision 4/4, **the needle 20/20 at
-  100% INCLUDING the 522K column** (the first complete grid on the
-  fp8-pages mode), and the round-133 resume-cost trade INVERTED (the
-  copy-out volley 4.54 s vs the shared-page receipt's 7.41 s; the
-  warm-solo 1.134 s vs 1.841 s). The carry-forward set: #6975's
-  admission refusals, request-side float32 repetition_penalty,
-  #2856's batched MTP drafts; TF_GLM_INDEX_SHARE stays off
-  (knobs-qual candidate). The 023-launchsync instrument (the
-  round-139 sync-each re-anchored) rides the store inert (knob off).
-  Production serves it on 8000 — coherence-verified live
-  (`version: 1.4.1`, 18 patches staged, the prepare's commit line
-  `2ff9f5c33`, `TF_KV_SHARE=` empty, the pool whole at 4100 pages).
+  paged KV, the copy-out kept-state store** (`TF_KV_SHARE` empty).
+- **Engine**: TensorFold **v1.4.2** (commit `4781e283`) + **the adopted 18-patch
+  store** (`PATCHES` below; each patch's what-and-knob: the table below; each
+  patch's full record: [patches/README.md](patches/README.md)). The store replay
+  is proven byte-exact — pristine v1.4.2 + the store = the composed tree. The
+  fp8-pages marriage is upstream-native on this engine (#6250 landed the paged
+  E4M3 path mainline). The v1.3.8 shared-expert overlap defect is held off by the
+  **#5679 restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in
+  local.sh). The served config's coherence markers: the boot witness probe
+  `80cc3802…` (every qualified serve on this line carries it), 18 patches staged,
+  `TF_KV_SHARE=` empty, the KV pool whole at 4100 pages.
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
   start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
   8001; the quality gates never touch 8000. The lifecycle is autonomous —
@@ -81,15 +54,17 @@ nothing but docker, ssh and the NVIDIA driver.
 
 | question | answer |
 | --- | --- |
-| Quality | **Tool-eval-bench Hard Mode: Quality 94/100 (204/218 points on v3.2.0), Deployability 75/100** on the promoted v1.4.1 + the copy-out store (the sharequal battery, campaign-20261209-104616 — the same 94 the v141val and the era chain read; each era's receipts stand alone), **plus the needle-in-a-haystack grid 20/20 — 100% retrieval at the 524,288-token window INCLUDING the 522K column** (1K..522K × 5 depths — the first complete grid on the fp8-pages mode). The definitive card: [docs/results-card.svg](docs/results-card.svg) — the gate definitions: [docs/VALIDATION.md](docs/VALIDATION.md) |
-| Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k, and the needle grid **20/20 at 100% INCLUDING the 522K column** on the promoted v1.4.1 + the copy-out store (the sharequal battery, campaign-20261209-104616 — the first complete grid on the fp8-pages mode; the shared-page store carried the giant-cell d50 crash, 7-for-7, and is retired from the default) — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
-| Speed | The v1.3.8 engine's numbers on the #5679-restore config (the benchcard320 battery, campaign-20261204-152458, tool-eval-bench v3.2.0): load wall **89 s**, decode **54.0 tok/s** solo / **58.1 at c=2** (the card's concurrency panel; the anchors' steady-state row re-dated to **74.5** from the v138cand bracket — the restore config's −3.6% is the recorded cost of holding the c17cf159d loop off), TTFT at depth: **1.3 s @ 0 / 3.9 s @ 4K / 6.4 s @ 8K**. The chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
-| Resume | The concurrent 4-prefix resume is **4.54 s on the copy-out store** — FASTER than the shared-page mode's own 7.41 s receipt (the round-133 trade inverted on v1.4.x); the solo warm resume is **1.134 s** vs the 1.841 s shared-page anchor; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
+| Quality | **Tool-eval-bench Hard Mode: Quality 94/100** (the results card, the v3.2.0 frame), **Deployability 75/100**; **plus the needle-in-a-haystack grid 20/20 — 100% retrieval at the 524,288-token window** (1K..522K × 5 depths, including the 522K column). The definitive card: [docs/results-card.svg](docs/results-card.svg) — the gate definitions: [docs/VALIDATION.md](docs/VALIDATION.md) |
+| Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k, and the needle grid **20/20 at 100% including the 522K column** — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
+| Speed | Decode **51.3 tok/s** single stream, prefill **1,537 tok/s**, TTFT at 128K **84.8 s cold / 1.7 s cached** (the results card's panels); the load wall **86 s** (the v142val receipt) — the chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
+| Resume | The concurrent 4-prefix resume is **4.54 s**; the solo warm resume **1.134 s**; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
 | Vision | **Enabled as the standing default** at the 524,288 window; the test assets and runner: `assets/vision/` via `scripts/vision-suite-probe.py` |
 
-The checkpoint sweep's ranking (all four packs on the shipping stack): **TR3 94**
-(the served pack, on the 3.1.0 frame), production's stock 92, the Focus 92, the
-AZ top-4 87 — the sweep cards: [docs/bpw4-sweep-cards.svg](docs/bpw4-sweep-cards.svg).
+Every number's receipt lives in `results/campaign-*` (the campaign named in
+[docs/DELTAS.md](docs/DELTAS.md) per metric); the per-metric chart data:
+[docs/perf-anchors.tsv](docs/perf-anchors.tsv). The checkpoint sweep's
+per-pack scorecards: [docs/bpw4-sweep-cards.svg](docs/bpw4-sweep-cards.svg)
+(the served pack, TR3-4bpw, holds the sweep's best quality at **94**).
 
 ## Run it
 
@@ -149,8 +124,7 @@ xhigh, max`). Thinking stays ON as the standing default — the quality receipts
 (hardmode, the §2 gates) are measured with it on. A deployment can also flip
 the **server-level default** with `THINKING=0` (the config table below; passes
 `--no-thinking` — every request that says nothing about thinking then serves
-without it, and the per-request shapes still override in both directions; the
-verify receipt: `results/campaign-20261123-134804/34-thinkoffval.md`).
+without it, and the per-request shapes still override in both directions).
 
 ### Test it
 
@@ -189,23 +163,23 @@ site's). The ones that matter:
 | `PROD_REPO` | *(required by the autonomous scripts)* | the production checkout's dir name on this host — the window flow's stop/restore path and the poke's live check anchor it |
 | `TF_REF` / `TF_COMMIT` / `TF_REPO` | latest v1.\* release / upstream | the TensorFold line to track; **pin in `local.sh`, never the session env** — `start.sh`'s auto-prepare re-resolves the default whenever the config fingerprint changes and silently drops a shell pin |
 | `MODEL_ID` / `MODEL_REVISION` | `Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw` @ `main` | the checkpoint; present on both hosts |
-| `PATCHES` | the 17-patch stack (below) | the adopted engine modifications; empty = stock engine |
+| `PATCHES` | the 18-patch store (below) | the adopted engine modifications; empty = stock engine |
 | `DFLASH2_ID` / `DFLASH2_REVISION` | `incoai/GLM-5.3-Flash-DFlash2` @ `bf582e4e…` | the drafter passed as `--drafter` when `DRAFTS=1` (CC BY-NC-ND 4.0, non-commercial) |
 | `CONTEXT` | `524288` | the window — the qualified optimum |
 | `PARALLEL` | `4` | concurrent streams |
 | `DRAFTS` | `1` | `0` → `--no-drafts` (the serial reference); `1` drafts with DFlash2 (else the checkpoint's MTP head) |
-| `THINKING` | `1` | the server-level thinking default: `0` → `--no-thinking`, so a request that says nothing about thinking serves without it (any of the six per-request shapes still overrides — the thinkoffval verify, campaign-20261123-134804); `1` is the qualified standing default — every quality receipt is measured with thinking on |
+| `THINKING` | `1` | the server-level thinking default: `0` → `--no-thinking`, so a request that says nothing about thinking serves without it (any of the six per-request shapes still override); `1` is the qualified standing default — every quality receipt is measured with thinking on |
 | `KV_CACHE` | `fp8` | `--kv-cache fp8`: halves per-token latent cache bytes; all §2 gates PASS on it at 524,288. Empty = the engine default bf16 (the literal `bf16` is refused) |
 | `TF_KV_PAGES` | `on` | the elastic paged KV pool (512-row pages shared across streams); `off` reverts to window-mode KV; an EMPTY value is refused |
-| `TF_KV_SHARE` | `` (empty — the copy-out store) | the round-202-cont-16 (user) ruling: kept states copy OUT to the host store and the pool pages free back; `16` was the shared-page mode — it carries the giant-cell defect (the d50 crash, 7-for-7) and the round-133 resume-cost trade INVERTED on v1.4.x (the copy-out volley 4.54 s vs its own 7.41 s receipt) |
+| `TF_KV_SHARE` | `` (empty — the copy-out store) | kept states copy OUT to the host store and the pool pages free back |
 | `DENSE_BITS` | `4` | pack the dense linears at load: the measured speed leader (monotonic 4<6<8<16) |
 | `HEAD_BITS` | `4` | the same packing for the head |
 | `VISION` | `1` | `--vision --vision-image-tokens 2048`; `0` serves text-only |
 | `TF_GLM_INDEX_CUDA` | `1` | the DSA indexer's dedicated CUDA kernels — the TTFT gains grow with depth; `0` compares |
 | `TF_GLM_ABSORB_MMA` | `1` | a prompt pass's absorb_q/expand_v as tensor-core GEMMs (fp32 sums; decode windows keep the SIMT kernels); `0` off |
-| `TF_GLM_PROMPT_STEPS` | `0` | the draft prompt-steps builder off — the depth-decode serving default (d8192 c2 48.2/37.0 vs the 17.3 floor with the builder on; the confirm receipt campaign-20261108-214221) |
+| `TF_GLM_PROMPT_STEPS` | `0` | the draft prompt-steps builder off — the depth-decode serving default |
 | `PDL` | `0` | `1` → programmatic dependent launch on the mm kernels (hurt dense4 — retired from the default) |
-| `RECALL` / `PROMPT_CACHE_GIB` | `0` / empty — CLOSED | the drafts-copy-from-text cache; the kept-states store's size cap. The #2699 value-first battery (window 36) measured the funded cache at no resume value the page cache does not already deliver, at the cost of a 512K window + 1 GiB of stream room — the cacheless standing holds |
+| `RECALL` / `PROMPT_CACHE_GIB` | `0` / empty — CLOSED | the drafts-copy-from-text cache; the kept-states store's size cap. Measured at no resume value the page cache does not already deliver, at the cost of a 512K window + 1 GiB of stream room — the cacheless standing holds |
 | `SERVED_NAME` / `PORT` / `HOST` | `GLM-5.3-Flash-EXL3` / `8001` / `0.0.0.0` | the API surface |
 | `API_KEY` | empty | recommended; sent as `Authorization: Bearer` |
 | `MEMORY_LIMIT_GB` | engine default | → `TENSORFOLD_CUDA_MEMORY_LIMIT_GB` |
@@ -213,8 +187,8 @@ site's). The ones that matter:
 
 ### The serving stack (`PATCHES`)
 
-The 17-patch stack on the v1.3.4 engine (below); retired members stay listed
-with their disposition — they are NOT in the serve.
+The adopted store is **18 patches on the v1.4.2 engine** (the `PATCHES` default in
+`config.sh`).
 
 The image applies the patches **in filename order — the three-digit prefix IS the
 application order** (`001-` first, `.done` numbers are never reused; the next
@@ -239,10 +213,10 @@ port takes the next free number). What each does:
 | `015-zshfl` | the 4-bit grouped experts read every trellis word once (`TF_EXL3_SHFL=0`) |
 | `016-zstep` | the decode chain launches as dependent kernels (`TF_EXL3_PDL=0`) |
 | `018-callquote` | a call after prose that quotes its opener is still a call — the envelope closer scans value-aware (server-layer; no knob) |
-| `020-cachefirst` | RETIRED from the default (the drop020val receipt campaign-20261119-124951 QUALIFIED the drop: the witness 80cc3802… IDENTICAL, the §2 gates ALL PASS, hardmode 95 — the thirty-eighth, the vision 4/4, the walls 84/83 s; the live hunks were gated off at our bare serve); the file stays on disk |
-| `022-shared-budgets` | MAINLINED UPSTREAM at v1.2.7 and dropped from the stack — the budgets rule ships in the engine itself (the +6.1% c4 value the round-141 receipts carried); the file stays on disk |
+| `023-launchsync` | the sync-each diagnostic instrument: `TF_LAUNCH_SYNC=1` syncs after every launch so the first failing sync names the faulting kernel in execution (the diagnostic rides the store; the knob stays off) |
 
-Every patch's provenance, port receipts and knobs: [patches/README.md](patches/README.md).
+Every patch's provenance, port receipts, retired members (the store keeps their
+files on disk) and knobs: [patches/README.md](patches/README.md).
 
 ### Checkpoint revisions
 
@@ -251,7 +225,7 @@ Every patch's provenance, port receipts and knobs: [patches/README.md](patches/R
 | `Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw` *(default)* | Mia's TR3 4bpw (topk=8, mcg); real files on both hosts |
 | `local/GLM-5.3-Flash-AZ-Focus-EXL3` | AxonZeta's efficiency-track Focus (topk=8, old-format mcg, integer bits); real files on both hosts |
 | `Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold` @ `top4cfg` | the top-4 variant of the stock pack (needs `PATCHES=017-topk4b.patch`) |
-| `local/GLM-5.3-Flash-AZ-EXL3` | AxonZeta's AZ top-4 selector serve (needs `PATCHES=017-topk4b.patch`) — the sweep's perf leader at Quality 87/100 (181/208 points on the sweep's era) |
+| `local/GLM-5.3-Flash-AZ-EXL3` | AxonZeta's AZ top-4 selector serve (needs `PATCHES=017-topk4b.patch`) — the sweep's perf leader at Quality 87/100 |
 | `Mia-AiLab/GLM-5.3-Flash-EXL3-4bpw-TensorFold` *(stock)* | the stock pack; already in both caches |
 | `incoai/GLM-5.3-Flash-DFlash2` | the drafter; already in both caches (non-commercial terms) |
 
@@ -273,7 +247,7 @@ the same caches.
 
 | Doc | What it holds |
 | --- | --- |
-| **README.md** (this file) | **the current state only** — what this is, how it performs, how to run it, the knobs; no history |
+| **README.md** (this file) | **the current state only** — what this is, how it performs, how to run it, the knobs; no history, no comparisons |
 | [AGENTS.md](AGENTS.md) | **the working conventions for agents**: the boundaries, the loop, the gotchas — read it before working here |
 | [docs/DELTAS.md](docs/DELTAS.md) | the current scoreboard — the per-metric comparison and its receipts |
 | [docs/PERF_PLAN.md](docs/PERF_PLAN.md) | the perf frontier: the levers, the prices, the attack order, the next step; retired sections in [docs/perf-history.md](docs/perf-history.md) |
@@ -282,7 +256,8 @@ the same caches.
 | [docs/VALIDATION.md](docs/VALIDATION.md) | the gate definitions (§2 exactness, §3 capacity, §4 speed) and their receipts |
 | [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) | the context ladder's math and outcome |
 | [docs/ECOSYSTEM.md](docs/ECOSYSTEM.md) | the upstream watch: releases, issues, PRs, what transfers; the dated watch history is [docs/watch-archive.md](docs/watch-archive.md) |
-| [docs/results-card.svg](docs/results-card.svg) | the tool-eval-bench v3.2.0 results card — the README's headline image (the perf-vs-production chart is retired: the python-era comparison is history, the round-139 (user) re-target; the anchors' TSV stays as the definitive pairs) |ver hand-edited — render with `scripts/render-perf-chart.sh`) |
+| [docs/results-card.svg](docs/results-card.svg) | the tool-eval-bench v3.2.0 results card — the README's headline image |
+| [docs/perf-anchors.tsv](docs/perf-anchors.tsv) + `perf-vs-production.svg` | the per-metric chart pairs (rendered — never hand-edited — with `scripts/render-perf-chart.sh`) |
 | [docs/bpw4-sweep.tsv](docs/bpw4-sweep.tsv) + `bpw4-sweep-cards.svg` | the checkpoint sweep's scorecards (rendered by `scripts/render-sweep-cards.sh`) |
 | [docs/SITE.md](docs/SITE.md) *(git-ignored)* | this site's real values (hostnames, addresses, devices) |
 | [MODEL_CARD.md](MODEL_CARD.md) | the model card for the forums |
