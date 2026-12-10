@@ -1778,6 +1778,14 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
 
 ## Open items — round 202 cont. 22 (2026-12-10)
 
+- [x] **THE ONE-SYNCVAL A/B CLOSED IN-BAND** (round 202 cont. 22,
+  campaign-20261210-150814): the witness `80cc3802…` IDENTICAL on all
+  three arms, the §2 gates ALL PASS, the vision 4/4, the value bracket
+  def1 73.1 / ON 75.9 / def2 73.1 — +3.8% over the bracket mean,
+  INSIDE the ±5% order-matched band (the ON arm's 75.9 is the same
+  value the v142val battery's own def1 arm read — the arm spread, not
+  a lever effect). `TF_GLM_DFLASH2_ONE_SYNC` STAYS UNSET; the
+  #5414 wait-reduction is not measurable on our shape.
 - [ ] **THE FOUR v1.4.2 OPT-IN LEVERS — BRIEFED, AWAITING THE USER'S PICKS**
   (the desk-check at the v1.4.2 tag, no window spent): `TF_GLM_DFLASH2_ONE_SYNC`
   engages on our DFlash2 serve (the brief docs/STAGE_BRIEF_one-syncval.md —
@@ -1790,6 +1798,14 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   desk-closed REFUSED (needs `TF_GLM_COPIES=1` first — two value
   questions in one window is refused) — both value questions and their
   re-open conditions recorded in docs/STAGE_BRIEF_levers-desk-closed.md.
+- [ ] **THE REQSTARTSVAL A/B VOIDED — RE-STAGE** (round 202 cont. 22,
+  the same campaign): the loop instrument died mid-bracket (the
+  heredoc passed `$PORT` literally — `InvalidURL`), the def1 arm's
+  witness IDENTICAL before the crash. The one-syncval ITL cell was
+  dead by construction (the `if False else` leftover) — no ITL rows.
+  The re-stage: the loop cell desk-fixed (an env-passed URL, desk-
+  tested against a live probe before the window) and run ALONE
+  (one-syncval's bracket is complete; its .done marker stands).
 - [ ] **THE EAQ DENSE V3 DECISION** (the brief docs/DECISION_EAQ-dense-v3.md):
   three options — wait for PR #6249 to mainline / adopt now as a store
   member / measure-only on the testing line. The desk recommends

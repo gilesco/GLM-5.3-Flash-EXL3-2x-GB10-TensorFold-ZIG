@@ -8012,3 +8012,63 @@ load-bearing fork-only member is retired into upstream. The v1.4.2
 GLM-CUDA levers (`MTP_CHAIN`, `DFLASH2_ONE_SYNC`, `COPY_SHARE`,
 `REQUEST_STARTS`) ride the base inert — their value briefs front
 the user next, with the EAQ Dense v3 decision.
+
+## (round 202, cont. 22) THE LEVER A/B WINDOW: one-syncval CLOSED IN-BAND;
+## reqstartsval VOIDED BY A STAGED BUG — THE POKE'S CRASH-CATCH HELD (2026-12-10)
+
+**The window** (campaign-20261210-150814, `one-syncval reqstartsval
+summary`, rc=1 — the window flow's exit path restored production
+healthy in 81 s):
+
+- **one-syncval COMPLETE, the verdict IN-BAND — closed WITHOUT
+  adoption**: the witness `80cc3802…` IDENTICAL on all three arms,
+  the §2 gates ALL PASS (g1-g4 + the g5 note), the vision suite 4/4
+  — and the value bracket: def1 73.1, ON 75.9, def2 73.1 tok/s.
+  The ON arm reads +3.8% over the bracket mean 73.1 — INSIDE the
+  ±5% order-matched band. The ruling: the ON arm's 75.9 is the
+  SAME value the v142val battery's own def1 arm read (75.9/73.1)
+  — this is the arm spread the band was cut to absorb, not a
+  lever effect. The #5414 wait-reduction is not measurable on
+  our shape. `TF_GLM_DFLASH2_ONE_SYNC` STAYS UNSET. The
+  one-syncval ITL cell died with the window (see below) — the
+  bracket verdict stands on the steady-state cells alone; the
+  ITL anchor row is untouched.
+- **reqstartsval VOIDED — the instrument died mid-bracket** (the
+  def1 arm's greedy witness IDENTICAL, then the loop cell
+  crashed the window): the loop-cell python passed `$PORT`
+  LITERALLY inside the quoted heredoc (the `<<'RQPY'` quoting
+  prevents expansion; `InvalidURL: nonnumeric port '$PORT'`).
+  The phase's die path took the window down with the def1 arm
+  complete and the ON/def2 arms unrun. THE VOID CLASS: the
+  w52-60 burn class again — an instrument's arithmetic died in
+  the window instead of being desk-proved. The stage brief
+  already carried the desk-calibration rule; the loop cell was
+  written past it.
+- **The poke's crash-catch HELD** (the (user) rule: the poke fires
+  regardless of the campaign's result): the completion poke
+  never fires on rc=1 (the ` done.` line never prints), but the
+  10-minute-quiet catch (the round-132 lesson — a dead window
+  never sits silently) poked this session at 15:35:02, ~13 min
+  after the window died. The rule is DOCUMENTED and WORKING.
+
+**The staged defects (both mine, both caught by the receipt trail)**:
+1. the reqstartsval loop cell's heredoc quoting (the `$PORT` literal);
+2. the one-syncval ITL cell's `if False else` leftover — the cell
+   `json.load`-ed a dict literal and errored on all three arms
+   (the three console AttributeErrors) — dead by construction, no
+   ITL rows in the receipt.
+3. The launcher's phase-name regex (`want \K[a-z0-9_]+`) could not
+   admit the hyphenated `one-syncval` — the DRY_RUN replay caught it
+   BEFORE the launch; the regex now admits hyphens.
+
+**The state**: production serves v1.4.2 live (restored, coherence
+intact — the boot smoke held on every restart); the witness
+`80cc3802…` is now the TWENTIETH-and-twenty-first-and-twenty-second
+consecutive across this window's three one-syncval arms + the def1
+reqstarts arm; no row moves; the config defaults are UNCHANGED.
+
+**The next sitting**: re-stage reqstartsval with the loop cell
+desk-fixed (the heredoc converted to an env-passed URL, desk-tested
+against a live probe BEFORE the window — the aligned-probe-oracle
+rule), and re-run it alone (one-syncval's bracket is complete; its
+.done marker stands).

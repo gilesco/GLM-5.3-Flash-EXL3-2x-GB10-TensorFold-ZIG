@@ -4891,21 +4891,23 @@ try:
 except Exception as e:
     print('- the decode probe FAILED: ' + repr(e))
 " >> "$P"
-    # the ITL reading (the streaming per-token latency on the same
-    # probe's tail: the engine's usage carries the wall; the ITL cell
-    # reads the chunk rhythm the anchors' row prices — a second
-    # streaming request's mean inter-token delta)
-    python3 -c "
-import json, sys, time, urllib.request
-body = json.load(open('$OUT/os-$tag-req.json'.replace(
-  'req', 'decode')) if False else {'model': sys.argv[2],
-  'messages': [{'role': 'user', 'content':
-                'Count from one to twenty slowly.'}],
-  'max_tokens': 1024, 'temperature': 0, 'stream': True})
+    # the ITL reading (the streaming per-token latency: a streaming
+    # request's mean inter-token delta — the anchors' ITL row's own
+    # definition). The URL passes through the ENVIRONMENT — the
+    # $PORT-in-a-double-quoted-python-string was the second staged
+    # defect class (the `if False else` leftover made the first cut
+    # dead by construction; the receipt carried no ITL rows).
+    OS_URL="http://127.0.0.1:$PORT/v1/chat/completions" \
+      OS_MODEL="$model" python3 - <<'OSPY' >> "$P" || true
+import json, os, sys, time, urllib.request
+body = {"model": os.environ["OS_MODEL"],
+        "messages": [{"role": "user", "content":
+                      "Count from one to twenty slowly."}],
+        "max_tokens": 1024, "temperature": 0, "stream": True}
 req = urllib.request.Request(
-  'http://127.0.0.1:$PORT/v1/chat/completions',
+  os.environ["OS_URL"],
   data=json.dumps(body).encode(),
-  headers={'Content-Type': 'application/json'})
+  headers={"Content-Type": "application/json"})
 t0 = time.time(); deltas = []; last = None
 try:
     with urllib.request.urlopen(req, timeout=300) as r:
@@ -4924,7 +4926,7 @@ if deltas:
           % (mean, len(deltas)))
 else:
     print('- the ITL probe: no deltas captured')
-" "$SERVED_NAME" "$model" >> "$P" || true
+OSPY
   }
 
   echo "## the three arms (order-matched)" >> "$P"
@@ -5009,29 +5011,33 @@ if want reqstartsval && ! phase_done reqstartsval; then
 import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
-    python3 - "$OUT" "$tag" "$model" "$RQ_LOOP_TURN1" \
+    # the URL passes through the ENVIRONMENT, not the heredoc body —
+    # the quoted heredoc (<<'RQPY') prevents $PORT expansion and the
+    # first window died on `InvalidURL: nonnumeric port '$PORT'`
+    # (campaign-20261210-150814). RQ_URL is expanded by the shell
+    # BEFORE python reads it.
+    RQ_URL="http://127.0.0.1:$PORT/v1/chat/completions" \
+      python3 - "$OUT" "$tag" "$model" "$RQ_LOOP_TURN1" \
       "$RQ_LOOP_TURN2" <<'RQPY'
-import json, sys, time, urllib.request
+import json, os, sys, time, urllib.request
 out, tag, model, turn1, turn2 = sys.argv[1:6]
+url = os.environ["RQ_URL"]
 def turn(content, max_tokens):
     body = {"model": model,
             "messages": [{"role": "user", "content": content}],
             "max_tokens": max_tokens, "temperature": 0}
-    req = urllib.request.Request(
-        "http://127.0.0.1:$PORT/v1/chat/completions",
+    req = urllib.request.Request(url,
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"})
     t0 = time.time()
     r = json.load(urllib.request.urlopen(req, timeout=600))
     return r, time.time() - t0
 r1, w1 = turn(turn1, 1024)
-c1 = r1["choices"][0]["message"].get("content") or ""
 r2, w2 = turn(turn2, 512)
-c2 = r2["choices"][0]["message"].get("content") or ""
-pt2 = r2["usage"]["prompt_tokens"]
 line = ("- loop %s: turn1 %d tokens in %.1f s; turn2 "
         "(the value cell) %d prompt tokens in %.1f s wall"
-        % (tag, r1["usage"]["prompt_tokens"], w1, pt2, w2))
+        % (tag, r1["usage"]["prompt_tokens"], w1,
+           r2["usage"]["prompt_tokens"], w2))
 print(line)
 RQPY
   }
