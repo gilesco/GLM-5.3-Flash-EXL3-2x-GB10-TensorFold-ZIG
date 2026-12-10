@@ -5041,9 +5041,8 @@ out, tag, model = sys.argv[1:4]
 url = os.environ["RQ_URL"]
 turn1 = os.environ["RQ_TURN1"]
 turn2 = os.environ["RQ_TURN2"]
-def turn(content, max_tokens):
-    body = {"model": model,
-            "messages": [{"role": "user", "content": content}],
+def post(messages, max_tokens):
+    body = {"model": model, "messages": messages,
             "max_tokens": max_tokens, "temperature": 0}
     req = urllib.request.Request(url,
         data=json.dumps(body).encode(),
@@ -5051,17 +5050,28 @@ def turn(content, max_tokens):
     t0 = time.time()
     r = json.load(urllib.request.urlopen(req, timeout=600))
     return r, time.time() - t0
-r1, w1 = turn(turn1, 512)
-r2, w2 = turn(turn2, 512)
+# turn 1: the fill text + the briefing ask — the history is the USER
+# content itself (the fixed ~3.9K-token fill), the output ask tiny
+r1, w1 = post([{"role": "user", "content": turn1}], 512)
+a1 = r1["choices"][0]["message"].get("content") or ""
+# turn 2: the THREADED conversation — user turn-1 fill, the
+# assistant's turn-1 reply, then the turn-2 question. The two
+# single-message requests were the third staging defect (the
+# history never threaded; turn-2 saw 31 prompt tokens —
+# campaign-20261210-160331's instrument-fault line caught it).
+r2, w2 = post([
+    {"role": "user", "content": turn1},
+    {"role": "assistant", "content": a1},
+    {"role": "user", "content": turn2}], 512)
 pt2 = r2["usage"]["prompt_tokens"]
-line = ("- loop %s: turn1 %d tokens in %.1f s; turn2 "
+line = ("- loop %s: turn1 %d prompt tokens in %.1f s; turn2 "
         "(the value cell) %d prompt tokens in %.1f s wall"
         % (tag, r1["usage"]["prompt_tokens"], w1, pt2, w2))
 print(line)
-# the instrument self-check: the history floor. The round-139 shape
-# is ~9-10K loop tokens; turn-2's prompt must carry the turn-1
-# history (the fill text ~6-7K tokens + the turn-1 ask) — below
-# 4000 the shape is broken and the value cell measures nothing.
+# the instrument self-check: the history floor. Turn-2 must carry
+# the turn-1 history (the fill ~3.9K + the reply + the question —
+# floor 4000). Below it the shape is broken and the value cell
+# measures nothing.
 if pt2 < 4000:
     print("- INSTRUMENT FAULT: turn-2's history is %d prompt tokens "
           "(floor 4000) — the loop shape is broken; the window dies"

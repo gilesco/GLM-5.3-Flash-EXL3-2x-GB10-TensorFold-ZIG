@@ -8119,3 +8119,35 @@ the exit path held):
    so the thinking budget cannot eat the shape. The receipt's
    turn-2 prompt_tokens line is the instrument's own witness of the
    history size.
+
+## (round 202, cont. 24) THE REQSTARTSVAL THIRD VOID — THE SELF-CHECK
+## CAUGHT THE THIRD STAGED DEFECT WORKING AS DESIGNED (2026-12-10)
+
+**The window** (campaign-20261210-160331, `reqstartsval summary`, rc=3
+— the INSTRUMENT FAULT exit, ~4 minutes end to end; production
+stopped 16:03, restored healthy 16:06:58):
+
+- **The self-check fired on the def1 arm and died the window — its
+  first live catch, exactly as designed**: `- loop def1: turn1 3881
+  tokens in 13.6 s; turn2 (the value cell) 31 prompt tokens in 8.9 s`
+  → `INSTRUMENT FAULT: turn-2's history is 31 prompt tokens (floor
+  4000)`. The ON and def2 arms never burned on the broken shape.
+- **The third staged defect: the loop never threaded the
+  conversation** — turn 1 and turn 2 were separate single-message
+  requests, so turn-2 carried no history regardless of how long
+  turn-1's was. A "multi-turn resume" instrument with no
+  multi-turn conversation. (The first two voids: the `$PORT`
+  heredoc, the missing `TF_KV_SHARE=`.)
+- **What held this run**: `TF_KV_SHARE=` rode the pairs — the def1
+  arm served the copy-out mode with NO refusal (the cont-16
+  production-matching rule applied); the fill text reached the
+  server (turn-1 prompt 3,881 tokens); the witness `80cc3802…`
+  IDENTICAL on the copy-out serve; the phase-lint/DRY_RUN gates
+  passed; the exit path restored production.
+
+**The fix (the fourth staging)**: the loop cell threads the
+conversation — turn-2's messages array carries [user turn-1 fill,
+assistant turn-1 reply, user turn-2 question]. The desk-test
+against the live serve: turn-2 prompt **2,434 tokens** (the
+history threaded — vs 31 before), the thread witness TRUE. The
+floor check now verifies the threading, not the fill delivery.
