@@ -7873,3 +7873,75 @@ docs/STAGE_BRIEF_bump142.md — the conservative-first decision (the
 full store composed onto v1.4.2; the drop-the-marriage shape waits
 for a clean qualify), the round-trip verify as the compose gate,
 the v142val battery, the promotion on PASS.
+
+## (round 202, cont. 19) THE v1.4.2 COMPOSE GROUND: FIXED, ROUND-TRIPPED, COMPILING
+
+**The defect the compile gate caught**: the first v1.4.2 image build
+failed on three classes at once — duplicate
+`tf_glm_chunks_16/32_fp8_paged` definitions in `glm_glue_attn.cuh`,
+the `PAGED8 requires FP8` / `a split cache holds BF16 rows`
+static_asserts firing, and the stale `<16, true, true>` template
+arg lists. **The root cause inverted the earlier desk read**: in
+`git apply -3`, OURS is the tree (v1.4.2 with #6250 native) and
+THEIRS is the patch (our v1.4.1-era marriage form) — cont. 17's
+"theirs = upstream" reading was backwards. The mla.cuh blocks had
+been resolved patch-side, carrying the OLD template parameter order
+(`HB, FP8, PAGED8, RW, SPLIT`) over v1.4.2's
+(`HB, FP8, RW, SPLIT, PAGED8`), which mis-maps every upstream-order
+call site into the asserts, and re-adding kernel definitions the
+base already carries.
+
+**The fixes** (all desk-checked per block against pristine v1.4.2,
+the old a9efe7023 ground, and the composed tree):
+- `mla.cuh`: the template order restored to upstream's; the
+  CHUNK_THREADS contract and the fetch8/store8 pipeline KEPT
+  (our 007 member's substance — pristine has no fetch8).
+- `glm_glue_attn.cuh`: the duplicate (and stale-arg) kernel
+  definitions removed — upstream's own are the qualified form; the
+  file is now byte-identical to pristine.
+- `cuda_pages.zig`: v1.4.2's admission surface restored —
+  `replyFor`/`capReply` back (the -3 had dropped them while
+  `cuda_lanes.zig` still called `capReply`: a guaranteed compile
+  break), the classes-aware `fits` (`pool.fitsAny`), the
+  `openOwned` `reply`/`m` computation restored (the -3 dropped the
+  definitions but kept their uses), the duplicate `waiting` field
+  removed, the `pkPageBytes(e)` helper back.
+- `cuda_ranks.zig`: the explain arm set restored to v1.4.2's
+  (`index_nan`, `mtp_chain`, `dflash2_one_sync`) plus our
+  `.numerics` arm — exhaustive over the Field enum.
+- `launch.zig`: `validateDynamicShared` back in the launch path.
+- `glm_family_host.zig`: the `test-glm-warm-host` step restored
+  beside the kv-pages step.
+
+**The scope correction (the five-member false alarm)**: the full
+23-member store walk failed on 017/019/020/021/022 — because those
+five members are NOT in the promoted compose. Production's own
+`config.sh` PATCHES list is the **18-member stack**
+(001–016, 018, 023); the other five are staged candidates. The
+cont. 18 walks had also skipped them silently, which made the
+first ground incomplete relative to a store that was never the
+target. The five-member "completion" commit was reverted; the
+ground is production parity by construction.
+
+**The re-cut**: the three rebase members re-cut from the FIXED
+ground via a per-member state walk — every state byte-exact
+against the ground at its boundary. The spliced store round-trip
+is GREEN: all 18 members apply clean/empty in sequence on pristine
+v1.4.2 and converge byte-exact (zero diffs) against the fixed
+ground `758bce6cb`. Committed and pushed
+(e21e5e7); the head synced ff-only.
+
+**The compile gate**: running now against the corrected store
+(v142-compose tag) — the first build died in the patch-apply of
+the OLD store; this one staged the corrected bytes.
+
+**The lesson (the instrument)**: a three-way merge's ours/theirs
+is tree-side vs patch-side — name which side is which BEFORE
+resolving, and desk-verify each side against the base release it
+claims to represent. The round-202-cont-17 read inverted the
+mapping and the desk-read confirmed the wrong side for eleven
+files. The round-trip verified the wrong ground GREEN three
+times (self-consistent, wrong content) — the compile gate was the
+instrument that actually discriminated. Also: the walk lists must
+be derived from the target's OWN member list (production's
+PATCHES), never carried in a session's memory.
