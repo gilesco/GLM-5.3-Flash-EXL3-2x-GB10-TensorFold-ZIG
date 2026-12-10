@@ -25,10 +25,10 @@ index 0eb88687db..0ef7a25664 100644
  | `TF_GLM_DFLASH2_ONE_SYNC` | release, tool, test | other |
  | `TF_GLM_DFLASH2_PROF` | release, tool, test | logs |
 diff --git a/zig/build/cuda_kernels.zig b/zig/build/cuda_kernels.zig
-index dcb69b4473..cb98dc61ca 100644
+index dcb69b4473..ba9b318da1 100644
 --- a/zig/build/cuda_kernels.zig
 +++ b/zig/build/cuda_kernels.zig
-@@ -275,14 +275,12 @@ pub const kernels = [_]Kernel{
+@@ -275,14 +275,19 @@ pub const kernels = [_]Kernel{
      .{ .name = "zonos3_codec", .flags = glue }, // ours: ZONOS3's codec decoder in fp32
      .{ .name = "zonos3_encoder", .flags = glue }, // ours: ZONOS3's codec encoder front end in fp32
      .{ .name = "zonos3_teacher", .flags = glue }, // ours: ZONOS3's SSL teacher's attention and convolution in fp32
@@ -41,6 +41,13 @@ index dcb69b4473..cb98dc61ca 100644
 -    .{ .name = "fitq_moe", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ uniform routed-expert kernels and plan split
 -    .{ .name = "fitq_mix", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ compact 1D mixed-code routed-expert kernels
 +    .{ .name = "fn_int4", .flags = &.{"-O3"} }, // GPTQ int4 g128 routed experts and lm_head (fn_int4.cu)
++    .{ .name = "fitq_load", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ load repack
++    .{ .name = "fitq_rot", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ Hadamard input rotation
++    .{ .name = "fitq_dec", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ decode GEMV/GEMM
++    .{ .name = "fitq_pre", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ prompt-path GEMM
++    .{ .name = "fitq_fuse", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ fused norm/SiLU
++    .{ .name = "fitq_moe", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ uniform routed-expert
++    .{ .name = "fitq_mix", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ compact 1D mixed-code
 +    // DeepSeek V4.1's fused EXL3 prefill dense GEMM, GLM's own images (records: glm_pfdense_pending.zig)
 +    .{ .name = "glm_pfdense_k8", .src = "exl3_block/pfdense_k8", .flags = &.{ "-O3", "--expt-relaxed-constexpr" } },
 +    .{ .name = "glm_pfdense_k10", .src = "exl3_block/pfdense_k10", .flags = &.{ "-O3", "--expt-relaxed-constexpr" } },
@@ -1009,51 +1016,14 @@ index 0000000000..71ca6eecf8
 +    }
 +}
 diff --git a/zig/src/families/glm/cuda_env_test.zig b/zig/src/families/glm/cuda_env_test.zig
-index 8109dcc6cf..ebe86a655c 100644
+index 8109dcc6cf..a4fd15091b 100644
 --- a/zig/src/families/glm/cuda_env_test.zig
 +++ b/zig/src/families/glm/cuda_env_test.zig
-@@ -42,9 +42,7 @@ const ranks = [_][:0]const u8{ "TF_GLM_RANK", "TF_GLM_WORLD" };
- /// The window GLM may serve past config.json's: GLM's raisedCeiling reads it at the open, after these rows' check.
- const windows = [_][:0]const u8{"TF_GLM_CONTEXT_CEILING"};
- const words = [_][:0]const u8{"TF_GLM_EXPERT_FORM"};
--const added = [_][:0]const u8{ "TF_GLM_INDEX_CUDA", "TF_GLM_INDEX_SPLIT", "TF_GLM_KV_HOST_GIB" };
--/// The per-rank KV split switch (its own word list, beside the expert form).
--const splits = [_][:0]const u8{"TF_GLM_KV_SPLIT"};
-+const added = [_][:0]const u8{ "TF_GLM_INDEX_CUDA", "TF_GLM_INDEX_SPLIT", "TF_GLM_KV_HOST_GIB", "TF_GLM_DENSE_EXL3", "TF_GLM_DENSE_EXL3_PFD_MIN" };
- 
- /// The row by name without `rule`, so a missing row fails an assertion instead of panicking.
- fn row(name: []const u8) !e.Rule {
-@@ -270,31 +268,12 @@ test "TF_GLM_CONTEXT_CEILING's largest window is the last whose slots, verify ro
-     try t.expect(capacity(@intCast(most)) <= @as(usize, std.math.maxInt(i32)) + 1);
-     try t.expect(capacity(@intCast(most + 1)) > @as(usize, std.math.maxInt(i32)) + 1);
+@@ -298,3 +298,12 @@ test "GLM strict env: TF_GLM_COPY_SHARE=1 widens TF_GLM_COPIES=1's copies and is
+     // the open's refusal reaches the server in GLM's words
+     try t.expect(@import("cuda_native.zig").explain(null, error.GlmCopyShareWithoutCopies) != null);
  }
--test "GLM strict env: TF_GLM_KV_SPLIT takes 0, off, 1 or on at GLM's open, and refuses the rest by name" {
--    for (splits) |name| {
--        for ([_][]const u8{ "0", "off", "1", "on" }) |raw| try check(name, raw, true);
--        for ([_][]const u8{ "ON", "true", "yes", "2", " 1", "on " }) |raw| try check(name, raw, false);
--    }
--}
- 
--test "GLM strict env: TF_GLM_COPY_SHARE=1 widens TF_GLM_COPIES=1's copies and is refused without them" {
--    const cp = @import("cuda_copy_policy.zig");
--    for ([_]bool{ false, true }) |drafts| {
--        for ([_]?[]const u8{ null, "", " ", "0" }) |raw| for ([_]bool{ false, true }) |asked| {
--            try t.expectEqual(cp.Policy{ .copies = asked and drafts }, try cp.policy(drafts, asked, raw));
--        };
--        try t.expectEqual(cp.Policy{ .copies = drafts, .share = drafts }, try cp.policy(drafts, true, "1"));
--        try t.expectError(error.GlmCopyShareWithoutCopies, cp.policy(drafts, false, "1"));
--        for ([_][]const u8{ "2", "yes", " 1" }) |raw| try t.expectError(error.InvalidEnvironment, cp.policy(drafts, true, raw));
--    }
--    _ = env.unsetenv("TF_GLM_COPIES");
--    _ = env.setenv(cp.share_switch, "1", 1);
--    defer _ = env.unsetenv(cp.share_switch);
--    try t.expectError(error.GlmCopyShareWithoutCopies, cp.read(true));
--    _ = env.setenv("TF_GLM_COPIES", "1", 1);
--    defer _ = env.unsetenv("TF_GLM_COPIES");
--    try t.expectEqual(cp.Policy{ .copies = true, .share = true }, try cp.read(true));
--    try t.expectEqual(cp.Policy{}, try cp.read(false));
--    // the open's refusal reaches the server in GLM's words
--    try t.expect(@import("cuda_native.zig").explain(null, error.GlmCopyShareWithoutCopies) != null);
++
 +test "GLM strict env: TF_GLM_DENSE_EXL3 accepts safetensors paths and TF_GLM_DENSE_EXL3_PFD_MIN accepts row counts" {
 +    try t.expectEqual(e.Kind.path, (try row("TF_GLM_DENSE_EXL3")).kind);
 +    try t.expectEqual(e.Kind.size, (try row("TF_GLM_DENSE_EXL3_PFD_MIN")).kind);
@@ -1061,7 +1031,7 @@ index 8109dcc6cf..ebe86a655c 100644
 +    try check("TF_GLM_DENSE_EXL3", " ", true);
 +    try check("TF_GLM_DENSE_EXL3_PFD_MIN", "65", true);
 +    try check("TF_GLM_DENSE_EXL3_PFD_MIN", "bad", false);
- }
++}
 diff --git a/zig/src/families/glm/cuda_formats.zig b/zig/src/families/glm/cuda_formats.zig
 index 218ec49451..c8a3e41194 100644
 --- a/zig/src/families/glm/cuda_formats.zig
@@ -1180,14 +1150,14 @@ index cb9ba648ed..69cf6f9075 100644
  
  /// A hidden-size norm's weight: bf16, or float32 (FP4-Local's) read as float32 by the _f32w kernels.
 diff --git a/zig/src/families/glm/cuda_kda_block.zig b/zig/src/families/glm/cuda_kda_block.zig
-index 6524806f0d..bc52f7fecc 100644
+index 6524806f0d..ead7f35848 100644
 --- a/zig/src/families/glm/cuda_kda_block.zig
 +++ b/zig/src/families/glm/cuda_kda_block.zig
 @@ -17,6 +17,7 @@ pub const In = union(enum) {
      split: struct { qkv: cuda.qmmf.Weight, rest: u64 }, // MXFP8 [q | k | v] for the lane (FP4-Local's), bf16 the rest
      tfq3_split: struct { q: cuda.tfq3.DenseWeight, k: cuda.tfq3.DenseWeight, v: cuda.tfq3.DenseWeight, rest: u64 },
      tfq5_split: struct { q: cuda.tfq5.DenseWeight, k: cuda.tfq5.DenseWeight, v: cuda.tfq5.DenseWeight, rest: u64 },
-+    exl3_split: struct { q: cuda.exl3.Weight, k: cuda.exl3.Weight, v: cuda.exl3.Weight, rest: u64 },
++    dense_split: struct { q: cuda.exl3.Weight, k: cuda.exl3.Weight, v: cuda.exl3.Weight, rest: u64 },
  };
  
  /// One KDA layer, `heads` heads: its input projection, f_b, g_b, o (bf16 or MXFP8), the chain's taps and norm.
@@ -1195,7 +1165,7 @@ index 6524806f0d..bc52f7fecc 100644
              try b16.matmul(selected, stream, x, x_stride, sp.rest, if (one) s.p + fa * 2 else s.tmp, s.mm_part, rows, w - fa, l.dims, false);
              if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
          },
-+        .exl3_split => |sp| {
++        .dense_split => |sp| {
 +            const de = set.exl3_dense orelse return error.FormatNotLoaded;
 +            const one = rows == 1;
 +            const ws = [_]cuda.exl3.Weight{ sp.q, sp.k, sp.v };
@@ -1207,7 +1177,7 @@ index 6524806f0d..bc52f7fecc 100644
      if (selected.mm) |mk| if (!selected.prompt) { // a decode window: f_b and g_b (one shape) in one launch, the same sums
          const mm = @import("cuda_mm.zig");
 diff --git a/zig/src/families/glm/cuda_l2pf.zig b/zig/src/families/glm/cuda_l2pf.zig
-index 8bb7f547af..40d1630557 100644
+index 8bb7f547af..e656e7f028 100644
 --- a/zig/src/families/glm/cuda_l2pf.zig
 +++ b/zig/src/families/glm/cuda_l2pf.zig
 @@ -78,7 +78,12 @@ const Sources = struct {
@@ -1228,7 +1198,7 @@ index 8bb7f547af..40d1630557 100644
                  .exl3_split => |sp| s.add(sp.rest),
                  .tfq3_split => |sp| s.add(sp.rest),
                  .tfq5_split => |sp| s.add(sp.rest),
-+                .exl3_split => |sp| {
++                .dense_split => |sp| {
 +                    s.add(sp.q.trellis);
 +                    s.add(sp.k.trellis);
 +                    s.add(sp.v.trellis);
@@ -1251,7 +1221,7 @@ index 8bb7f547af..40d1630557 100644
          },
          .o => switch (l.mixer) {
 diff --git a/zig/src/families/glm/cuda_lane_costs.zig b/zig/src/families/glm/cuda_lane_costs.zig
-index f127fb40aa..4de2bda315 100644
+index f127fb40aa..b1da1c854e 100644
 --- a/zig/src/families/glm/cuda_lane_costs.zig
 +++ b/zig/src/families/glm/cuda_lane_costs.zig
 @@ -178,14 +178,19 @@ fn keyShape(e: *const engine.Engine, sm: usize, driver: c_int, shape: []u8, pin:
@@ -1271,7 +1241,7 @@ index f127fb40aa..4de2bda315 100644
 +        try std.fmt.bufPrint(&bits_buf, "{d}/{d}/{x:0>8}", .{ set.dense_bits, set.head_bits, set.dense_exl3 })
 +    else
 +        try std.fmt.bufPrint(&bits_buf, "{d}/{d}", .{ set.dense_bits, set.head_bits });
-+    return std.fmt.bufPrint(shape, "sm{d} cuda{d} ranks{d} {s} drafter{d}/{d}/{s} layers{d} l2{d}/{d}/{d}/{d}/{d} warps{d} kda{d} mm{d} bits{s} kv8{d} pages{d} host{d} roce{d} p2p{s}/{s}/{s} pad{d} pdl{d} dsel{d} wide{d} decode{d}{s}{s}", .{
++    const head = try std.fmt.bufPrint(shape, "sm{d} cuda{d} ranks{d} {s} drafter{d}/{d}/{s} layers{d} l2{d}/{d}/{d}/{d}/{d} warps{d} kda{d} mm{d} bits{s} kv8{d} pages{d} host{d} roce{d} p2p{s}/{s}/{s} pad{d} pdl{d} dsel{d} wide{d} decode{d}{s}{s}", .{
 +        sm,                                          driver,                                 e.share.world,                              hex[0..],                                                                                 @intFromBool(e.drafter != null),
 +        if (e.drafter) |dr| dr.bits else @as(u8, 0), draft_hex[0..],                         set.layers,                                 @intFromBool(set.l2pf.on),                                                                @intFromBool(set.l2pf.named),
 +        set.l2pf.mb,                                 set.l2pf.ctas,                          set.l2pf.pace_gbps,                         e.m.experts.nvfp4.warps,                                                                  @intFromBool(set.kda_wide),
@@ -1318,30 +1288,22 @@ index f127fb40aa..4de2bda315 100644
      var buf: [256]u8 = undefined;
      const raced = try std.fmt.bufPrint(&buf, window_line, .{ "timed", 29.73, 44.02, 130.65, 1.53, "classic", named(false) });
 diff --git a/zig/src/families/glm/cuda_mlp.zig b/zig/src/families/glm/cuda_mlp.zig
-index a62e3d0dfe..3fd18761e9 100644
+index a62e3d0dfe..3aa514ea3d 100644
 --- a/zig/src/families/glm/cuda_mlp.zig
 +++ b/zig/src/families/glm/cuda_mlp.zig
 @@ -16,6 +16,7 @@ pub const Weights = union(enum) {
      mxfp8: struct { gu: cuda.qmmf.Weight, down: cuda.qmmf.Weight }, // the same two, packed for the lane
      tfq3: struct { gate: cuda.tfq3.DenseWeight, up: cuda.tfq3.DenseWeight, down: cuda.tfq3.DenseWeight },
      tfq5: struct { gate: cuda.tfq5.DenseWeight, up: cuda.tfq5.DenseWeight, down: cuda.tfq5.DenseWeight },
-+    exl3: struct { gate: cuda.exl3.Weight, up: cuda.exl3.Weight, down: cuda.exl3.Weight },
++    dense: struct { gate: cuda.exl3.Weight, up: cuda.exl3.Weight, down: cuda.exl3.Weight },
  };
  
  /// How a dense layer stored as `stored` is held: bf16 (EXL3's, or any left unquantized), e4m3 as MXFP8, else NVFP4.
-@@ -66,6 +67,7 @@ pub fn fill(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize, hi
-         .mxfp8 => |w| try projection.matmul(k.set, stream, .{ .mxfp8 = w.down }, s.act + lo * l.width * 2, l.width, out, s.mm_part, hi - lo, l.dims, l.width, true),
-         .tfq3 => |w| try projection.matmul(k.set, stream, .{ .tfq3 = w.down }, s.act + lo * l.width * 2, l.width, out, s.mm_part, hi - lo, l.dims, l.width, true),
-         .tfq5 => |w| try projection.matmul(k.set, stream, .{ .tfq5 = w.down }, s.act + lo * l.width * 2, l.width, out, s.mm_part, hi - lo, l.dims, l.width, true),
-+        .exl3 => |w| try projection.matmul(k.set, stream, .{ .exl3 = w.down }, s.act + lo * l.width * 2, l.width, out, s.mm_part, hi - lo, l.dims, l.width, true),
-     }
- }
- 
-@@ -103,6 +105,12 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+@@ -103,6 +104,12 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
              try tk.dense(stream, t.up, x, x_stride, s.gu + w * 2, 2 * w, rows, false, false, k.set.tfq5_prefill);
              return glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
          },
-+        .exl3 => |t| {
++        .dense => |t| {
 +            const de = k.set.exl3_dense orelse return error.FormatNotLoaded;
 +            try de.matmul(stream, t.gate, x, x_stride, s.gu, 2 * w, rows, false, k.set.copy_rows);
 +            try de.matmul(stream, t.up, x, x_stride, s.gu + w * 2, 2 * w, rows, false, k.set.copy_rows);
@@ -1373,15 +1335,15 @@ index 5ecd844a93..14be18856f 100644
      try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
      var tiled: [3]u64 = undefined;
 diff --git a/zig/src/families/glm/cuda_proj.zig b/zig/src/families/glm/cuda_proj.zig
-index 74cf88ee80..205f52b240 100644
+index 74cf88ee80..feff7be994 100644
 --- a/zig/src/families/glm/cuda_proj.zig
 +++ b/zig/src/families/glm/cuda_proj.zig
 @@ -16,6 +16,8 @@ pub const Proj = union(enum) {
      tfq3_pair: [2]cuda.tfq3.DenseWeight,
      tfq5: cuda.tfq5.DenseWeight,
      tfq5_pair: [2]cuda.tfq5.DenseWeight,
-+    exl3: cuda.exl3.Weight,
-+    exl3_pair: [2]cuda.exl3.Weight,
++    dense: cuda.exl3.Weight,
++    dense_pair: [2]cuda.exl3.Weight,
  };
  
  /// x [m][k] (rows `x_stride` apart) by `w` into out [m][n]: bf16, or fp32 with `wide`; `part` the bf16 path's slices.
@@ -1389,12 +1351,12 @@ index 74cf88ee80..205f52b240 100644
              try tk.dense(stream, p[0], x, x_stride, out, n, m, false, wide, set.tfq5_prefill);
              return tk.dense(stream, p[1], x, x_stride, out + p[0].n * elem, n, m, false, wide, set.tfq5_prefill);
          },
-+        .exl3 => |q| {
++        .dense => |q| {
 +            if (q.n != n or q.k != k) return error.ShapeMismatch;
 +            const de = set.exl3_dense orelse return error.FormatNotLoaded;
 +            return de.matmul(stream, q, x, x_stride, out, n, m, wide, set.copy_rows);
 +        },
-+        .exl3_pair => |p| {
++        .dense_pair => |p| {
 +            if (@as(usize, p[0].n) + @as(usize, p[1].n) != n or p[0].k != k or p[1].k != k) return error.ShapeMismatch;
 +            const de = set.exl3_dense orelse return error.FormatNotLoaded;
 +            return de.matmulGroup(stream, &p, x, x_stride, out, &.{ 0, p[0].n }, n, m, wide, set.copy_rows);
@@ -1414,7 +1376,7 @@ index a460d0b1e7..2e4a479f97 100644
 +    return .{ .glue = &e.m.glue, .mm = if (e.m.tiled) &e.m.mm else null, .packs = e.m.packs, .prompt = true, .linear = .{ .lane = &e.m.lane }, .copy_rows = e.m.copy_rows, .tfq3 = if (e.m.tfq3) |*x| x else null, .tfq5 = if (e.m.tfq5) |*x| x else null, .tfq5_prefill = e.m.tfq5_prefill, .exl3_dense = if (e.m.exl3_dense) |*x| x else null };
  }
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index ecefcbe485..83c854e567 100644
+index ecefcbe485..f5733bc2da 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
 @@ -4,8 +4,8 @@ const std = @import("std");
@@ -1428,16 +1390,15 @@ index ecefcbe485..83c854e567 100644
  
  /// The forward's knobs a rank reads from its environment (the Python family's names and defaults).
  pub const Settings = struct {
-@@ -31,7 +31,7 @@ pub const Settings = struct {
-     layers: u32 = 0, // TF_GLM_LAYERS: the first this many layers only, a thin model for one-GPU checks (0: all)
+@@ -32,6 +32,7 @@ pub const Settings = struct {
      dense_bits: u8 = 16, // TF_GLM_DENSE_BITS: the dense linears packed at load to 4, 6 or 8 bits (16: bf16)
      head_bits: u8 = 16, // TF_GLM_HEAD_BITS: the head, likewise
--    numerics: Numerics = .{}, // opt-in prompt kernels that round differently (each off by default)
+     numerics: Numerics = .{}, // opt-in prompt kernels that round differently (each off by default)
 +    dense_exl3: u32 = 0, // TF_GLM_DENSE_EXL3 path-list hash (0: unset)
      roce_multi: bool = false, // TF_GLM_ROCE_MULTI: 1 (three ranks or more: small all-gathers on fabric/tp's multirank RoCE beside NCCL) or 0
      roce_wide: bool = false, // TF_ROCE=1: at three ranks or more the RoCE gather and the drafter MLP split (two ranks: always)
      kv_host: u8 = 0, // TF_GLM_KV_HOST=1: KV pages in host memory (1); with TF_GLM_KV_HOST_SHARED=1, one copy a host (2)
-@@ -257,6 +257,7 @@ pub const Settings = struct {
+@@ -257,6 +258,7 @@ pub const Settings = struct {
              problem.* = "TF_GLM_KDA_PAD=1 requires TF_GLM_MM=1 (glm_mm is what reads the padded rows)";
              return error.BadSetting;
          }
@@ -1445,7 +1406,7 @@ index ecefcbe485..83c854e567 100644
          return s;
      }
  };
-@@ -334,6 +335,7 @@ pub const Fingerprint = extern struct {
+@@ -334,6 +336,7 @@ pub const Fingerprint = extern struct {
      shared_expert: u32 = 1,
      gather_post: u32 = 1,
      bits: u32 = 16 << 8 | 16, // TF_GLM_DENSE_BITS << 8 | TF_GLM_HEAD_BITS: every rank's matmuls read the same codes
@@ -1453,7 +1414,7 @@ index ecefcbe485..83c854e567 100644
      capacity: u64, // tokens a sequence holds
      heat_high: f64, // the heat bands in degrees (0 and 0: off): every rank must wait alike
      heat_low: f64,
-@@ -379,7 +381,7 @@ pub const Fingerprint = extern struct {
+@@ -379,7 +382,7 @@ pub const Fingerprint = extern struct {
          shared_expert,
          gather_post,
          bits,
@@ -1462,7 +1423,7 @@ index ecefcbe485..83c854e567 100644
          capacity,
          heat_high,
          heat_low,
-@@ -431,6 +433,7 @@ pub const Fingerprint = extern struct {
+@@ -431,6 +434,7 @@ pub const Fingerprint = extern struct {
              .shared_expert = @intFromBool(s.shared_expert),
              .gather_post = @intFromBool(s.gather_post),
              .bits = @as(u32, s.dense_bits) << 8 | s.head_bits,
@@ -1470,7 +1431,7 @@ index ecefcbe485..83c854e567 100644
              .capacity = capacity,
              .heat_high = if (s.heat) |b| b.high_c else 0,
              .heat_low = if (s.heat) |b| b.low_c else 0,
-@@ -449,7 +452,45 @@ pub fn mismatch(all: []const Fingerprint) ?Mismatch {
+@@ -449,7 +453,45 @@ pub fn mismatch(all: []const Fingerprint) ?Mismatch {
      for (all, 0..) |f, r| {
          if (f.layout != all[0].layout) return .{ .field = .layout, .rank = r };
          if (f.rank != r) return .{ .field = .rank, .rank = r };
@@ -1517,7 +1478,7 @@ index ecefcbe485..83c854e567 100644
          inline for (fields) |name| {
              if (!std.mem.eql(u8, std.mem.asBytes(&@field(f, name)), std.mem.asBytes(&@field(all[0], name))))
                  return .{ .field = @field(Fingerprint.Field, name), .rank = r };
-@@ -568,6 +609,7 @@ fn explain(f: Fingerprint.Field) []const u8 {
+@@ -568,6 +610,7 @@ fn explain(f: Fingerprint.Field) []const u8 {
          .shared_expert => "TF_GLM_SHARED_EXPERT",
          .gather_post => "TF_GLM_GATHER_POST",
          .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",
@@ -1587,7 +1548,7 @@ index 6416b0716c..801efdab81 100644
          TestDriver.live = 0;
          TestDriver.allocs = 0;
 diff --git a/zig/src/families/glm/cuda_state.zig b/zig/src/families/glm/cuda_state.zig
-index 1223343d21..3bf53eb428 100644
+index 1223343d21..9d37967cc2 100644
 --- a/zig/src/families/glm/cuda_state.zig
 +++ b/zig/src/families/glm/cuda_state.zig
 @@ -294,7 +294,7 @@ pub const Buffers = struct {
@@ -1595,12 +1556,12 @@ index 1223343d21..3bf53eb428 100644
          if (w.mtp) |m| if (m.layer.ffn == .moe) if (m.layer.ffn.moe.exl3) |x| exl3.mostScratch(&x3, rows, D, ew, prefill, x);
          var split = false; // a KDA stack in two parts moves each part's rows through one more buffer
 -        for (w.layers) |l| split = split or (l.mixer == .kda and (l.mixer.kda.proj == .split or l.mixer.kda.proj == .tfq3_split or l.mixer.kda.proj == .tfq5_split));
-+        for (w.layers) |l| split = split or (l.mixer == .kda and (l.mixer.kda.proj == .split or l.mixer.kda.proj == .tfq3_split or l.mixer.kda.proj == .tfq5_split or l.mixer.kda.proj == .exl3_split));
++        for (w.layers) |l| split = split or (l.mixer == .kda and (l.mixer.kda.proj == .split or l.mixer.kda.proj == .tfq3_split or l.mixer.kda.proj == .tfq5_split or l.mixer.kda.proj == .exl3_split or l.mixer.kda.proj == .dense_split));
          const hist_len = if (plan_pairs > cuda.grouped.small) (plan_pairs + cuda.grouped.small - 1) / cuda.grouped.small * (count + 1) else 1;
          const sizes: [twin_checked]usize = .{
              rows * 4,     rows * S * D * 2, rows * D * 2,           rows * (D / 64) * 4,
 diff --git a/zig/src/families/glm/cuda_tile.zig b/zig/src/families/glm/cuda_tile.zig
-index 522e245d5c..a21fa1211f 100644
+index 522e245d5c..c829342c91 100644
 --- a/zig/src/families/glm/cuda_tile.zig
 +++ b/zig/src/families/glm/cuda_tile.zig
 @@ -38,7 +38,7 @@ fn add(l: *std.ArrayList(Lin), gpa: std.mem.Allocator, field: *u64, n: usize, k:
@@ -1616,7 +1577,7 @@ index 522e245d5c..a21fa1211f 100644
                      .split => |*sp| try add(list, gpa, &sp.rest, x.matWidth() - 3 * n, x.dims),
                      .tfq3_split => |*sp| try add(list, gpa, &sp.rest, x.matWidth() - 3 * n, x.dims),
                      .tfq5_split => |*sp| try add(list, gpa, &sp.rest, x.matWidth() - 3 * n, x.dims),
-+                    .exl3_split => |*sp| try add(list, gpa, &sp.rest, x.matWidth() - 3 * n, x.dims),
++                    .dense_split => |*sp| try add(list, gpa, &sp.rest, x.matWidth() - 3 * n, x.dims),
                  }
                  try add(list, gpa, &x.fb, n, kd);
                  try add(list, gpa, &x.gb, n, kd);
@@ -1641,7 +1602,7 @@ index 522e245d5c..a21fa1211f 100644
          .split => |sp| sp.rest,
          .tfq3_split => |sp| sp.rest,
          .tfq5_split => |sp| sp.rest,
-+        .exl3_split => |sp| sp.rest,
++        .dense_split => |sp| sp.rest,
      };
      const n = x.width() - fa;
      const m = np - fa;
@@ -1649,12 +1610,12 @@ index 522e245d5c..a21fa1211f 100644
          .split => |*sp| sp.rest = buf.ptr,
          .tfq3_split => |*sp| sp.rest = buf.ptr,
          .tfq5_split => |*sp| sp.rest = buf.ptr,
-+        .exl3_split => |*sp| sp.rest = buf.ptr,
++        .dense_split => |*sp| sp.rest = buf.ptr,
      }
      if (bufferAt(w, src)) |at| replace(w, at, buf) else try w.buffers.append(w.gpa, buf); // the loader's rows go
  }
 diff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
-index 16e4d245e6..e6913bdf45 100644
+index 16e4d245e6..37759207d4 100644
 --- a/zig/src/families/glm/cuda_weights.zig
 +++ b/zig/src/families/glm/cuda_weights.zig
 @@ -13,6 +13,7 @@ const moe = @import("cuda_moe.zig");
@@ -1731,7 +1692,7 @@ index 16e4d245e6..e6913bdf45 100644
 +        } else if (exl3_qkv == null) inline for (.{ "q", "k", "v" }) |x| try L.rows(try L.get("layers.{d}.self_attn." ++ x ++ "_proj.weight", .{i}), hr[0], hr[1], all, .bf16);
 +        inline for (.{ "f_a", "g_a" }) |x| try L.whole(try L.get("layers.{d}.self_attn." ++ x ++ "_proj.weight", .{i}), .bf16);
 +        try L.rows(try L.get("layers.{d}.self_attn.b_proj.weight", .{i}), h.lo, h.hi, c.kda_heads, .bf16);
-+        const proj: kda_block.In = if (exl3_qkv) |e3| .{ .exl3_split = .{ .q = e3[0], .k = e3[1], .v = e3[2], .rest = try L.put("layers.{d}.kda.rest", .{i}) } } else if (qkv) |q| .{ .split = .{ .qkv = q, .rest = try L.put("layers.{d}.kda.rest", .{i}) } } else .{ .bf16 = try L.put("layers.{d}.kda.proj", .{i}) };
++        const proj: kda_block.In = if (exl3_qkv) |e3| .{ .dense_split = .{ .q = e3[0], .k = e3[1], .v = e3[2], .rest = try L.put("layers.{d}.kda.rest", .{i}) } } else if (qkv) |q| .{ .split = .{ .qkv = q, .rest = try L.put("layers.{d}.kda.rest", .{i}) } } else .{ .bf16 = try L.put("layers.{d}.kda.proj", .{i}) };
 +        try L.rows(try L.get("layers.{d}.self_attn.f_b_proj.weight", .{i}), h.lo * dk, h.hi * dk, all, .bf16);
 +        const fb = try L.put("layers.{d}.kda.fb", .{i});
 +        try L.rows(try L.get("layers.{d}.self_attn.g_b_proj.weight", .{i}), h.lo * dk, h.hi * dk, all, .bf16);
@@ -1764,7 +1725,7 @@ index 16e4d245e6..e6913bdf45 100644
 +                const um = try std.fmt.bufPrint(&ub, "{s}layers.{d}.mlp.up_proj", .{ L.prefix, i });
 +                const dm = try std.fmt.bufPrint(&db, "{s}layers.{d}.mlp.down_proj", .{ L.prefix, i });
 +                if (pack.has(gm) and pack.has(um) and pack.has(dm)) {
-+                    break :bf16 .{ .exl3 = .{
++                    break :bf16 .{ .dense = .{
 +                        .gate = try dense_exl3.loadLinear(pack, L, gm, .{ .rows = .{ s.lo, s.hi } }, "layers.{d}.mlp.gate", .{i}),
 +                        .up = try dense_exl3.loadLinear(pack, L, um, .{ .rows = .{ s.lo, s.hi } }, "layers.{d}.mlp.up", .{i}),
 +                        .down = try dense_exl3.loadLinear(pack, L, dm, .{ .cols = .{ s.lo, s.hi } }, "layers.{d}.mlp.down", .{i}),

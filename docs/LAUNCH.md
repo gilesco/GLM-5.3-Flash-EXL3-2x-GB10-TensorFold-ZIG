@@ -8279,3 +8279,36 @@ serve):
 
 **The re-launch**: denseval summary — the compile gate re-runs in
 the window prepare against the corrected member.
+
+## (round 202, cont. 28) THE DENSEVAL SECOND VOID — THE COMPILE GATE'S
+## DEEPER CATCH: THE PR FEATURE SHAPES COLLIDE WITH V1.4.2 MAINLINES
+## (2026-12-10)
+
+**The window** (campaign-20261210-173845, `denseval summary`, rc=1 —
+the compile gate caught the SECOND compose class: 9 compilation
+errors; production restored healthy; the def1 arm again IDENTICAL at
+`80cc3802…`, 73.1 tok/s):
+
+- **The errors decode into FOUR classes**: (1) DUPLICATE union
+  members — the PR added `exl3`/`exl3_pair`/`exl3_split` variants
+  that v1.4.2 mainlined independently (its own DSV41-line versions);
+  (2) the `numerics` Settings field dropped by the cherry merge's
+  take-theirs at the ranks conflict; (3) the `fitq` kernel table
+  dropped from build.zig while kernels.zig still imports it;
+  (4) the env_test's KV_SPLIT/COPY_SHARE tests dropped.
+- **The rebase work** (all four classes fixed): the PR's duplicate
+  union members RENAMED to `dense`/`dense_pair`/`dense_split` (the
+  PR shapes serve the PACK's separate q/k/v entries; the v1.4.2
+  shapes serve the mul1 checkpoint — BOTH paths now exist and the
+  l2pf/tile/state arms handle both); the `numerics` field restored
+  beside the PR's `dense_exl3` fingerprint; the `fitq` family
+  restored beside the PR's `glm_pfdense` kernels; the env_test
+  rebuilt on the v1.4.2 base + the PR's DENSE_EXL3 test grafted.
+- **The v4 member round-trips GREEN against the plain-apply
+  composed tree both ways** — the third regeneration, each catch
+  deeper than the last (the apply order → the merge semantics →
+  the feature-shape collisions).
+
+**The re-launch**: denseval summary — the compile gate runs the
+REAL test this time: the full image build compiles the composed
+tree against the rebase.
