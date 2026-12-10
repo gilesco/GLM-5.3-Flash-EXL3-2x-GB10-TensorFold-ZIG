@@ -491,3 +491,5 @@
 | [round 202 cont. 27] (round 202, cont. 27) THE DENSEVAL FIRST VOID — THE COMPILE GATE'S | docs/LAUNCH.md | — | VOID |
 | [round 202 cont. 28] (round 202, cont. 28) THE DENSEVAL SECOND VOID — THE COMPILE GATE'S | docs/LAUNCH.md | — | VOID |
 | [round 202 cont. 29] (round 202, cont. 29) THE DENSEVAL THIRD VOID — ONE MEMBER LEFT: | docs/LAUNCH.md | — | VOID |
+| [round 202 cont. 30] (round 202, cont. 30) THE DENSEVAL FOURTH VOID — THE TOOLS FIELD | docs/LAUNCH.md | — | VOID |
+| [round 202 cont. 31] (round 202, cont. 31) THE DENSEVAL FIFTH VOID — AND THE PROCESS | docs/LAUNCH.md | — | VOID |

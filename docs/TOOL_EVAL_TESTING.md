@@ -1846,7 +1846,15 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   19-member store + TF_GLM_DENSE_EXL3; the value bar hardmode ≥
   94 with the needle grid intact; the witness re-cuts ONLY on
   the ON arm (the checkpoint-bits class). The window runs the
-  compile gate in its prepare (the round-191 rule). (the brief docs/DECISION_EAQ-dense-v3.md):
+  compile gate in its prepare (the round-191 rule). **Five windows
+  voided on the compile gate** (campaign-20261210-165133/-154227/
+  -160331/-194322/-203404: the apply base, the 9-error collisions,
+  the hashFile re-export, the Tools field + the stale explain arm,
+  the mtp_load switch) — **desk-gate-first adopted** (round 202
+  cont. 31): the gate's exact docker-build command runs desk-side in
+  /tmp/deskgate until CLEAN; the window launches only after a clean
+  desk pass. The v7 member (mtp_load + mlp fill fixes) round-trips
+  GREEN and awaits the desk gate. (the brief docs/DECISION_EAQ-dense-v3.md):
   three options — wait for PR #6249 to mainline / adopt now as a store
   member / measure-only on the testing line. The desk recommends
   measure-only (our receipts on our shape before any promotion
