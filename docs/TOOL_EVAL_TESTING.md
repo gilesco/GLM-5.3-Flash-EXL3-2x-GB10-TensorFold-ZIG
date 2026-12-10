@@ -1828,7 +1828,25 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   the same verdict the round-139 battery reached on the
   shared-page store; the mechanism is measured out on BOTH store
   shapes; the knob STAYS UNSET.
-- [ ] **THE EAQ DENSE V3 DECISION** (the brief docs/DECISION_EAQ-dense-v3.md):
+- [ ] **THE EAQ DENSE V3 MEASURE-ONLY STAGING** (the (user) decision
+  2026-12-10: measure-only — docs/DECISION_EAQ-dense-v3.md): the
+  PR #6249 compose landed as the **024-dense-exl3 store member**
+  (the clean diff 3f00d30f77..pr-6249 — 32 files, +1117/−38 — the
+  dense feature exactly, NOT the stale 4109-commit-older base;
+  the round-trip GREEN: applies clean on pristine v1.4.2 AND
+  reverse-applies clean; 27 conflicts resolved conflict-by-
+  conflict — the v1.4.2 refactors kept (the kda module split, the
+  slots_draft.finishDraft solo path ALREADY upstream) + the PR
+  wiring hunks taken where the feature wires in). The pack
+  `BobAIDigger/GLM-5.3-Flash-Dense-EXL3-K6-TensorFold` (MIT,
+  6.26 GiB) downloaded and **byte-verified against the repo's
+  SHA256SUMS on BOTH hosts**. The denseval phase: the three-arm
+  order-matched bracket, the OFF arms byte-for-byte the standing
+  config (the PR is bit-inert when unset), the ON arm the
+  19-member store + TF_GLM_DENSE_EXL3; the value bar hardmode ≥
+  94 with the needle grid intact; the witness re-cuts ONLY on
+  the ON arm (the checkpoint-bits class). The window runs the
+  compile gate in its prepare (the round-191 rule). (the brief docs/DECISION_EAQ-dense-v3.md):
   three options — wait for PR #6249 to mainline / adopt now as a store
   member / measure-only on the testing line. The desk recommends
   measure-only (our receipts on our shape before any promotion

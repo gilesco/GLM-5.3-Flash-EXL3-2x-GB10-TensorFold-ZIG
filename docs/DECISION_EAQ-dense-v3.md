@@ -3,6 +3,20 @@
 **For the user's decision. No window is staged; nothing runs until you
 pick.**
 
+> **DECIDED (the (user), 2026-12-10): MEASURE-ONLY** — stage the
+> checkpoint + the PR compose on the TESTING line only, run the
+> battery, read the deltas; the promotion decision comes after with
+> our receipts on our shape. The staging brief:
+> docs/STAGE_BRIEF_denseval.md. Desk-check additions since the
+> brief was written: the PR (#6249) carries its upstream review
+> fixes (the two Synthena BLOCKERs addressed; the branch tip
+> `60de287a`, 2026-12-07) and is bit-inert when unset; the pack is
+> `BobAIDigger/GLM-5.3-Flash-Dense-EXL3-K6-TensorFold` (MIT, 6.26
+> GiB — a DENSE ADD-ON over our standing TR3-4bpw reshard, not a
+> full checkpoint swap); the memory trade is IN OUR FAVOR (~11.1
+> GiB/rank freed vs BF16 dense → the pool GROWS ~22 GiB across
+> TP=2).
+
 ## What it is
 
 A sibling repo's (Alexbob0's) sequential-calibration dense-projection

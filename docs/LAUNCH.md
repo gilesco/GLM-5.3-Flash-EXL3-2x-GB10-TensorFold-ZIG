@@ -8195,3 +8195,48 @@ burning two arms on a broken shape.
 **The state**: no config change; the defaults stand; production
 serves v1.4.2 + the copy-out store live throughout. No row move
 (the value cell in-band; the anchors untouched).
+
+## (round 202, cont. 26) THE EAQ DECISION: MEASURE-ONLY (user) — THE
+## STAGING SITTING (2026-12-10)
+
+**The decision** (the (user), this sitting): **measure-only** — the
+EAQ Dense v3 line stages on the TESTING line; the promotion decision
+comes after, with our receipts on our shape.
+
+**The staging** (all desk-proved before the launch):
+1. **The PR #6249 compose is a clean diff, not the stale base**:
+   the PR branch tip carries 4,109 commits of drift against the
+   v1.4.2 pin; the DENSE work is exactly the four commits
+   73321dcf→60de287a on the base 3f00d30f77. The compose diff
+   3f00d30f77..pr-6249 (32 files, +1117/−38) applies onto pristine
+   v1.4.2 with git apply -3; 27 conflicts resolved
+   conflict-by-conflict: the v1.4.2 refactors kept where upstream
+   moved (the kda module split into cuda_kda_load.zig; the
+   slots_draft.finishDraft solo path — the PR's solo-finish logic
+   ALREADY upstream at the pin; the lane-cost key preserved when
+   unset) and the PR wiring hunks taken where the feature wires in
+   (the weights/ranks/l2pf/mtp_load/shared_side/tile/forward/
+   prompt_logprobs/kernels/root/build hunks). **The round-trip is
+   GREEN: applies clean on pristine v1.4.2 AND reverse-applies
+   clean.** The member lands as `patches/024-dense-exl3.patch`
+   (measure-only: NOT the config PATCHES default — the phase's
+   PATCHES_DENSE carries 18+1).
+2. **The pack is on both hosts, byte-verified**:
+   `BobAIDigger/GLM-5.3-Flash-Dense-EXL3-K6-TensorFold` (MIT,
+   6.26 GiB — the dense ADD-ON over our standing TR3-4bpw reshard,
+   NOT a checkpoint swap) — SHA256SUMS OK on the head AND the
+   worker; the repo's metrics.json receipts their NLL 1.50505 vs
+   the Q8 reference 1.50609.
+3. **The denseval phase** (the three-arm order-matched bracket):
+   the OFF arms byte-for-byte the standing config; the ON arm the
+   19-member store + `TF_GLM_DENSE_EXL3=<pack>`; the value bar
+   hardmode ≥ 94 with the needle grid intact; the OFF arms must
+   AGREE at `80cc3802…`; the witness re-cuts ONLY on the ON arm
+   (the checkpoint-bits class — the round-132 precedent).
+
+**The desk-check finds worth recording**: the PR carries its own
+upstream review history (the two Synthena BLOCKERs addressed; the
+branch tip 60de287a, 2026-12-07); the engine refuses/warns on a
+missing pack (the review fix); the bit-inert-when-unset contract is
+the PR's own claim, and the OFF arms will witness it (the greedy
+sha must hold `80cc3802…` on both).

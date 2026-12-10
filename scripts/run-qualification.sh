@@ -5165,6 +5165,198 @@ RQPY
 fi
 
 
+# ---------------------------------------------------------------------------
+# denseval (round 202 cont. 26): the EAQ Dense v3 pack MEASURE-ONLY —
+# docs/STAGE_BRIEF_denseval.md. The (user) decision (2026-12-10):
+# measure-only — the PR #6249 compose (the 024 store member) + the
+# BobAIDigger dense pack on the TESTING line only; production
+# untouched; no anchors row moves; the witness re-cuts ONLY on the ON
+# arm (the checkpoint-bits-change class — the two bracket arms must
+# AGREE with each other at 80cc3802…). The value bar: hardmode ≥ 94
+# with the needle grid intact. The arms: default(1) → DENSE-ON →
+# default(2), each the steady-state bracket + hardmode + the needle
+# grid + the §2 gates + the vision suite; the ON arm must ALSO log
+# the pack-open line (the engine warns when the pack is missing —
+# the PR review fix).
+if want denseval && ! phase_done denseval; then
+  log "=== denseval (the #6249 EXL3 dense-projection pack:"
+  log "measure-only, the three-arm order-matched bracket)"
+  P="$OUT/35-denseval.md"; : > "$P"
+  echo "# denseval (TF_GLM_DENSE_EXL3 + the 024 member: the EAQ Dense" \
+    "v3 pack measured on the copy-out serve; MEASURE-ONLY — the" \
+    "(user) decision 2026-12-10)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_denseval.md; the decision:" \
+    "docs/DECISION_EAQ-dense-v3.md" >> "$P"
+  echo "- the desk-calibrated constants: the bracket arms witness" \
+    "80cc3802… (the two OFF arms must AGREE — the ON arm MAY move:" \
+    "the checkpoint bits change); the arm spread 73.1/75.9 (the" \
+    "±5% band); the pack 6.26 GiB MIT, byte-verified against the" \
+    "repo SHA256SUMS on BOTH hosts; the pack-open line in the boot" \
+    "log is the ON arm load witness" >> "$P"
+  DENSE_DIR="/root/.cache/huggingface/hub/models--BobAIDigger"
+  DENSE_DIR+="/GLM-5.3-Flash-Dense-EXL3-K6-TensorFold/snapshots/main"
+  DENSE_PACK="$DENSE_DIR/dense-exl3-eaq-v3.safetensors"
+  DENSE_PACK+=":$DENSE_DIR/dense-exl3-lmhead-eaq-v3.safetensors"
+  # the ON arm's store: the adopted 18 members + the 024 dense-exl3
+  # member (the PR #6249 compose; measure-only — NOT the config
+  # default; the phase carries the whole list so the OFF arms stay
+  # byte-for-byte the standing config)
+  PATCHES_DENSE="${PATCHES-} 024-dense-exl3.patch"
+
+  # the bracket arms: default(1) -> DENSE-ON -> default(2). The OFF
+  # arms are the standing config byte-for-byte (the PR is bit-inert
+  # when unset — the PR own contract).
+  denseval_arm() {  # $1 tag; the ON arm carries the pack + the member
+    local tag="$1" arm_env=()
+    if [[ "$tag" == on ]]; then
+      arm_env=(PATCHES="$PATCHES_DENSE" TF_GLM_DENSE_EXL3="$DENSE_PACK")
+    fi
+    log "denseval: the $tag arm"
+    if ! restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_KV_SHARE= "${arm_env[@]}"; then
+      echo "- the $tag arm REFUSED (the prepare/start log tail):" \
+        >> "$P"
+      tail -8 "$LOG" | sed "s/^/  /" >> "$P"
+      die "denseval: the $tag arm refused to serve"
+    fi
+    echo "### the $tag arm" >> "$P"
+    if [[ "$tag" == on ]]; then
+      DE=$(docker exec "$CONTAINER_NAME" env 2>/dev/null \
+        | grep -c "^TF_GLM_DENSE_EXL3=" || true)
+      echo "- the serve env carries TF_GLM_DENSE_EXL3 on ${DE:-0}" \
+        "rank container(s)" >> "$P"
+      DP=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -icE \
+        "dense.exl3|dense_exl3" || true)
+      echo "- the dense-exl3 lines in the boot log: ${DP:-0}" \
+        "(the pack-open or the fallback warning)" >> "$P"
+    fi
+    req_file "$OUT/dv-$tag-req.json" "$REF_PROMPT" \
+      '{"max_tokens": 1024}'
+    chat "$OUT/dv-$tag-req.json" > "$OUT/dv-$tag-greedy.json" || true
+    SHA=$(content_sha "$OUT/dv-$tag-greedy.json")
+    echo "- the greedy content sha: $SHA" >> "$P"
+    WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
+    WANTED+="0216a89e5a226566d"
+    if [ "$SHA" = "$WANTED" ]; then echo "- the witness: IDENTICAL" \
+      >> "$P"; else echo "- the witness: MOVED (recorded; the OFF" \
+      "arms must agree with each other)" >> "$P"; fi
+    # the steady-state decode cell (the v141val shape)
+    local bf model S W
+    bf=$(mktemp /tmp/dvd.XXXXXX.json)
+    python3 -c "
+import json, sys
+print(json.dumps({'model': sys.argv[1],
+  'messages': [{'role': 'user',
+                'content': 'Write a 400-word essay about '
+                            'lighthouses.'}],
+  'max_tokens': 2048, 'temperature': 0, 'seed': 42}))" \
+      "$SERVED_NAME" > "$bf"
+    model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+    python3 -c "import json,sys
+b = json.load(open(sys.argv[1]))
+b[\"model\"] = sys.argv[2]
+json.dump(b, open(sys.argv[1], \"w\"))" "$bf" "$model"
+    S=$(date +%s)
+    curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      --data @"$bf" -o "$OUT/dv-$tag-decode.json" || true
+    W=$(( $(date +%s) - S )); rm -f "$bf"
+    python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/dv-$tag-decode.json'))
+    ct = d['usage']['completion_tokens']
+    print('- steady-state decode: %d tokens in %d s'
+          ' = %.1f tok/s (wall incl. prefill)'
+          % (ct, $W, ct / max($W, 1)))
+except Exception as e:
+    print('- the decode probe FAILED: ' + repr(e))
+" >> "$P"
+  }
+
+  echo "## the three arms (order-matched)" >> "$P"
+  denseval_arm def1
+  denseval_arm on
+  denseval_arm def2
+
+  # the §2 gates + hardmode + the needle grid ride the ON arm
+  echo "## the section-2 content gates (the ON arm config)" >> "$P"
+  run_gates dv DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 TF_KV_SHARE= \
+    PATCHES="$PATCHES_DENSE" TF_GLM_DENSE_EXL3="$DENSE_PACK" \
+    || true
+
+  echo "## hardmode (the v3.2.0 frame; the QUALITY bar: >= 94)" >> "$P"
+  mkdir -p "$OUT/dv-hm"
+  model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+    | python3 -c "
+import json, sys
+try: print(json.load(sys.stdin)[\"data\"][0][\"id\"])
+except Exception: print(\"\")" 2>/dev/null) || model=""
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    --base-url "http://127.0.0.1:$PORT" --model "$model" \
+    --format openai --tokenizer "$MODEL_ID" --hardmode \
+    --label "denseval" --output-dir "$OUT/dv-hm" --parallel 2 \
+    --json-file "$OUT/dv-hm/hm.json" > "$OUT/dv-hm/hm.log" 2>&1 \
+    || true
+  grep -o "\"final_score\": [0-9]*" "$OUT/dv-hm/hm.json" \
+    >> "$P" 2>/dev/null || true
+
+  echo "## the needle grid (20/20 must hold — the depth fact)" >> "$P"
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  mkdir -p "$OUT/dv-n"
+  NRC=0
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai --tokenizer "$MODEL_ID" \
+    --seed 42 --needle --needle-only \
+    --parallel 1 --timeout 240 --no-live \
+    --label "denseval-needle" --output-dir "$OUT/dv-n" \
+    --json-file "$OUT/dv-n/result.json" \
+    > "$OUT/dv-n/bench.log" 2>&1 || NRC=$?
+  echo "- the needle exit: $NRC" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/dv-n/result.json'))
+    n = d.get('needle') or d.get('scores', {})
+    print('- the needle:', n.get('retrieved'), '/', n.get('total'),
+          '| errors:', n.get('errors'),
+          '| incomplete:', n.get('incomplete'))
+except Exception as e:
+    print('- the needle parse failed:', e)
+" >> "$P"
+
+  echo "## the vision suite (the ON arm; 4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/denseval-vision"
+  if ! prod_running && docker ps --format "{{.Names}}" \
+      | grep -q "^$CONTAINER_NAME$"; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/denseval-vision/vision.json" \
+      > "$OUT/denseval-vision/vision.log" 2>&1 || true
+    tail -6 "$OUT/denseval-vision/vision.log" >> "$P" \
+      2>/dev/null || true
+  else
+    echo "- SKIP: the ON-arm server is not up (the gates moved it)" \
+      >> "$P"
+  fi
+
+  echo "- VERDICT: the OFF arms agree at 80cc3802… + the §2 gates" \
+    "PASS + hardmode >= 94 + the needle grid intact = the quality" \
+    "lever is REAL — the promotion decision fronts the user with" \
+    "the decode/TTFT costs priced; hardmode < 94 or the needle" \
+    "grid degraded = close WITHOUT promotion; any §2 gate FAIL = KILL" \
+    >> "$P"
+  touch "$OUT/.denseval.done"
+fi
+
+
 if want summary; then
   log "=== summary"
   S="$OUT/CAMPAIGN.md"
