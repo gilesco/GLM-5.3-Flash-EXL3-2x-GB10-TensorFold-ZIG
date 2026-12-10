@@ -1574,7 +1574,7 @@ index 1223343d21..9d37967cc2 100644
          const sizes: [twin_checked]usize = .{
              rows * 4,     rows * S * D * 2, rows * D * 2,           rows * (D / 64) * 4,
 diff --git a/zig/src/families/glm/cuda_tile.zig b/zig/src/families/glm/cuda_tile.zig
-index 522e245d5c..c829342c91 100644
+index 522e245d5c..cead2f44f7 100644
 --- a/zig/src/families/glm/cuda_tile.zig
 +++ b/zig/src/families/glm/cuda_tile.zig
 @@ -38,7 +38,7 @@ fn add(l: *std.ArrayList(Lin), gpa: std.mem.Allocator, field: *u64, n: usize, k:
@@ -1582,7 +1582,7 @@ index 522e245d5c..c829342c91 100644
      switch (p.*) {
          .bf16 => |*w| try add(l, gpa, w, n, k),
 -        .exl3, .exl3_pair, .fp8g, .mxfp8, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair => {},
-+        .fp8g, .mxfp8, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair, .exl3, .exl3_pair => {},
++        .fp8g, .mxfp8, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair, .exl3, .exl3_pair, .dense, .dense_pair => {},
      }
  }
  
