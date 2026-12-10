@@ -8312,3 +8312,25 @@ errors; production restored healthy; the def1 arm again IDENTICAL at
 **The re-launch**: denseval summary — the compile gate runs the
 REAL test this time: the full image build compiles the composed
 tree against the rebase.
+
+## (round 202, cont. 29) THE DENSEVAL THIRD VOID — ONE MEMBER LEFT:
+## THE RANKS HASH RE-EXPORT (2026-12-10)
+
+**The window** (campaign-20261210-183739, `denseval summary`, rc=1 —
+ONE compilation error left; production restored healthy; the def1
+arm again IDENTICAL at `80cc3802…`):
+
+- **The error**: `cuda_engine.zig:146: root source file struct
+  cuda_ranks has no member named hashFile` — the cherry merge
+  replaced the v1.4.2 `hashFile`/`hashBytes` re-exports with the
+  PR's local fns, but v1.4.2's engine references the re-exports.
+- **The fix**: the re-exports restored at the head of ranks.zig
+  beside the PR's dense_exl3 import; the PR's local hash fns were
+  already absent (the merge had dropped them). The v5 member
+  round-trips GREEN against the composed tree both ways.
+- **The pre-flight note**: zig is not on the head host outside the
+  build image — the ast-check desk pre-flight is unavailable; the
+  image build IS the compile gate. The window is the gate.
+
+**The re-launch**: denseval summary — the fourth window carries the
+v5 member.
