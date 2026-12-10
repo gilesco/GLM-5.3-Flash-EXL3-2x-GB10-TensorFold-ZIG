@@ -3113,7 +3113,7 @@ if want v142val && ! phase_done v142val; then
     die "v142val: the qualification arm refused to serve"
   fi
   echo "## the section-2 content gates" >> "$P"
-  run_gates v141 DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+  run_gates v142 DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
     TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
     || true
   echo "## hardmode (the v3.2.0 frame; --parallel 2; NO cross-compare" \
