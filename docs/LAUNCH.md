@@ -7945,3 +7945,16 @@ times (self-consistent, wrong content) — the compile gate was the
 instrument that actually discriminated. Also: the walk lists must
 be derived from the target's OWN member list (production's
 PATCHES), never carried in a session's memory.
+
+**The second gate catch (cont. 20)**: the corrected store's first
+compile died on ONE error — `stateSizes` called with 6 args against
+its 7-param signature (`cuda_state.zig:488`). The `-3` merge had
+kept the old ground's 6-arg call form while v1.4.2's signature
+carries the `head` parameter the head-conditional ring keep needs.
+The round-trip verified GREEN again — the store is self-consistent
+text, and only the compiler discriminates arity. The fix folded in
+at state-003 (the stateSizes substance is 003's), the member
+re-cut, the round-trip re-verified GREEN byte-exact, and the
+rebuild is running. Two gate catches in two builds: the compile
+gate is not a formality after a rebase — it is the only
+instrument in the chain that reads the whole tree at once.
