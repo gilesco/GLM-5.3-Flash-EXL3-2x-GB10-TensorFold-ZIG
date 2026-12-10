@@ -1,20 +1,16 @@
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index a5578cf0c4..053148348c 100644
+index a5578cf0c4..87043f759f 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -942,6 +942,12 @@ Each release's page on GitHub has its notes and measurements. See [the 1.0.0 rel
- - MOSS-Image on CUDA: `tf-moss-image-generate` makes a picture from options alone, with the native prompt encoder and image decoder, and the same options, defaults and refusals as on Metal. `zig build compile-moss-generate-cuda` type-checks it without a GPU; it has not run on a GPU yet (#6750, part of #1531).
- - Dense CUDA: the 128x128 BF16 prompt tile, already exact, now loads for eligible projections (`TF_DENSE_PROMPT_BF16`, default on; `=0` restores the old dispatch), as Flash Next does (fixes #3754). Thanks to @joshuaswarren.
+@@ -928,6 +928,8 @@ Each release's page on GitHub has its notes and measurements. See [the 1.0.0 rel
+ - Inkling 2 on HIP: embedding norm and attention-residual mixing kernels (tf_ink2_embed, tf_ink2_ar, tf_ink2_mix) under HIP-RMS-W32, HIP-RETRIEVE-W32, HIP-NORM-W and HIP-AR-SHARES, sharing W32 helpers and host models with the loop kernels, with contract suites and four-chip limits; no forward caller yet (#5813). Thanks to @AbrahamCete.
+ - vulkan_tf: on discrete GPUs, Inkling 2 MoE prefill sorts each layer's expert buckets in 2 dispatches instead of 3 by folding the par_bucket prefix into the scatter pass, with the same bucket order; unified-memory devices keep the 3-dispatch path. The device check is `vulkan_tf bench` on a discrete GPU. `bench.zig`, `inkling2.zig` and `kernels_inkling2_prefill.zig` are split into files of at most 600 lines, and the host tests resolve every name their stubs re-export (#6680). Thanks to @joshuaswarren.
  
 +- GLM CUDA: `TF_GLM_DENSE_EXL3` (one or more `:`-separated safetensors paths) supplies GLM-5.3-Flash's dense projections as EXL3 from an external pack, with a fused prefill GEMM from `TF_GLM_DENSE_EXL3_PFD_MIN` rows (default 65) and grouped decode; the prefill images' resource records stay pending until measured, and TP ranks refuse to start unless they name the same pack paths. Unset (the default), no file is opened and serving is unchanged (#6249).
 +
-+- Docs: the recipe index lists the GLM-OCR HIP recipe and the LightOnOCR-3 recipe (HIP for 0.8B, 1B and 4B; CUDA for 0.8B and 4B), which no page linked to before (refs #1927).
-+
-+- Dense CUDA: the 128x128 BF16 prompt tile, already exact, now loads for eligible projections (`TF_DENSE_PROMPT_BF16`, default on; `=0` restores the old dispatch), as Flash Next does (fixes #3754). Thanks to @joshuaswarren.
-+
- - Web and desktop app: Web's model downloads accept only catalog checkpoints and their drafters, check repository IDs before touching the cache, and fetch the exact commit they sized; the desktop app accepts only signed JSON update manifests, and manual update checks need the operator role (#5937).
+ - Docs: the recipe index lists the GLM-OCR HIP recipe and the LightOnOCR-3 recipe (HIP for 0.8B, 1B and 4B; CUDA for 0.8B and 4B), which no page linked to before (refs #1927).
  
- - CLI: add unified `--tfq` pull flag (with `--tfq5` alias), quality tier aliases, and codec grades 15..50 (step 5) with fail-closed tier lookup (#5658).
+ - Ling checkpoint admission refuses overflowing layer/shared-expert sizes and invalid norm, RoPE and routing scalars before weight loading (#1247).
 diff --git a/docs/environment-names.md b/docs/environment-names.md
 index 0eb88687db..0ef7a25664 100644
 --- a/docs/environment-names.md
@@ -28,8 +24,33 @@ index 0eb88687db..0ef7a25664 100644
  | `TF_GLM_DFLASH2_LOG` | release, tool, test | logs-content |
  | `TF_GLM_DFLASH2_ONE_SYNC` | release, tool, test | other |
  | `TF_GLM_DFLASH2_PROF` | release, tool, test | logs |
+diff --git a/zig/build/cuda_kernels.zig b/zig/build/cuda_kernels.zig
+index dcb69b4473..cb98dc61ca 100644
+--- a/zig/build/cuda_kernels.zig
++++ b/zig/build/cuda_kernels.zig
+@@ -275,14 +275,12 @@ pub const kernels = [_]Kernel{
+     .{ .name = "zonos3_codec", .flags = glue }, // ours: ZONOS3's codec decoder in fp32
+     .{ .name = "zonos3_encoder", .flags = glue }, // ours: ZONOS3's codec encoder front end in fp32
+     .{ .name = "zonos3_teacher", .flags = glue }, // ours: ZONOS3's SSL teacher's attention and convolution in fp32
+-    .{ .name = "fn_int4", .flags = &.{"-O3"}, .min_sm = 80 }, // GPTQ int4 g128 routed experts and lm_head (fn_int4.cu)
+-    .{ .name = "fitq_load", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ load repack, int8row lookup, and q-plane checks
+-    .{ .name = "fitq_rot", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ Hadamard input rotation and int8 quant producer
+-    .{ .name = "fitq_dec", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ decode GEMV/GEMM kernels (t2..t6, plain8)
+-    .{ .name = "fitq_pre", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ prompt-path GEMM kernels (pre, pre1, pre2, pre4)
+-    .{ .name = "fitq_fuse", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ fused norm/SiLU activation producers
+-    .{ .name = "fitq_moe", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ uniform routed-expert kernels and plan split
+-    .{ .name = "fitq_mix", .flags = &.{"-O3"}, .min_sm = 80 }, // FITQ compact 1D mixed-code routed-expert kernels
++    .{ .name = "fn_int4", .flags = &.{"-O3"} }, // GPTQ int4 g128 routed experts and lm_head (fn_int4.cu)
++    // DeepSeek V4.1's fused EXL3 prefill dense GEMM, GLM's own images (records: glm_pfdense_pending.zig)
++    .{ .name = "glm_pfdense_k8", .src = "exl3_block/pfdense_k8", .flags = &.{ "-O3", "--expt-relaxed-constexpr" } },
++    .{ .name = "glm_pfdense_k10", .src = "exl3_block/pfdense_k10", .flags = &.{ "-O3", "--expt-relaxed-constexpr" } },
++    .{ .name = "glm_pfdense_k12", .src = "exl3_block/pfdense_k12", .flags = &.{ "-O3", "--expt-relaxed-constexpr" } },
++    .{ .name = "glm_pfdense_k16", .src = "exl3_block/pfdense_k16", .flags = &.{ "-O3", "--expt-relaxed-constexpr" } },
+ };
+ 
+ /// Production CUDA images constructed beside the main catalog by cuda.zig.
 diff --git a/zig/build/glm_family_host.zig b/zig/build/glm_family_host.zig
-index 35d6febf98..f15e1831c6 100644
+index d4e55b7ec7..dd5876b101 100644
 --- a/zig/build/glm_family_host.zig
 +++ b/zig/build/glm_family_host.zig
 @@ -97,6 +97,9 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
@@ -86,7 +107,7 @@ index 0000000000..7c134792af
 +    }
 +}
 diff --git a/zig/src/core/contract/registry.zig b/zig/src/core/contract/registry.zig
-index d59ffd1be4..cf12b3e19b 100644
+index 804e4dfea5..40f8643e44 100644
 --- a/zig/src/core/contract/registry.zig
 +++ b/zig/src/core/contract/registry.zig
 @@ -506,6 +506,7 @@ test {
@@ -1057,7 +1078,7 @@ index 218ec49451..c8a3e41194 100644
      for (mods) |m| {
          const f = try L.formatOne(ck, m, wants);
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index 83ce0292e8..96b9a9dc3a 100644
+index b12e3b1665..cbba6581ed 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
 @@ -24,6 +24,7 @@ const mm_mod = @import("cuda_mm.zig");
@@ -1103,16 +1124,16 @@ index 83ce0292e8..96b9a9dc3a 100644
          m.exl3.unload();
          for (&m.mods) |*x| x.unload();
          m.lane.unload();
-@@ -205,7 +209,7 @@ pub const Forward = struct {
+@@ -208,7 +212,7 @@ pub const Forward = struct {
          return if (f.ranks.len == 1 and !f.ranks[0].b.prefill) f.l2pf else null;
      }
      pub fn set(f: *const Forward) glue.Set {
--        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
+-        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .absorb_mma = f.absorb_mma and f.ranks[0].b.prefill, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
 +        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .exl3_dense = if (f.m.exl3_dense) |*x| x else null };
      }
      /// The layer sums' boundary (cuda_boundary.zig): every rank's fp32 partial into every gathered buffer.
      pub fn resolve(f: *const Forward, rows: usize) !void {
-@@ -573,17 +577,7 @@ pub const Forward = struct {
+@@ -576,17 +580,7 @@ pub const Forward = struct {
                  for (st.cur) |x| if (x != cur) return error.KdaLayersOutOfStep;
                  if (keep < st.pending) {
                      const h = st.heads;
@@ -1146,10 +1167,10 @@ index 6937aebbf9..1a5cb39cd3 100644
      const f: fw.Forward = .{ .d = &d, .m = &mods, .stream = .{ .d = &d, .handle = null }, .ranks = &one, .exchange = .local };
      try f.finish(rows, head);
 diff --git a/zig/src/families/glm/cuda_glue.zig b/zig/src/families/glm/cuda_glue.zig
-index 77c239d1da..36d8f9b0d6 100644
+index cb9ba648ed..69cf6f9075 100644
 --- a/zig/src/families/glm/cuda_glue.zig
 +++ b/zig/src/families/glm/cuda_glue.zig
-@@ -27,6 +27,8 @@ pub const Set = struct {
+@@ -29,6 +29,8 @@ pub const Set = struct {
      /// TFQ5 (1.5..5.0 bpw Gaussian Trellis) dense matmul kernels when loaded for a TFQ5 checkpoint.
      tfq5: ?*const cuda.tfq5.Kernels = null,
      tfq5_prefill: cuda.tfq5.PrefillKind = .fp16,
@@ -1159,7 +1180,7 @@ index 77c239d1da..36d8f9b0d6 100644
  
  /// A hidden-size norm's weight: bf16, or float32 (FP4-Local's) read as float32 by the _f32w kernels.
 diff --git a/zig/src/families/glm/cuda_kda_block.zig b/zig/src/families/glm/cuda_kda_block.zig
-index ca7d6788ca..810e51036d 100644
+index 6524806f0d..bc52f7fecc 100644
 --- a/zig/src/families/glm/cuda_kda_block.zig
 +++ b/zig/src/families/glm/cuda_kda_block.zig
 @@ -17,6 +17,7 @@ pub const In = union(enum) {
@@ -1183,8 +1204,8 @@ index ca7d6788ca..810e51036d 100644
 +            if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
 +        },
      }
-     try b16.matmul(selected, stream, s.p + fa * 2, w, l.fb, s.ka, s.mm_part, rows, n, kda.dk, false);
-     try b16.matmul(selected, stream, s.p + (fa + kda.dk) * 2, w, l.gb, s.kg, s.mm_part, rows, n, kda.dk, false);
+     if (selected.mm) |mk| if (!selected.prompt) { // a decode window: f_b and g_b (one shape) in one launch, the same sums
+         const mm = @import("cuda_mm.zig");
 diff --git a/zig/src/families/glm/cuda_l2pf.zig b/zig/src/families/glm/cuda_l2pf.zig
 index 8bb7f547af..40d1630557 100644
 --- a/zig/src/families/glm/cuda_l2pf.zig
@@ -1393,7 +1414,7 @@ index a460d0b1e7..2e4a479f97 100644
 +    return .{ .glue = &e.m.glue, .mm = if (e.m.tiled) &e.m.mm else null, .packs = e.m.packs, .prompt = true, .linear = .{ .lane = &e.m.lane }, .copy_rows = e.m.copy_rows, .tfq3 = if (e.m.tfq3) |*x| x else null, .tfq5 = if (e.m.tfq5) |*x| x else null, .tfq5_prefill = e.m.tfq5_prefill, .exl3_dense = if (e.m.exl3_dense) |*x| x else null };
  }
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index e09556c5ad..3305178706 100644
+index ecefcbe485..83c854e567 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
 @@ -4,8 +4,8 @@ const std = @import("std");
@@ -1407,15 +1428,16 @@ index e09556c5ad..3305178706 100644
  
  /// The forward's knobs a rank reads from its environment (the Python family's names and defaults).
  pub const Settings = struct {
-@@ -31,6 +31,7 @@ pub const Settings = struct {
+@@ -31,7 +31,7 @@ pub const Settings = struct {
      layers: u32 = 0, // TF_GLM_LAYERS: the first this many layers only, a thin model for one-GPU checks (0: all)
      dense_bits: u8 = 16, // TF_GLM_DENSE_BITS: the dense linears packed at load to 4, 6 or 8 bits (16: bf16)
      head_bits: u8 = 16, // TF_GLM_HEAD_BITS: the head, likewise
+-    numerics: Numerics = .{}, // opt-in prompt kernels that round differently (each off by default)
 +    dense_exl3: u32 = 0, // TF_GLM_DENSE_EXL3 path-list hash (0: unset)
      roce_multi: bool = false, // TF_GLM_ROCE_MULTI: 1 (three ranks or more: small all-gathers on fabric/tp's multirank RoCE beside NCCL) or 0
      roce_wide: bool = false, // TF_ROCE=1: at three ranks or more the RoCE gather and the drafter MLP split (two ranks: always)
      kv_host: u8 = 0, // TF_GLM_KV_HOST=1: KV pages in host memory (1); with TF_GLM_KV_HOST_SHARED=1, one copy a host (2)
-@@ -250,6 +251,7 @@ pub const Settings = struct {
+@@ -257,6 +257,7 @@ pub const Settings = struct {
              problem.* = "TF_GLM_KDA_PAD=1 requires TF_GLM_MM=1 (glm_mm is what reads the padded rows)";
              return error.BadSetting;
          }
@@ -1423,7 +1445,7 @@ index e09556c5ad..3305178706 100644
          return s;
      }
  };
-@@ -317,6 +319,7 @@ pub const Fingerprint = extern struct {
+@@ -334,6 +335,7 @@ pub const Fingerprint = extern struct {
      shared_expert: u32 = 1,
      gather_post: u32 = 1,
      bits: u32 = 16 << 8 | 16, // TF_GLM_DENSE_BITS << 8 | TF_GLM_HEAD_BITS: every rank's matmuls read the same codes
@@ -1431,15 +1453,16 @@ index e09556c5ad..3305178706 100644
      capacity: u64, // tokens a sequence holds
      heat_high: f64, // the heat bands in degrees (0 and 0: off): every rank must wait alike
      heat_low: f64,
-@@ -362,6 +365,7 @@ pub const Fingerprint = extern struct {
+@@ -379,7 +381,7 @@ pub const Fingerprint = extern struct {
          shared_expert,
          gather_post,
          bits,
+-        numerics,
 +        dense_exl3,
          capacity,
          heat_high,
          heat_low,
-@@ -413,6 +417,7 @@ pub const Fingerprint = extern struct {
+@@ -431,6 +433,7 @@ pub const Fingerprint = extern struct {
              .shared_expert = @intFromBool(s.shared_expert),
              .gather_post = @intFromBool(s.gather_post),
              .bits = @as(u32, s.dense_bits) << 8 | s.head_bits,
@@ -1447,7 +1470,7 @@ index e09556c5ad..3305178706 100644
              .capacity = capacity,
              .heat_high = if (s.heat) |b| b.high_c else 0,
              .heat_low = if (s.heat) |b| b.low_c else 0,
-@@ -431,7 +436,45 @@ pub fn mismatch(all: []const Fingerprint) ?Mismatch {
+@@ -449,7 +452,45 @@ pub fn mismatch(all: []const Fingerprint) ?Mismatch {
      for (all, 0..) |f, r| {
          if (f.layout != all[0].layout) return .{ .field = .layout, .rank = r };
          if (f.rank != r) return .{ .field = .rank, .rank = r };
@@ -1494,57 +1517,14 @@ index e09556c5ad..3305178706 100644
          inline for (fields) |name| {
              if (!std.mem.eql(u8, std.mem.asBytes(&@field(f, name)), std.mem.asBytes(&@field(all[0], name))))
                  return .{ .field = @field(Fingerprint.Field, name), .rank = r };
-@@ -511,7 +554,49 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
-     return error.SplitUnreachable;
- }
- 
--const explain = @import("cuda_ranks_explain.zig").explain;
-+fn explain(f: Fingerprint.Field) []const u8 {
-+    return switch (f) {
-+        .layout => "a different build of this check",
-+        .rank => "a rank number given twice or out of order",
-+        .world => "the ranks were started with different world sizes",
-+        .keep_seqs => "TF_GLM_KEEP_SEQS",
-+        .kv8 => "--kv-cache fp8",
-+        .pages => "TF_KV_PAGES (unset or auto pages from two ranks)",
-+        .prompt_fixed_k => "TF_GLM_PROMPT_K",
-+        .tiled => "TF_GLM_MM",
-+        .split => "TF_GLM_PREFILL_REDUCE",
-+        .kda_wide => "TF_GLM_KDA_DECODE_WIDE",
-+        .kda_pad => "TF_GLM_KDA_PAD",
-+        .kv_live_half => "TF_GLM_KV_LIVE_HALF",
-+        .pieces => "TF_GLM_OVERLAP_PIECES",
-+        .pair => "TF_GLM_PROMPT_PAIR",
-+        .pair_experts => "TF_GLM_PAIR_EXPERTS",
-+        .layers => "TF_GLM_LAYERS",
-+        .mtp => "--no-drafts given to some ranks and not others",
-+        .vision => "--vision (or its image tokens) given to some ranks and not others",
-+        .video_tokens => "--vision-video-tokens (when not given: 64 on a rank with no video library, else 16384)",
-+        .max_images => "the image count limit",
-+        .max_videos => "the video count limit",
-+        .max_frames => "the frame limit",
-+        .roce_multi => "TF_GLM_ROCE_MULTI",
-+        .roce_wide => "TF_ROCE=1 at three ranks or more (the RoCE gather and the drafter split)",
-+        .draft_split => "TF_GLM_DRAFT_SPLIT=1 at three ranks or more (the drafter split)",
-+        .kv_host => "TF_GLM_KV_HOST or TF_GLM_KV_HOST_SHARED",
-+        .kv_host_gib => "TF_GLM_KV_HOST_GIB",
-+        .solo => "TF_GLM_CHUNK_SOLO",
-+        .l2pf => "TF_GLM_L2PF, _MB, _CTAS or _PACE_GBPS",
-+        .shared_expert => "TF_GLM_SHARED_EXPERT",
-+        .gather_post => "TF_GLM_GATHER_POST",
-+        .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",
+@@ -568,6 +609,7 @@ fn explain(f: Fingerprint.Field) []const u8 {
+         .shared_expert => "TF_GLM_SHARED_EXPERT",
+         .gather_post => "TF_GLM_GATHER_POST",
+         .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",
 +        .dense_exl3 => "TF_GLM_DENSE_EXL3",
-+        .capacity => "the sequence capacity (the context)",
-+        .heat_high => "TF_HEAT_HIGH",
-+        .heat_low => "TF_HEAT_LOW",
-+        .config => "config.json",
-+        .program => "the executable",
-+        .checkpoint => "checkpoint metadata or shard bytes",
-+    };
-+}
- 
- pub fn mediaFingerprint(f: *Fingerprint, limits: @import("cuda_images.zig").Limits) void {
-     f.vision = limits.image_tokens;
+         .capacity => "the sequence capacity (the context)",
+         .heat_high => "TF_HEAT_HIGH",
+         .heat_low => "TF_HEAT_LOW",
 diff --git a/zig/src/families/glm/cuda_shared_side.zig b/zig/src/families/glm/cuda_shared_side.zig
 index 6416b0716c..801efdab81 100644
 --- a/zig/src/families/glm/cuda_shared_side.zig
@@ -1607,10 +1587,10 @@ index 6416b0716c..801efdab81 100644
          TestDriver.live = 0;
          TestDriver.allocs = 0;
 diff --git a/zig/src/families/glm/cuda_state.zig b/zig/src/families/glm/cuda_state.zig
-index 7fe6c9c2ac..71566b1167 100644
+index 1223343d21..3bf53eb428 100644
 --- a/zig/src/families/glm/cuda_state.zig
 +++ b/zig/src/families/glm/cuda_state.zig
-@@ -271,7 +271,7 @@ pub const Buffers = struct {
+@@ -294,7 +294,7 @@ pub const Buffers = struct {
          for (w.layers) |l| if (l.ffn == .moe) if (l.ffn.moe.exl3) |x| exl3.mostScratch(&x3, rows, D, ew, prefill, x);
          if (w.mtp) |m| if (m.layer.ffn == .moe) if (m.layer.ffn.moe.exl3) |x| exl3.mostScratch(&x3, rows, D, ew, prefill, x);
          var split = false; // a KDA stack in two parts moves each part's rows through one more buffer
