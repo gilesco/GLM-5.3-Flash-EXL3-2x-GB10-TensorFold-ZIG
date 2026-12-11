@@ -1177,7 +1177,7 @@ index 6524806f0d..ead7f35848 100644
      if (selected.mm) |mk| if (!selected.prompt) { // a decode window: f_b and g_b (one shape) in one launch, the same sums
          const mm = @import("cuda_mm.zig");
 diff --git a/zig/src/families/glm/cuda_l2pf.zig b/zig/src/families/glm/cuda_l2pf.zig
-index 8bb7f547af..87178020f1 100644
+index 8bb7f547af..d36a596c21 100644
 --- a/zig/src/families/glm/cuda_l2pf.zig
 +++ b/zig/src/families/glm/cuda_l2pf.zig
 @@ -78,7 +78,17 @@ const Sources = struct {
@@ -1212,13 +1212,17 @@ index 8bb7f547af..87178020f1 100644
              },
              .mla => |a| {
                  s.proj(a.proj);
-@@ -115,7 +131,11 @@ fn sources(l: weights.Layer, site: Site) Sources {
+@@ -115,7 +131,15 @@ fn sources(l: weights.Layer, site: Site) Sources {
                  },
                  .bf16 => |x| s.add(x.gu),
                  .mxfp8 => |x| s.lane(x.gu),
 -                .exl3, .tfq3, .tfq5 => {},
 +                .tfq3, .tfq5 => {},
 +                .exl3 => |x| {
++                    s.add(x.gate.trellis);
++                    s.add(x.up.trellis);
++                },
++                .dense => |x| {
 +                    s.add(x.gate.trellis);
 +                    s.add(x.up.trellis);
 +                },
