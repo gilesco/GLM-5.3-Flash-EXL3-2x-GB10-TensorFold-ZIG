@@ -125,6 +125,64 @@ index 804e4dfea5..40f8643e44 100644
      _ = @import("exl3_prompt_pending.zig");
      _ = @import("registry_pending_test.zig");
      _ = @import("window_rows_records.zig");
+diff --git a/zig/src/cuda/experts.zig b/zig/src/cuda/experts.zig
+index fc45611974..d2748f3271 100644
+--- a/zig/src/cuda/experts.zig
++++ b/zig/src/cuda/experts.zig
+@@ -22,6 +22,7 @@ pub const Format = enum { affine4, affine3, fp8g, nvfp4, nvfp4_csf0, exl3, iq2xx
+ 
+ /// One layer's experts on the device as each format's make() lays them out; a family stacks its shared ones last.
+ pub const Layer = struct {
++
+     format: Format,
+     exl3: ?@import("exl3_experts.zig").Layer = null,
+     up: u64, // affine4 [E][NI/32][D/64][288] int32; fp8g [E][NI/32][D/32][2][32][2][4]; nvfp4 [E][NI/32][D/32][2][144]; nvfp4_csf0 [E][NI/32] blocks (experts32.zig); iq2xxs [E][NI/16][D/256][1056] bytes (ggml.zig); bf16 [E][NI/32][D/32][4][32] uint4
+@@ -66,7 +67,7 @@ pub const Grouped = struct {
+         switch (l.format) {
+             .exl3 => return (g.exl3 orelse return error.FormatNotLoaded).run(s, epi, in, l, p, out, items, pairs, tile, skip),
+             .affine4 => {
+-                const a = g.affine4 orelse return error.FormatNotLoaded;
++                const a = g.affine4 orelse return siteFailDiag("experts#1");
+                 if (epi == .down_bf16) return error.EpilogueNotBuilt;
+                 if (skip >= 0 or l.limit != 0) return error.OptionNotBuilt;
+                 const up = epi == .up;
+@@ -75,7 +76,7 @@ pub const Grouped = struct {
+                 return a.run(s, up, up and l.swiglu, in.x, in.stride, if (up) in.slots else 0, w.ptr, w.kg, nb, p, out, w.n, items * nb);
+             },
+             .affine3 => {
+-                const a = g.affine3 orelse return error.FormatNotLoaded;
++                const a = g.affine3 orelse return siteFailDiag("experts#2");
+                 if (epi == .down_bf16) return error.EpilogueNotBuilt;
+                 if (skip >= 0 or l.limit != 0 or !l.swiglu) return error.OptionNotBuilt;
+                 return a.run(s, epi == .up, in, l, p, out, items);
+@@ -95,7 +96,7 @@ pub const Grouped = struct {
+         switch (l.format) {
+             .exl3 => return (g.exl3 orelse return error.FormatNotLoaded).run(s, epi, in, l, p, out, items, pairs, tile, skip),
+             .affine4 => {
+-                const a = g.affine4 orelse return error.FormatNotLoaded;
++                const a = g.affine4 orelse return siteFailDiag("experts#3");
+                 if (epi == .down_f32) return error.EpilogueNotBuilt;
+                 if (skip >= 0 or l.limit != 0) return error.OptionNotBuilt;
+                 const up = epi == .up;
+@@ -104,7 +105,7 @@ pub const Grouped = struct {
+                 return a.runPrompt(s, up, up and l.swiglu, in.x, in.stride, if (up) in.slots else 0, w.ptr, w.kg, nb, p, out, w.n, items);
+             },
+             .affine3 => {
+-                const a = g.affine3 orelse return error.FormatNotLoaded;
++                const a = g.affine3 orelse return siteFailDiag("experts#4");
+                 if (epi == .down_f32) return error.EpilogueNotBuilt;
+                 if (skip >= 0 or l.limit != 0 or !l.swiglu) return error.OptionNotBuilt;
+                 return a.runPrompt(s, epi == .up, in, l, p, out, items);
+@@ -597,3 +598,9 @@ test "a packed fp8 expert puts each word where fp8/experts.py's pack does" {
+ test {
+     _ = @import("experts_host_test.zig"); // Grouped's refusals before any launch
+ }
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
++}
 diff --git a/zig/src/cuda/kernels.zig b/zig/src/cuda/kernels.zig
 index 365706c2b0..966c8f8de5 100644
 --- a/zig/src/cuda/kernels.zig
@@ -140,12 +198,100 @@ index 365706c2b0..966c8f8de5 100644
  pub const tfq3: []const u8 = if (available) &Blob("fatbin_tfq3").bytes else &.{};
  pub const tfq3_moe: []const u8 = if (available) &Blob("fatbin_tfq3_moe").bytes else &.{};
  pub const tfq4: []const u8 = if (available) &Blob("fatbin_tfq4").bytes else &.{};
+diff --git a/zig/src/cuda/qlinear.zig b/zig/src/cuda/qlinear.zig
+index c5d11ab83e..5113755f2a 100644
+--- a/zig/src/cuda/qlinear.zig
++++ b/zig/src/cuda/qlinear.zig
+@@ -34,6 +34,7 @@ pub const Affine4 = struct {
+ 
+ /// MLX affine codes tiled for affine8.cu at `bits` a weight (2, 3, 5, 6 or 8), with Affine4's padding and tables.
+ pub const AffineN = struct {
++
+     w: u64,
+     s: u64,
+     b: u64,
+@@ -121,12 +122,12 @@ pub const Linear = struct {
+     pub fn decode(l: Linear, s: Stream, w: Weight, in: Rows, out: u64, rows: usize) !void {
+         switch (w) {
+             .exl3 => |q| {
+-                const e = l.exl3 orelse return error.FormatNotLoaded;
++                const e = l.exl3 orelse return siteFailDiag("qlinear#1");
+                 if (in.ldx != 0 and in.ldx != q.k) return error.RowStride;
+                 return e.decode(s, q, in.x, .bf16, rows, out, .bf16);
+             },
+             .affine4 => |q| {
+-                const a = l.affine4 orelse return error.FormatNotLoaded;
++                const a = l.affine4 orelse return siteFailDiag("qlinear#2");
+                 if (in.ldx != 0 and in.ldx != q.k) return error.RowStride;
+                 return a.decode(s, in.x, in.sums, q, out, rows);
+             },
+@@ -145,12 +146,12 @@ pub const Linear = struct {
+     pub fn prompt(l: Linear, s: Stream, w: Weight, in: Rows, out: u64, rows: usize) !void {
+         switch (w) {
+             .exl3 => |q| {
+-                const e = l.exl3 orelse return error.FormatNotLoaded;
++                const e = l.exl3 orelse return siteFailDiag("qlinear#3");
+                 if (in.ldx != 0 and in.ldx != q.k) return error.RowStride;
+                 return e.prompt(s, q, in.x, .bf16, rows, out, .bf16);
+             },
+             .affine4 => |q| {
+-                const a = l.affine4 orelse return error.FormatNotLoaded;
++                const a = l.affine4 orelse return siteFailDiag("qlinear#4");
+                 if (in.ldx != 0 and in.ldx != q.k) return error.RowStride;
+                 return a.prompt(s, in.x, q, out, rows);
+             },
+@@ -168,7 +169,7 @@ pub const Linear = struct {
+     pub fn decodeF32(l: Linear, s: Stream, w: Weight, in: Rows, out: u64, rows: usize) !void {
+         const q = switch (w) {
+             .exl3 => |q| {
+-                const e = l.exl3 orelse return error.FormatNotLoaded;
++                const e = l.exl3 orelse return siteFailDiag("qlinear#5");
+                 if (in.ldx != 0 and in.ldx != q.k) return error.RowStride;
+                 return e.decode(s, q, in.x, .bf16, rows, out, .f32);
+             },
+@@ -184,7 +185,7 @@ pub const Linear = struct {
+     pub fn promptF32(l: Linear, s: Stream, w: Weight, in: Rows, out: u64, rows: usize) !void {
+         const q = switch (w) {
+             .exl3 => |q| {
+-                const e = l.exl3 orelse return error.FormatNotLoaded;
++                const e = l.exl3 orelse return siteFailDiag("qlinear#6");
+                 if (in.ldx != 0 and in.ldx != q.k) return error.RowStride;
+                 return e.prompt(s, q, in.x, .bf16, rows, out, .f32);
+             },
+@@ -210,7 +211,7 @@ pub const Linear = struct {
+         kind: qmmf.Out,
+         rows: usize,
+     ) !void {
+-        const p = l.nvfp4_prompt orelse return error.FormatNotLoaded;
++        const p = l.nvfp4_prompt orelse return siteFailDiag("qlinear#7");
+         if (q.mode != mode) return error.FormatMismatch;
+         return p.matmulOut(s, in.x, if (in.ldx == 0) q.k else in.ldx, rows, q, out, kind);
+     }
+@@ -229,7 +230,7 @@ pub const Linear = struct {
+         kind: qmmf.Out,
+         rows: usize,
+     ) !void {
+-        const lane = l.lane orelse return error.FormatNotLoaded;
++        const lane = l.lane orelse return siteFailDiag("qlinear#8");
+         if (q.mode != mode) return error.FormatMismatch;
+         return lane.matmulOut(s, in.x, if (in.ldx == 0) q.k else in.ldx, rows, q, out, kind, in.part);
+     }
+@@ -589,3 +590,9 @@ pub const block = exl3.block;
+ test {
+     _ = @import("qlinear_exl3_entry_test.zig");
+ }
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
++}
 diff --git a/zig/src/families/glm/cuda_dense_exl3.zig b/zig/src/families/glm/cuda_dense_exl3.zig
 new file mode 100644
-index 0000000000..075a99d6fe
+index 0000000000..f72d6c8d2b
 --- /dev/null
 +++ b/zig/src/families/glm/cuda_dense_exl3.zig
-@@ -0,0 +1,393 @@
+@@ -0,0 +1,399 @@
 +//! GLM-5.3-Flash dense projections from an external EXL3 pack (TF_GLM_DENSE_EXL3) with strips layout and fused prefill.
 +
 +const std = @import("std");
@@ -480,7 +626,7 @@ index 0000000000..075a99d6fe
 +            return;
 +        }
 +
-+        const f = copy_rows orelse { std.log.err("SITE: dense_exl3 runner copy_rows", .{}); return error.FormatNotLoaded; };
++        const f = copy_rows orelse return siteFailDiag("dense_exl3 runner copy_rows");
 +        const tmp_buf = r.out_tmp orelse return error.Exl3Scratch;
 +        const row_bytes = @as(usize, w.n) * elem;
 +        var at: usize = 0;
@@ -538,6 +684,12 @@ index 0000000000..075a99d6fe
 +
 +test {
 +    _ = @import("cuda_dense_exl3_test.zig");
++}
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
 +}
 diff --git a/zig/src/families/glm/cuda_dense_exl3_ops.zig b/zig/src/families/glm/cuda_dense_exl3_ops.zig
 new file mode 100644
@@ -1150,10 +1302,10 @@ index cb9ba648ed..69cf6f9075 100644
  
  /// A hidden-size norm's weight: bf16, or float32 (FP4-Local's) read as float32 by the _f32w kernels.
 diff --git a/zig/src/families/glm/cuda_kda_block.zig b/zig/src/families/glm/cuda_kda_block.zig
-index 6524806f0d..b6144ecc7e 100644
+index 6524806f0d..43e34a66d6 100644
 --- a/zig/src/families/glm/cuda_kda_block.zig
 +++ b/zig/src/families/glm/cuda_kda_block.zig
-@@ -17,6 +17,7 @@ pub const In = union(enum) {
+@@ -17,10 +17,12 @@ pub const In = union(enum) {
      split: struct { qkv: cuda.qmmf.Weight, rest: u64 }, // MXFP8 [q | k | v] for the lane (FP4-Local's), bf16 the rest
      tfq3_split: struct { q: cuda.tfq3.DenseWeight, k: cuda.tfq3.DenseWeight, v: cuda.tfq3.DenseWeight, rest: u64 },
      tfq5_split: struct { q: cuda.tfq5.DenseWeight, k: cuda.tfq5.DenseWeight, v: cuda.tfq5.DenseWeight, rest: u64 },
@@ -1161,12 +1313,44 @@ index 6524806f0d..b6144ecc7e 100644
  };
  
  /// One KDA layer, `heads` heads: its input projection, f_b, g_b, o (bf16 or MXFP8), the chain's taps and norm.
-@@ -152,6 +153,14 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
+ pub const Layer = struct {
++
+     proj: In,
+     fb: u64,
+     gb: u64,
+@@ -113,7 +115,7 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
+     switch (l.proj) {
+         .bf16 => |p| try b16.matmul(selected, stream, x, x_stride, p, s.p, s.mm_part, rows, w, l.dims, false),
+         .exl3_split => |sp| {
+-            const r = set.mul1 orelse return error.FormatNotLoaded;
++            const r = set.mul1 orelse return siteFailDiag("cuda_kda_block#1");
+             try r.run(stream, sp.qkv, x, x_stride, s.p, w, rows, false, set.prompt);
+             const one = rows == 1;
+             try b16.matmul(selected, stream, x, x_stride, sp.rest, if (one) s.p + fa * 2 else s.tmp, s.mm_part, rows, w - fa, l.dims, false);
+@@ -129,7 +131,7 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
+             if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
+         },
+         .tfq3_split => |sp| {
+-            const tk = set.tfq3 orelse return error.FormatNotLoaded;
++            const tk = set.tfq3 orelse return siteFailDiag("cuda_kda_block#2");
+             const one = rows == 1;
+             if (set.prompt and rows > 16) {
+                 try tk.densePrompt(stream, sp.q, x, x_stride, s.p, w, rows, false);
+@@ -144,7 +146,7 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
+             if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
+         },
+         .tfq5_split => |sp| {
+-            const tk = set.tfq5 orelse return error.FormatNotLoaded;
++            const tk = set.tfq5 orelse return siteFailDiag("cuda_kda_block#3");
+             const one = rows == 1;
+             try tk.dense(stream, sp.q, x, x_stride, s.p, w, rows, false, false, set.tfq5_prefill);
+             try tk.dense(stream, sp.k, x, x_stride, s.p + n * 2, w, rows, false, false, set.tfq5_prefill);
+@@ -152,6 +154,14 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
              try b16.matmul(selected, stream, x, x_stride, sp.rest, if (one) s.p + fa * 2 else s.tmp, s.mm_part, rows, w - fa, l.dims, false);
              if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
          },
 +        .dense_split => |sp| {
-+            const de = set.exl3_dense orelse { std.log.err("SITE: kda_block dense_split exl3_dense", .{}); return error.FormatNotLoaded; };
++            const de = set.exl3_dense orelse return siteFailDiag("kda_block dense_split exl3_dense");
 +            const one = rows == 1;
 +            const ws = [_]cuda.exl3.Weight{ sp.q, sp.k, sp.v };
 +            try de.matmulGroup(stream, &ws, x, x_stride, s.p, &.{ 0, n, 2 * n }, w, rows, false, set.copy_rows);
@@ -1176,6 +1360,25 @@ index 6524806f0d..b6144ecc7e 100644
      }
      if (selected.mm) |mk| if (!selected.prompt) { // a decode window: f_b and g_b (one shape) in one launch, the same sums
          const mm = @import("cuda_mm.zig");
+@@ -165,7 +175,7 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
+ 
+ /// `rows` rows of `cols` bf16 packed at `src` into `dst`, rows `stride` apart (tf_glm_copy_rows).
+ fn columns(set: glue.Set, stream: cuda.Stream, src: u64, cols: usize, dst: u64, stride: usize, rows: usize) !void {
+-    const f = set.copy_rows orelse return error.FormatNotLoaded;
++    const f = set.copy_rows orelse return siteFailDiag("cuda_kda_block#4");
+     var a: cuda.Args = .{};
+     a.add(src);
+     a.add(@as(c_longlong, @intCast(cols * 2)));
+@@ -187,3 +197,9 @@ pub fn chainRows(ks: *const kda.Kernels, stream: cuda.Stream, l: Layer, s: Scrat
+ test {
+     _ = @import("cuda_kda_tp3_test.zig");
+ }
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
++}
 diff --git a/zig/src/families/glm/cuda_l2pf.zig b/zig/src/families/glm/cuda_l2pf.zig
 index 8bb7f547af..79152413b6 100644
 --- a/zig/src/families/glm/cuda_l2pf.zig
@@ -1289,7 +1492,7 @@ index f127fb40aa..b1da1c854e 100644
      var buf: [256]u8 = undefined;
      const raced = try std.fmt.bufPrint(&buf, window_line, .{ "timed", 29.73, 44.02, 130.65, 1.53, "classic", named(false) });
 diff --git a/zig/src/families/glm/cuda_mlp.zig b/zig/src/families/glm/cuda_mlp.zig
-index a62e3d0dfe..858ff0962b 100644
+index a62e3d0dfe..8da2fc4d84 100644
 --- a/zig/src/families/glm/cuda_mlp.zig
 +++ b/zig/src/families/glm/cuda_mlp.zig
 @@ -16,6 +16,7 @@ pub const Weights = union(enum) {
@@ -1308,12 +1511,27 @@ index a62e3d0dfe..858ff0962b 100644
      }
  }
  
-@@ -103,6 +105,12 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+@@ -87,7 +89,7 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+             return glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
+         },
+         .tfq3 => |t| {
+-            const tk = k.set.tfq3 orelse return error.FormatNotLoaded;
++            const tk = k.set.tfq3 orelse return siteFailDiag("cuda_mlp#1");
+             if (prompt and rows > 16) {
+                 try tk.densePrompt(stream, t.gate, x, x_stride, s.gu, 2 * w, rows, false);
+                 try tk.densePrompt(stream, t.up, x, x_stride, s.gu + w * 2, 2 * w, rows, false);
+@@ -98,11 +100,17 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+             return glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
+         },
+         .tfq5 => |t| {
+-            const tk = k.set.tfq5 orelse return error.FormatNotLoaded;
++            const tk = k.set.tfq5 orelse return siteFailDiag("cuda_mlp#2");
+             try tk.dense(stream, t.gate, x, x_stride, s.gu, 2 * w, rows, false, false, k.set.tfq5_prefill);
              try tk.dense(stream, t.up, x, x_stride, s.gu + w * 2, 2 * w, rows, false, false, k.set.tfq5_prefill);
              return glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
          },
 +        .dense => |t| {
-+            const de = k.set.exl3_dense orelse { std.log.err("SITE: mlp body dense exl3_dense", .{}); return error.FormatNotLoaded; };
++            const de = k.set.exl3_dense orelse return siteFailDiag("mlp body dense exl3_dense");
 +            try de.matmul(stream, t.gate, x, x_stride, s.gu, 2 * w, rows, false, k.set.copy_rows);
 +            try de.matmul(stream, t.up, x, x_stride, s.gu + w * 2, 2 * w, rows, false, k.set.copy_rows);
 +            return glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
@@ -1321,6 +1539,56 @@ index a62e3d0dfe..858ff0962b 100644
      };
      for ([_]cuda.qmmf.Weight{ q.gate, q.up }, 0..) |proj, j| {
          // Fp4Linear(out=a column slice): the rows computed contiguous, then copied into their half of each row
+@@ -118,3 +126,9 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+     }
+     try glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
+ }
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
++}
+diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
+index 91995377e4..bbf3a5ab76 100644
+--- a/zig/src/families/glm/cuda_moe.zig
++++ b/zig/src/families/glm/cuda_moe.zig
+@@ -28,6 +28,7 @@ pub const Layer = struct {
+ 
+ /// The block's scratch for up to `rows` rows (forward.Buffers' MoE part).
+ pub const Scratch = struct {
++
+     mlog: u64, // fp32 [rows][count]
+     router_part: u64, // fp32 [router_ks][rows][count]
+     pick: u64, // i32 [rows][top_k + 1]
+@@ -128,7 +129,7 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+         return exl3.run(k.exl3, k.experts, stream, w, s.x3, s.plan, x, x_stride, s.pick, slots, rows, l.count, d, l.routed.width, l.routed.limit, prompt, s.ey, s.eact);
+     }
+     if (l.tfq5) |tl| {
+-        const tk = k.tfq5 orelse return error.FormatNotLoaded;
++        const tk = k.tfq5 orelse return siteFailDiag("cuda_moe#1");
+         var picks_ptr = s.pick;
+         if (tl.first_expert != 0 or tl.experts < l.count) {
+             try tk.remapOwnPicks(stream, s.pick, s.plan.members, @intCast(rows * slots), tl.first_expert, tl.experts);
+@@ -137,7 +138,7 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+         return tk.moe(stream, tl, x, x_stride, picks_ptr, @intCast(slots), s.ey, @intCast(slots), rows, @intCast(l.top_k), l.routed.limit, .swiglu_clamp, false, true);
+     }
+     if (l.tfq3) |tl| {
+-        const tk = k.tfq3 orelse return error.FormatNotLoaded;
++        const tk = k.tfq3 orelse return siteFailDiag("cuda_moe#2");
+         var picks_ptr = s.pick;
+         if (tl.expert_first != 0 or tl.experts < l.count) {
+             try stream.d.check(stream.d.api.cuMemsetD8Async(s.ey, 0, rows * slots * d * 4, stream.handle), "cuMemsetD8Async");
+@@ -226,3 +227,9 @@ test {
+     _ = @import("cuda_shared_schedule.zig");
+     _ = @import("cuda_shared_side.zig");
+ }
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
++}
 diff --git a/zig/src/families/glm/cuda_mtp_load.zig b/zig/src/families/glm/cuda_mtp_load.zig
 index 5ecd844a93..ac3543a103 100644
 --- a/zig/src/families/glm/cuda_mtp_load.zig
@@ -1344,10 +1612,18 @@ index 5ecd844a93..ac3543a103 100644
      try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
      var tiled: [3]u64 = undefined;
 diff --git a/zig/src/families/glm/cuda_proj.zig b/zig/src/families/glm/cuda_proj.zig
-index 74cf88ee80..3a363d587d 100644
+index 74cf88ee80..0a4a66dd67 100644
 --- a/zig/src/families/glm/cuda_proj.zig
 +++ b/zig/src/families/glm/cuda_proj.zig
-@@ -16,6 +16,8 @@ pub const Proj = union(enum) {
+@@ -7,6 +7,7 @@ const b16 = @import("cuda_b16.zig");
+ 
+ /// A rank's projection as stored: BF16, FP8, TFQ or whole mul1 matrices with independent rotations.
+ pub const Proj = union(enum) {
++
+     exl3: cuda.exl3.Weight,
+     exl3_pair: [2]cuda.exl3.Weight,
+     bf16: u64,
+@@ -16,6 +17,8 @@ pub const Proj = union(enum) {
      tfq3_pair: [2]cuda.tfq3.DenseWeight,
      tfq5: cuda.tfq5.DenseWeight,
      tfq5_pair: [2]cuda.tfq5.DenseWeight,
@@ -1356,23 +1632,91 @@ index 74cf88ee80..3a363d587d 100644
  };
  
  /// x [m][k] (rows `x_stride` apart) by `w` into out [m][n]: bf16, or fp32 with `wide`; `part` the bf16 path's slices.
-@@ -73,6 +75,16 @@ pub fn matmul(set: glue.Set, stream: cuda.Stream, w: Proj, x: u64, x_stride: usi
+@@ -23,19 +26,19 @@ pub fn matmul(set: glue.Set, stream: cuda.Stream, w: Proj, x: u64, x_stride: usi
+     switch (w) {
+         .exl3 => |q| {
+             if (q.k != k or q.n != n) return error.ShapeMismatch;
+-            const r = set.mul1 orelse return error.FormatNotLoaded;
++            const r = set.mul1 orelse return siteFailDiag("cuda_proj#1");
+             return r.run(stream, q, x, x_stride, out, n, m, wide, set.prompt);
+         },
+         .exl3_pair => |p| {
+             if (p[0].k != k or p[1].k != k or p[0].n + p[1].n != n) return error.ShapeMismatch;
+-            const r = set.mul1 orelse return error.FormatNotLoaded;
++            const r = set.mul1 orelse return siteFailDiag("cuda_proj#2");
+             try r.run(stream, p[0], x, x_stride, out, n, m, wide, set.prompt);
+             return r.run(stream, p[1], x, x_stride, out + @as(usize, p[0].n) * (if (wide) @as(usize, 4) else 2), n, m, wide, set.prompt);
+         },
+         .bf16 => |p| return b16.matmul(set, stream, x, x_stride, p, out, part, m, n, k, wide),
+         .fp8g, .mxfp8 => |q| {
+             if (q.n != n or q.k != k) return error.ShapeMismatch;
+-            const lane = set.linear.lane orelse return error.FormatNotLoaded;
++            const lane = set.linear.lane orelse return siteFailDiag("cuda_proj#3");
+             // GB10's lane meets its K slices in a cluster; a GPU that sums them in memory would need partials held here
+             if (lane.partBytes(m, q) != 0) return error.SlicePartialsNotHeld;
+             const in: cuda.qlinear.Rows = .{ .x = x, .ldx = x_stride };
+@@ -44,7 +47,7 @@ pub fn matmul(set: glue.Set, stream: cuda.Stream, w: Proj, x: u64, x_stride: usi
+         },
+         .tfq3 => |q| {
+             if (q.n != n or q.k != k) return error.ShapeMismatch;
+-            const tk = set.tfq3 orelse return error.FormatNotLoaded;
++            const tk = set.tfq3 orelse return siteFailDiag("cuda_proj#4");
+             return if (set.prompt and m > 16)
+                 tk.densePrompt(stream, q, x, x_stride, out, n, m, wide)
+             else
+@@ -52,7 +55,7 @@ pub fn matmul(set: glue.Set, stream: cuda.Stream, w: Proj, x: u64, x_stride: usi
+         },
+         .tfq3_pair => |p| {
+             if (p[0].n + p[1].n != n or p[0].k != k or p[1].k != k) return error.ShapeMismatch;
+-            const tk = set.tfq3 orelse return error.FormatNotLoaded;
++            const tk = set.tfq3 orelse return siteFailDiag("cuda_proj#5");
+             const elem: usize = if (wide) 4 else 2;
+             if (set.prompt and m > 16) {
+                 try tk.densePrompt(stream, p[0], x, x_stride, out, n, m, wide);
+@@ -63,16 +66,26 @@ pub fn matmul(set: glue.Set, stream: cuda.Stream, w: Proj, x: u64, x_stride: usi
+         },
+         .tfq5 => |q| {
+             if (q.n != n or q.k != k) return error.ShapeMismatch;
+-            const tk = set.tfq5 orelse return error.FormatNotLoaded;
++            const tk = set.tfq5 orelse return siteFailDiag("cuda_proj#6");
+             return tk.dense(stream, q, x, x_stride, out, n, m, false, wide, set.tfq5_prefill);
+         },
+         .tfq5_pair => |p| {
+             if (p[0].n + p[1].n != n or p[0].k != k or p[1].k != k) return error.ShapeMismatch;
+-            const tk = set.tfq5 orelse return error.FormatNotLoaded;
++            const tk = set.tfq5 orelse return siteFailDiag("cuda_proj#7");
+             const elem: usize = if (wide) 4 else 2;
              try tk.dense(stream, p[0], x, x_stride, out, n, m, false, wide, set.tfq5_prefill);
              return tk.dense(stream, p[1], x, x_stride, out + p[0].n * elem, n, m, false, wide, set.tfq5_prefill);
          },
 +        .dense => |q| {
 +            if (q.n != n or q.k != k) return error.ShapeMismatch;
-+            const de = set.exl3_dense orelse { std.log.err("SITE: proj dense exl3_dense n={d}", .{n}); return error.FormatNotLoaded; };
++            const de = set.exl3_dense orelse return siteFailDiagN("proj dense exl3_dense", n);
 +            return de.matmul(stream, q, x, x_stride, out, n, m, wide, set.copy_rows);
 +        },
 +        .dense_pair => |p| {
 +            if (@as(usize, p[0].n) + @as(usize, p[1].n) != n or p[0].k != k or p[1].k != k) return error.ShapeMismatch;
-+            const de = set.exl3_dense orelse { std.log.err("SITE: proj dense exl3_dense n={d}", .{n}); return error.FormatNotLoaded; };
++            const de = set.exl3_dense orelse return siteFailDiagN("proj dense exl3_dense", n);
 +            return de.matmulGroup(stream, &p, x, x_stride, out, &.{ 0, p[0].n }, n, m, wide, set.copy_rows);
 +        },
      }
  }
  
+@@ -116,3 +129,14 @@ test "the loader's check refuses an FP8 projection exactly when matmul would at
+     try fits(&flat, cuda.fp8.weight(0, 0, 77440, 4096));
+     try fits(&gb10, cuda.mxfp8.weight(0, 0, 4096, 16384));
+ }
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
++}
++/// DIAGNOSTIC: the proj sites carry n.
++fn siteFailDiagN(comptime tag: []const u8, n: usize) error{FormatNotLoaded} {
++    std.log.err("SITE: {s} n={d}", .{ tag, n });
++    return error.FormatNotLoaded;
++}
 diff --git a/zig/src/families/glm/cuda_prompt_logprobs.zig b/zig/src/families/glm/cuda_prompt_logprobs.zig
 index a460d0b1e7..2e4a479f97 100644
 --- a/zig/src/families/glm/cuda_prompt_logprobs.zig
@@ -1574,6 +1918,42 @@ index 1223343d21..9d37967cc2 100644
          const hist_len = if (plan_pairs > cuda.grouped.small) (plan_pairs + cuda.grouped.small - 1) / cuda.grouped.small * (count + 1) else 1;
          const sizes: [twin_checked]usize = .{
              rows * 4,     rows * S * D * 2, rows * D * 2,           rows * (D / 64) * 4,
+diff --git a/zig/src/families/glm/cuda_tfq3.zig b/zig/src/families/glm/cuda_tfq3.zig
+index 0867d6d4db..b454f97a2c 100644
+--- a/zig/src/families/glm/cuda_tfq3.zig
++++ b/zig/src/families/glm/cuda_tfq3.zig
+@@ -30,6 +30,7 @@ const tryLoadFp8gSlice = deq.tryLoadFp8gSlice;
+ 
+ /// Draft vocabulary projection shared by MTP and DFlash2: Q4 (NVFP4/EXL3), TFQ3, TFQ5, or BF16 lm_head.
+ pub const DraftHead = union(enum) {
++
+     q4: q4.Q4,
+     tfq3: cuda.tfq3.DenseWeight,
+     tfq5: cuda.tfq5.DenseWeight,
+@@ -54,11 +55,11 @@ pub const DraftHead = union(enum) {
+                 }
+             },
+             .tfq3 => |w| {
+-                const tk = tfq3k orelse return error.FormatNotLoaded;
++                const tk = tfq3k orelse return siteFailDiag("cuda_tfq3#1");
+                 try tk.dense(stream, w, x, w.k, out, w.n, rows, false);
+             },
+             .tfq5 => |w| {
+-                const tk = set.tfq5 orelse return error.FormatNotLoaded;
++                const tk = set.tfq5 orelse return siteFailDiag("cuda_tfq3#2");
+                 try tk.dense(stream, w, x, w.k, out, w.n, rows, false, false, set.tfq5_prefill);
+             },
+             .bf16 => |b| {
+@@ -560,3 +561,9 @@ pub fn loadWeights(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, st
+ test {
+     _ = @import("cuda_tfq3_test.zig");
+ }
++
++/// DIAGNOSTIC: name a FormatNotLoaded site to stderr before throwing.
++fn siteFailDiag(comptime tag: []const u8) error{FormatNotLoaded} {
++    std.log.err("SITE: {s}", .{tag});
++    return error.FormatNotLoaded;
++}
 diff --git a/zig/src/families/glm/cuda_tile.zig b/zig/src/families/glm/cuda_tile.zig
 index 522e245d5c..badb332ff7 100644
 --- a/zig/src/families/glm/cuda_tile.zig
