@@ -8454,3 +8454,30 @@ gate has caught three more at zero windows, zero production stops
 
 **The re-launch**: denseval summary — only after the desk-gate build
 passes CLEAN.
+
+## (round 202, cont. 35) THE V10 CATCH AND THE V11 CORRECTION — THE
+## PR'S OWN BROKEN ARM (2026-12-11)
+
+**The v10 build caught what the round-10 fix itself got wrong**:
+`cuda_l2pf.zig:136` — no field named `gate`. The exhaustiveness error
+at line 127 had been masking a deeper defect: the PR's compose had
+inserted an `.exl3` arm in the ffn site reading `x.gate`/`x.up`, but
+the renamed union's `exl3` member is `gu: [2]cuda.exl3.Weight` — no
+gate/up fields. The PR's own pre-rename tree had gate/up FIELDS on
+that union; the rename changed the shape but the PR's l2pf arm never
+compiled against it (the PR never met this compile gate). My
+round-10 `.dense` arm then copied the broken shape.
+
+**The v11 fix**: the ffn site restored to v1.4.2's exact semantics —
+`.exl3, .tfq3, .tfq5 => {}` extended with `.dense` (the mul1/lane
+runner weights live outside the tile path; nothing to prefetch from
+the tiles list). The round-trip GREEN both ways.
+
+**The lesson**: the PR's tree is not ground truth for the renamed
+shape — it never compiled against the union as renamed. Every arm
+copied from the PR's tree must be checked against the RENAMED
+union's field names, or restored from v1.4.2's own semantics where
+the member is a rename of v1.4.2's own serving path.
+
+**The re-launch**: denseval summary — only after the desk-gate build
+passes CLEAN.
