@@ -8517,3 +8517,36 @@ instead?) — measured, and no**:
 
 **The re-launch**: denseval summary — only after the desk-gate build
 passes CLEAN.
+
+## (round 202, cont. 37) THE DENSEVAL ON-ARM VOID — THE PACK-PATH
+## TYPO, GUARDED NOW (2026-12-11)
+
+**The window** (campaign-20261211-015112, `denseval summary`, rc=1 —
+the desk gate's CLEAN pass held through the def1 arm, then the ON
+arm refused at load; production restored healthy):
+
+- **The def1 arm RAN PERFECTLY**: the greedy witness `80cc3802…`
+  IDENTICAL (the twenty-first consecutive), 75.9 tok/s steady decode
+  — the OFF arm is byte-for-byte the standing config, as staged.
+- **The ON arm refused**: rank 1 died at weights load —
+  `FileNotFound`. The engine on BOTH ranks couldn't open the pack:
+  the phase's `DENSE_DIR` constant read
+  `models--BobAIDigger/GLM-5.3-Flash-Dense-EXL3-K6-TensorFold`, but
+  the real directory is `models--BobAIDigger--GLM-...` — the path
+  was wrapped across two lines for the 80-column rule and the split
+  DROPPED a `--`, turning it into a `/`. A desk-calibration constant
+  typed wrong and never measured against the filesystem: the
+  aligned-probe-oracle rule (no assumed constants) applied to a
+  plain path.
+- **The fix**: the path corrected (`--GLM-...`), and a desk-verify
+  guard added — before any arm runs, the phase `test -r`s every pack
+  file on the head AND the worker, and dies with the path in the
+  error if either is unreadable. This class cannot burn a window
+  again.
+- **The compile gate held**: the v12 engine built clean desk-side,
+  served the def1 arm at the standing witness — the 024 member is
+  bit-inert when the dense env is unset, exactly the PR's contract.
+
+**The re-launch**: denseval summary — the def1 arm re-runs (the
+window's flow re-executes the whole phase; the bracket order is
+preserved).
