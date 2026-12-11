@@ -5198,10 +5198,15 @@ if want denseval && ! phase_done denseval; then
   DENSE_PACK="$DENSE_DIR/dense-exl3-eaq-v3.safetensors"
   DENSE_PACK+=":$DENSE_DIR/dense-exl3-lmhead-eaq-v3.safetensors"
   # The desk-verify guard (the aligned-probe-oracle rule: no assumed
-  # constants — the path is measured against the filesystem of BOTH
+  # constants — the pack is measured against the filesystem of BOTH
   # hosts before any arm runs; the round-202 cont. 37 void caught a
   # one-dash typo (`/` where `--` belongs) that cost the ON arm).
-  for _f in "${DENSE_PACK//:/ }"; do
+  # The hosts verify the HOST path (/home/giles/.cache/... — the
+  # mount source); the ENGINE reads the container path (/root/.cache/
+  # ... — the mount destination), so the host path is the mount
+  # mapping with the prefix swapped.
+  DENSE_HOST="${DENSE_PACK/\/root\/.cache//home/giles/.cache}"
+  for _f in ${DENSE_HOST//:/ }; do
     test -r "$_f" || die "denseval: the pack file unreadable on the head: $_f"
     ssh -o BatchMode=yes giles@192.168.2.2 "test -r $_f" 2>/dev/null ||
       die "denseval: the pack file unreadable on the worker: $_f"
