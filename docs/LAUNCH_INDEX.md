@@ -502,3 +502,4 @@
 | [(round 202, cont. 39/40) THE F.SET .MUL1] (round 202, cont. 39/40) THE F.SET .MUL1 FIX DIDN'T CURE IT — THE | docs/LAUNCH.md | — | — |
 | [round 202 cont. 41] (round 202, cont. 41) THE STALE-MEMBER CLASS AGAIN, THEN THE SITE | docs/LAUNCH.md | — | — |
 | [round 202 cont. 42] (round 202, cont. 42) THE DENSEVAL BRACKET MEASURED END-TO-END — | docs/LAUNCH.md | — | — |
+| [round 202 cont. 43] (round 202, cont. 43) HOSTCACHEVAL WINDOW 1 VOIDED ON ITS OWN | docs/LAUNCH.md | — | — |

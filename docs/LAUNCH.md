@@ -8718,3 +8718,47 @@ priority) — the hostcacheval window stages now; the desk-verify
 of TF_GLM_HOST_CACHE is complete (the knob semantics pinned:
 host placement engages when the device plan can't fit the cache;
 a host cache spends no device slots and no copied-row budget).
+
+## (round 202, cont. 43) HOSTCACHEVAL WINDOW 1 VOIDED ON ITS OWN
+## WITNESS PARSER — ARM A'S PARTIAL ALREADY CARRIED THE FINDING
+## (2026-12-11)
+
+**The void**: campaign-20261211-211916, rc=1. Arm A ran CLEAN end
+to end; arm B's serve came up healthy, then the phase died on
+`hostcacheval: arm B ran WITHOUT --prompt-cache-gib 4` — the argv
+witness grep'd the printed docker Cmd slice, whose last token
+carries the closing bracket: `'4]' != '4'`. The PAIR had REACHED
+the engine (the rank-0 env carried TF_GLM_HOST_CACHE=1; the
+engine's own line logged the funded store: `4096 MiB spare of
+4096 MiB`). Production restored rc-clean on the exit path
+(healthy after 86 s).
+
+**Arm A's partial is the finding of the window**: at the STANDING
+config, the testing serve **kept the 249,752-token state (1738
+MiB) and resumed turn 2 from it** — `prompt cache: 249773 tokens,
+resumed at 247808 … hits 1`; turn-2 TTFT **2.29 s vs turn 1's
+161 s**; the answer still carried the planted token (74213). The
+giant resume works when the store has room. Production's budget
+is 294 MiB (the drafter squeezes the device leftover); the
+window serve's was 2604 MiB — boot-host-free-dependent. **The
+budget is the fix lever**, and arm B's funded 4 GiB host store is
+the candidate; the value bar is now arm B's turn-2 TTFT against
+production's re-prefill (~161 s measured), not against arm A's
+own turn-2.
+
+**Two more lessons, both instrument-side**:
+- The launch call must quote the phase list as ONE argument: the
+  unquoted `hostcacheval summary` sent the console to a file
+  literally named `summary` in the repo root (the window's own
+  receipt was intact; only the console location broke).
+- The context-keep check demanded `WAREHOUSE-74213`; the model
+  answers the bare `74213`. The check accepts the ID either way.
+
+**The fixes** (committed `35c6819`): the argv witness parses the
+container Cmd AS A JSON ARRAY (verified against both live argv
+shapes: `4` present on the flag-carrying container, `ABSENT` on
+production); the verdict bar reframed per the arm-A finding.
+
+**Next**: relaunch hostcacheval summary — the value pair + the
+safety gates (hardmode, the d50/522K needle column) on arm B's
+funded serve.
