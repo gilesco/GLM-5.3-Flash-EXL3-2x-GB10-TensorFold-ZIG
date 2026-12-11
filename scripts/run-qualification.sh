@@ -5194,9 +5194,19 @@ if want denseval && ! phase_done denseval; then
     "repo SHA256SUMS on BOTH hosts; the pack-open line in the boot" \
     "log is the ON arm load witness" >> "$P"
   DENSE_DIR="/root/.cache/huggingface/hub/models--BobAIDigger"
-  DENSE_DIR+="/GLM-5.3-Flash-Dense-EXL3-K6-TensorFold/snapshots/main"
+  DENSE_DIR+="--GLM-5.3-Flash-Dense-EXL3-K6-TensorFold/snapshots/main"
   DENSE_PACK="$DENSE_DIR/dense-exl3-eaq-v3.safetensors"
   DENSE_PACK+=":$DENSE_DIR/dense-exl3-lmhead-eaq-v3.safetensors"
+  # The desk-verify guard (the aligned-probe-oracle rule: no assumed
+  # constants — the path is measured against the filesystem of BOTH
+  # hosts before any arm runs; the round-202 cont. 37 void caught a
+  # one-dash typo (`/` where `--` belongs) that cost the ON arm).
+  for _f in "${DENSE_PACK//:/ }"; do
+    test -r "$_f" || die "denseval: the pack file unreadable on the head: $_f"
+    ssh -o BatchMode=yes giles@192.168.2.2 "test -r $_f" 2>/dev/null ||
+      die "denseval: the pack file unreadable on the worker: $_f"
+  done
+  log "denseval: the pack readable on BOTH hosts (the desk guard)"
   # the ON arm's store: the adopted 18 members + the 024 dense-exl3
   # member (the PR #6249 compose; measure-only — NOT the config
   # default; the phase carries the whole list so the OFF arms stay
