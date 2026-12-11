@@ -8423,3 +8423,34 @@ desk-side in /tmp/deskgate with production live throughout):
 
 **The re-launch**: denseval summary — only after the desk-gate build
 passes CLEAN.
+
+## (round 202, cont. 33/34) THE DESK GATE'S SECOND AND THIRD CATCHES
+## — THE NESTED SWITCHES, ZERO WINDOWS (2026-12-11)
+
+**The v8 build caught the tile ffn arm** (cont. 33): `cuda_tile.zig:73`
+— the ffn `.dense` arm's inner switch over the mlp Weights union
+refused the union's own `.dense` member; it joined the empty arm
+(exl3-quantized, no bf16 tiles). Committed as v8 (`62eb3d5`).
+
+**The v9 build caught the l2pf ffn arm** (cont. 34):
+`cuda_l2pf.zig:127` — the site-`.f` prefetch's inner switch over the
+mlp Weights union lacked `.dense`; the arm restored the PR's own
+gate+up-trellis prefetch (the cherry merge had dropped it in the
+conflict resolution — the PR compose tree at 1fdf7aec05 carries it
+as `.exl3` before the rename). Committed as v9+ the fix as v10
+(`75fb943`, then `c8d4031`). The v10 member round-trips GREEN both
+ways against the composed tree.
+
+**The lesson, recorded**: the round-9 sweep grepped arm LISTS and
+missed switch HEADS nested inside arm bodies — an audit of a union
+must enumerate every `switch` SITE over that union (grep the
+scrutinee expressions), then read each site's arm list against the
+union's members. The remaining two Weights sites (mlp:63/77) and
+the Proj/In sites verify complete as of v10.
+
+**The cost ledger**: five GPU windows caught five classes; the desk
+gate has caught three more at zero windows, zero production stops
+(~10 CPU-minutes each, opencode serving throughout).
+
+**The re-launch**: denseval summary — only after the desk-gate build
+passes CLEAN.
