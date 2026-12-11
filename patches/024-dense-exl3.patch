@@ -1177,10 +1177,10 @@ index 6524806f0d..ead7f35848 100644
      if (selected.mm) |mk| if (!selected.prompt) { // a decode window: f_b and g_b (one shape) in one launch, the same sums
          const mm = @import("cuda_mm.zig");
 diff --git a/zig/src/families/glm/cuda_l2pf.zig b/zig/src/families/glm/cuda_l2pf.zig
-index 8bb7f547af..e656e7f028 100644
+index 8bb7f547af..87178020f1 100644
 --- a/zig/src/families/glm/cuda_l2pf.zig
 +++ b/zig/src/families/glm/cuda_l2pf.zig
-@@ -78,7 +78,12 @@ const Sources = struct {
+@@ -78,7 +78,17 @@ const Sources = struct {
          switch (w) {
              .bf16 => |p| s.add(p),
              .fp8g, .mxfp8 => |q| s.lane(q),
@@ -1191,10 +1191,15 @@ index 8bb7f547af..e656e7f028 100644
 +                s.add(p[0].trellis);
 +                s.add(p[1].trellis);
 +            },
++            .dense => |q| s.add(q.trellis),
++            .dense_pair => |p| {
++                s.add(p[0].trellis);
++                s.add(p[1].trellis);
++            },
          }
      }
  };
-@@ -97,6 +102,12 @@ fn sources(l: weights.Layer, site: Site) Sources {
+@@ -97,6 +107,12 @@ fn sources(l: weights.Layer, site: Site) Sources {
                  .exl3_split => |sp| s.add(sp.rest),
                  .tfq3_split => |sp| s.add(sp.rest),
                  .tfq5_split => |sp| s.add(sp.rest),
@@ -1207,7 +1212,7 @@ index 8bb7f547af..e656e7f028 100644
              },
              .mla => |a| {
                  s.proj(a.proj);
-@@ -115,7 +126,11 @@ fn sources(l: weights.Layer, site: Site) Sources {
+@@ -115,7 +131,11 @@ fn sources(l: weights.Layer, site: Site) Sources {
                  },
                  .bf16 => |x| s.add(x.gu),
                  .mxfp8 => |x| s.lane(x.gu),
@@ -1574,7 +1579,7 @@ index 1223343d21..9d37967cc2 100644
          const sizes: [twin_checked]usize = .{
              rows * 4,     rows * S * D * 2, rows * D * 2,           rows * (D / 64) * 4,
 diff --git a/zig/src/families/glm/cuda_tile.zig b/zig/src/families/glm/cuda_tile.zig
-index 522e245d5c..cead2f44f7 100644
+index 522e245d5c..badb332ff7 100644
 --- a/zig/src/families/glm/cuda_tile.zig
 +++ b/zig/src/families/glm/cuda_tile.zig
 @@ -38,7 +38,7 @@ fn add(l: *std.ArrayList(Lin), gpa: std.mem.Allocator, field: *u64, n: usize, k:
@@ -1599,7 +1604,7 @@ index 522e245d5c..cead2f44f7 100644
                  try add(list, gpa, &b.down, x.dims, x.width);
              },
 -            .exl3, .nvfp4, .mxfp8, .tfq3, .tfq5 => {},
-+            .nvfp4, .mxfp8, .tfq3, .tfq5, .exl3 => {},
++            .nvfp4, .mxfp8, .tfq3, .tfq5, .exl3, .dense => {},
          },
          .moe => |*x| {
              try addProj(list, gpa, &x.shared_gu, 2 * x.shared, x.routed.dims);
