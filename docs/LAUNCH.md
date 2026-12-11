@@ -8596,3 +8596,33 @@ union-rename rule extends: when a merge rewrites a struct literal,
 diff it against BOTH parents' field lists.
 
 **The re-launch**: denseval summary — running now.
+
+## (round 202, cont. 39/40) THE F.SET .MUL1 FIX DIDN'T CURE IT — THE
+## FULL-FAMILY INSTRUMENT (2026-12-11)
+
+**The v16 window** (campaign-20261211-051204, rc=1): the def1 arm
+again IDENTICAL at `80cc3802…` (73.1, in-band — the twenty-third
+consecutive); the ON arm died at the SAME signature —
+`FormatNotLoaded` — and the v14diag SITE prints (8 strings confirmed
+in the built binary) NEVER FIRED. The thrower is none of the eight
+instrumented sites, and v16's f.set() .mul1 restoration — though
+correct as a v1.4.2-parity fix — was not the cure.
+
+**The class, sharpened**: the cherry merge dropped v1.4.2 fields in
+TWO struct-literal rewrites (tools() and f.set()) — both now fixed
+— but the RUNTIME thrower is still unnamed. tp_watch carries only
+@errorName; no rank prints its own fatal site; the follow-loop
+catch (cuda_native.zig:368) prints only the name.
+
+**The full-family instrument** (the diagnostic v2 member): every
+remaining `FormatNotLoaded` thrower in the glm family — qlinear (8
+sites), experts (4), kda_block (4), proj (7), moe (2), tfq3 (2),
+mlp (2) — now prints `SITE: <file>#<n>` to stderr before throwing
+(29 sites total, plus the 8 from v14diag = 37 named sites). The
+diag2 member builds desk-side now; ONE window then reads the SITE
+line from rank 1's docker log at the ON-arm boot failure. The
+diagnostic is a staging instrument only — it reverts the same
+sitting once the site is named.
+
+**The re-launch**: denseval summary — after the diag2 build passes
+CLEAN desk-side.
