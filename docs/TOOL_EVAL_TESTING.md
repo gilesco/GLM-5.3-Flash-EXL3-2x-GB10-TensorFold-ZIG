@@ -1828,7 +1828,23 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   the same verdict the round-139 battery reached on the
   shared-page store; the mechanism is measured out on BOTH store
   shapes; the knob STAYS UNSET.
-- [ ] **THE EAQ DENSE V3 MEASURE-ONLY STAGING** (the (user) decision
+- [x] **THE EAQ DENSE V3 MEASURE-ONLY STAGING** — **MEASURED
+  END-TO-END (round 202 cont. 42; the receipt
+  campaign-20261211-142513 rc=0)**: the ON arm served (the pack
+  loaded, 316 dense projections, the FormatNotLoaded wall closed —
+  the root cause was tryCut returning .exl3/.exl3_pair which read
+  set.mul1, null on mcg checkpoints; v25 returns the dense-runner
+  members, v26 reads the checkpoint's own lm_head rows for the
+  draft q4). The value bar MISSED: hardmode **92** vs ≥94, decode
+  **62.3 vs 75.9 tok/s (−18%)**, g4 concurrent FAIL
+  (concurrent content differs from solo), needle 19/20 (the miss
+  at 510K@50% where the standing arm is itself 80%), vision 4/4.
+  The OFF arms byte-inert: witness `80cc3802…` IDENTICAL on both
+  (the nineteenth consecutive), decode 75.9. The witness moved on
+  the ON arm only (`eff73669…`, the checkpoint-bits class).
+  **NOT promoted; the anchors do not move; the promotion decision
+  (adopt / wait for upstream / drop) is the user's** against
+  docs/DECISION_EAQ-dense-v3.md. The (user) decision
   2026-12-10: measure-only — docs/DECISION_EAQ-dense-v3.md): the
   PR #6249 compose landed as the **024-dense-exl3 store member**
   (the clean diff 3f00d30f77..pr-6249 — 32 files, +1117/−38 — the

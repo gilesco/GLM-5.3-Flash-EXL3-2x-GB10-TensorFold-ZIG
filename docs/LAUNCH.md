@@ -8669,3 +8669,52 @@ diagnosis.
 
 **The re-launch**: denseval summary — after the v25 desk-gate build
 passes CLEAN.
+
+## (round 202, cont. 42) THE DENSEVAL BRACKET MEASURED END-TO-END —
+## THE ON ARM SERVES; THE VALUE BAR MISSED (2026-12-11)
+
+**The receipt**: campaign-20261211-142513 (rc=0), the three-arm
+order-matched bracket on the copy-out serve.
+
+**The arms**:
+- def1: witness `80cc3802…` **IDENTICAL** (the nineteenth
+  consecutive), decode 75.9 tok/s.
+- ON (the 024 member + TF_GLM_DENSE_EXL3): the pack loaded, 316
+  dense projections served end-to-end — the FormatNotLoaded wall
+  is CLOSED. Witness **MOVED** (`eff73669…`, the checkpoint-bits
+  class — expected and recorded). Decode 62.3 tok/s (−18% vs
+  75.9). Hardmode **92** vs the ≥94 value bar. Needle grid
+  **19/20** (the single miss at the deepest cell 510K@50%, where
+  the standing arm is itself 80%). g4 concurrent FAIL (the
+  concurrent output differs in content from solo); g1/g2/g3 PASS,
+  g5 NOTE.
+- def2: witness IDENTICAL, decode 75.9 tok/s — the PR is bit-inert
+  when unset, confirmed again.
+
+**The honest reading** (the measure-only decision takes the data
+to the user as priced): the ON arm **works** — the load path is
+fixed — but the quality bar missed (92 < 94), the decode is −18%,
+and the concurrent gate failed. The EAQ Dense v3 pack is NOT
+promoted; the anchors do not move; the measure-only receipt
+stands as the decision input.
+
+**The root-cause chain that closed the wall** (cont. 39–42): the
+PR's `tryCut` returned `.exl3`/`.exl3_pair` Proj values on the
+pack hit — those read `set.mul1`, null on mcg-quantized
+checkpoints. The v25 fix returns `.dense`/`.dense_pair` (the
+dense-runner path); the v26 fix reads the CHECKPOINT's own lm_head
+rows for the draft q4 (the pack only duplicates the head
+quantized for the runner). Both committed through the guard
+(`34d34a0`, `883e2d9`); the desk-gate build passed CLEAN before
+the window; the SITE-named-shapes instrument paid for itself.
+
+**The promotion decision is the user's** (the measure-only
+ruling): adopt as-is (costs: decode −18%, hardmode −2, the
+concurrent gate), keep waiting for upstream (PR #6249), or drop.
+No anchors move on this data.
+
+**Next**: the giant-context resume regression (the user's ASAP
+priority) — the hostcacheval window stages now; the desk-verify
+of TF_GLM_HOST_CACHE is complete (the knob semantics pinned:
+host placement engages when the device plan can't fit the cache;
+a host cache spends no device slots and no copied-row budget).
