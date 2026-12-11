@@ -8481,3 +8481,39 @@ the member is a rename of v1.4.2's own serving path.
 
 **The re-launch**: denseval summary — only after the desk-gate build
 passes CLEAN.
+
+## (round 202, cont. 36) THE V11 CATCH — A SYNTAX ERROR, AND THE
+## CROSS-COMPILE QUESTION ANSWERED MEASURED (2026-12-11)
+
+**The v11 build caught a syntax error**: `cuda_l2pf.zig:140` —
+expected ',' after switch prong: the round-11 replacement dropped the
+ffn site's inner-switch closing brace (the replacement text overwrote
+the `},` that closes the `switch (m.w)` before the `.o` arm). The
+v12 fix restores it; the region now byte-matches v1.4.2's own
+structure modulo the `.dense` tag. Committed as v12 (`168ce83`);
+the round-trip GREEN both ways; the DRY_RUN pre-launch gates ALL
+PASS.
+
+**The cross-compile question (the user asked: should deep compile
+instead?) — measured, and no**:
+- deep is x86_64; the head/worker/GB10s are aarch64 — an
+  x86-built image needs a cross-CUDA toolchain, a deviation from
+  the gate's-own-command rule (the desk gate must run the SAME
+  build the window runs, not a proxy that can hide classes).
+- deep runs no docker, and has no route to the worker subnet
+  (SITE.md: 192.168.2.0/30 unreachable) — the image could not
+  even be distributed without a head relay.
+- The head's build does not meaningfully compete with production:
+  the serve holds ~115% of one core; the build uses the rest of
+  the 20.
+- **The real inefficiency is the ~10-minute full rebuild per
+  one-line fix** — docker's `COPY patches/` layer invalidates the
+  whole compile layer on every patch byte change. A finer layer
+  structure (sources cached, patches applied in a content-keyed
+  layer) could cut each iteration to minutes. Deferred until the
+  cycle proves it needs more rounds; any change goes through the
+  DRY_RUN + desk-gate-identity check (the window must build the
+  same thing).
+
+**The re-launch**: denseval summary — only after the desk-gate build
+passes CLEAN.

@@ -496,3 +496,4 @@
 | [round 202 cont. 32] (round 202, cont. 32) THE DESK GATE'S FIRST CATCH — THE TILE | docs/LAUNCH.md | — | — |
 | [(round 202, cont. 33/34) THE DESK GATE'S] (round 202, cont. 33/34) THE DESK GATE'S SECOND AND THIRD CATCHES | docs/LAUNCH.md | — | — |
 | [round 202 cont. 35] (round 202, cont. 35) THE V10 CATCH AND THE V11 CORRECTION — THE | docs/LAUNCH.md | — | — |
+| [round 202 cont. 36] (round 202, cont. 36) THE V11 CATCH — A SYNTAX ERROR, AND THE | docs/LAUNCH.md | — | — |
