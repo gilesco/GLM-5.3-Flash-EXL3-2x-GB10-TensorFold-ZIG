@@ -8626,3 +8626,46 @@ sitting once the site is named.
 
 **The re-launch**: denseval summary — after the diag2 build passes
 CLEAN desk-side.
+
+## (round 202, cont. 41) THE STALE-MEMBER CLASS AGAIN, THEN THE SITE
+## NAMED, THEN THE ROOT CAUSE (2026-12-11)
+
+**The first diagnostic window** (campaign-20261211-092323, rc=1):
+the SITE prints never fired — because the window built from the
+STALE COMMITTED member. The diag regenerations (v18–v23) lived only
+in /tmp and the cherry2 worktree while the repo's committed bytes
+stayed at v14diag. The round-190 class again — caught this time by
+the SITE-string grep against the BUILT BINARY before any conclusion
+was drawn from the void. The v23diag member committed properly
+(`aa8c176`).
+
+**The second diagnostic window** (campaign-20261211-105918, rc=1):
+the SITE line FIRED — `SITE: cuda_proj#1` — naming the .exl3 arm of
+projection.matmul (set.mul1 orelse) as the thrower. The deepened
+instrument (v24diag) then named the SHAPE on the next run:
+`k=4096 n=4096 wide=true prompt=true` — the LM HEAD at the first
+prefill (wide fp32 output, prefill rows).
+
+**The root cause** (from the shape + the pack's module list): the
+PR's `tryCut` intercepts `formats.cut` when every requested module
+lives in the dense pack — and returned `.exl3`/`.exl3_pair` Proj
+values. The pack's second file IS the lm_head, so the head cut
+returned `.exl3` on the ON arm — and `.exl3` reads `set.mul1`,
+which is null on this mcg-quantized checkpoint (no mul1 runtime
+exists on EITHER arm). The PR's own serving path is the DENSE
+RUNNER: the `.dense`/`.dense_pair` members route through
+`set.exl3_dense`, built on both ranks from the same env.
+**The v25 fix**: tryCut returns `.dense`/`.dense_pair`. The
+round-trip GREEN both ways; the desk-gate build validates it now;
+the window relaunches after a CLEAN pass.
+
+**The instrument lesson**: the SITE sweep took three regenerations
+(the syntax classes the desk gate caught), one stale-member catch
+(the binary grep), and two windows — and the shapes print was what
+cracked it: the weight shape (4096×4096, wide, prompt) identified
+the caller class immediately once visible. Instruments that name
+their sites AND their shapes pay for themselves the first
+diagnosis.
+
+**The re-launch**: denseval summary — after the v25 desk-gate build
+passes CLEAN.
