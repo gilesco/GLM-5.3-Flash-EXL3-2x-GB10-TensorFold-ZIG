@@ -1590,10 +1590,10 @@ index 91995377e4..bbf3a5ab76 100644
 +    return error.FormatNotLoaded;
 +}
 diff --git a/zig/src/families/glm/cuda_mtp_load.zig b/zig/src/families/glm/cuda_mtp_load.zig
-index 5ecd844a93..ac3543a103 100644
+index 5ecd844a93..2614febc3d 100644
 --- a/zig/src/families/glm/cuda_mtp_load.zig
 +++ b/zig/src/families/glm/cuda_mtp_load.zig
-@@ -51,7 +51,16 @@ pub fn draft(L: anytype, head_ck: *core.Checkpoint) !@import("cuda_tfq3.zig").Dr
+@@ -51,7 +51,30 @@ pub fn draft(L: anytype, head_ck: *core.Checkpoint) !@import("cuda_tfq3.zig").Dr
              wide = try formats.mxfp8.wideRows(L.d, L.gpa, head_ck, "lm_head", L.w.share.vocab.lo, L.w.share.vocab.hi);
              break :r wide.?.ptr;
          },
@@ -1607,7 +1607,21 @@ index 5ecd844a93..ac3543a103 100644
 +            L.host.clearRetainingCapacity();
 +            break :r wide.?.ptr;
 +        },
-+        .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair, .exl3_pair, .dense, .dense_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, EXL3, TFQ3, or TFQ5
++        .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair, .exl3_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, EXL3, TFQ3, or TFQ5
++        .dense => r: {
++            // The pack serves the head through the dense runner; the draft's
++            // q4 quantization still reads the CHECKPOINT's own lm_head rows
++            // (the head tensor exists in head_ck on every arm — the pack
++            // merely duplicates it quantized for the runner).
++            if (comptime !@hasDecl(@TypeOf(L.*), "rows")) return error.UnreadableFormat;
++            const t = try head_ck.get("lm_head.weight");
++            errdefer L.host.clearRetainingCapacity();
++            try L.rows(t, L.w.share.vocab.lo, L.w.share.vocab.hi, t.dim(0), .bf16);
++            wide = try cuda.DeviceBuffer.fromHost(L.d, L.host.items);
++            L.host.clearRetainingCapacity();
++            break :r wide.?.ptr;
++        },
++        .dense_pair => return error.UnreadableFormat,
      };
      try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
      var tiled: [3]u64 = undefined;
