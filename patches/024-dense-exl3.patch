@@ -1048,7 +1048,7 @@ index 218ec49451..c8a3e41194 100644
      for (mods) |m| {
          const f = try L.formatOne(ck, m, wants);
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index b12e3b1665..cbba6581ed 100644
+index b12e3b1665..a23a902042 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
 @@ -24,6 +24,7 @@ const mm_mod = @import("cuda_mm.zig");
@@ -1081,7 +1081,7 @@ index b12e3b1665..cbba6581ed 100644
      /// What weights.load runs: the dense packing, the FP8 lane, and the MTP head's quantizers and 4-bit tiling.
      pub fn tools(m: *Modules) weights.Tools {
 -        return .{ .pack_dense = m.pack_dense, .lane = &m.lane, .quant = &m.quant, .q4 = &m.q4, .mul1 = if (m.mul1) |*r| r else null };
-+        return .{ .pack_dense = m.pack_dense, .lane = &m.lane, .quant = &m.quant, .q4 = &m.q4, .exl3_dense = if (m.exl3_dense) |*x| x else null };
++        return .{ .pack_dense = m.pack_dense, .lane = &m.lane, .quant = &m.quant, .q4 = &m.q4, .mul1 = if (m.mul1) |*r| r else null, .exl3_dense = if (m.exl3_dense) |*x| x else null };
      }
      pub fn ops(m: *const Modules) cuda.Module {
          return m.mods[1];
