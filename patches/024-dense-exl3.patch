@@ -1612,7 +1612,7 @@ index 5ecd844a93..ac3543a103 100644
      try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
      var tiled: [3]u64 = undefined;
 diff --git a/zig/src/families/glm/cuda_proj.zig b/zig/src/families/glm/cuda_proj.zig
-index 74cf88ee80..0a4a66dd67 100644
+index 74cf88ee80..f5bd89eb0c 100644
 --- a/zig/src/families/glm/cuda_proj.zig
 +++ b/zig/src/families/glm/cuda_proj.zig
 @@ -7,6 +7,7 @@ const b16 = @import("cuda_b16.zig");
@@ -1637,13 +1637,13 @@ index 74cf88ee80..0a4a66dd67 100644
          .exl3 => |q| {
              if (q.k != k or q.n != n) return error.ShapeMismatch;
 -            const r = set.mul1 orelse return error.FormatNotLoaded;
-+            const r = set.mul1 orelse return siteFailDiag("cuda_proj#1");
++            const r = set.mul1 orelse { std.log.err("SITE2: proj#1 k={d} n={d} m={d} wide={} prompt={}", .{ k, n, m, wide, set.prompt }); return error.FormatNotLoaded; };
              return r.run(stream, q, x, x_stride, out, n, m, wide, set.prompt);
          },
          .exl3_pair => |p| {
              if (p[0].k != k or p[1].k != k or p[0].n + p[1].n != n) return error.ShapeMismatch;
 -            const r = set.mul1 orelse return error.FormatNotLoaded;
-+            const r = set.mul1 orelse return siteFailDiag("cuda_proj#2");
++            const r = set.mul1 orelse { std.log.err("SITE2: proj#2 k={d} n={d} m={d} wide={} prompt={}", .{ k, n, m, wide, set.prompt }); return error.FormatNotLoaded; };
              try r.run(stream, p[0], x, x_stride, out, n, m, wide, set.prompt);
              return r.run(stream, p[1], x, x_stride, out + @as(usize, p[0].n) * (if (wide) @as(usize, 4) else 2), n, m, wide, set.prompt);
          },
