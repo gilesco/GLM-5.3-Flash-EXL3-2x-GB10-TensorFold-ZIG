@@ -8550,3 +8550,49 @@ arm refused at load; production restored healthy):
 **The re-launch**: denseval summary — the def1 arm re-runs (the
 window's flow re-executes the whole phase; the bracket order is
 preserved).
+
+## (round 202, cont. 38) THE GUARD CAUGHT ITS OWN BUG, THEN THE ON-ARM
+## FORMATNOTLOADED — TWO DESK FIXES, ONE REAL STAGING CATCH
+## (2026-12-11)
+
+**The first relaunch** (campaign-20261211-021100, rc=1 in ONE
+second): the desk-verify guard itself refused — it tested the
+ENGINE's container path (/root/.cache/...) which no host can read
+directly. Fixed: the guard tests the HOST path (the mount source,
+/home/giles/...), derived by prefix swap.
+
+**The second relaunch** (campaign-20261211-021647, rc=1 in ONE
+second): the guard fired again — on the SECOND pack file. The
+prefix-swap substitution used the single-slash form (replace FIRST
+occurrence only), so file 2 kept /root/... and died. Fixed: the
+global form (`//`). Lesson: the guard was desk-verified on file 1
+and typed inline in my manual replay — file 2 was never replayed.
+The verify-then-commit rule applies to EVERY loop iteration, not
+the first.
+
+**The third relaunch** (campaign-20261211-022626): the guard PASSED,
+the def1 arm held the witness `80cc3802…` IDENTICAL at 75.9 tok/s
+(the twenty-second consecutive), **and the ON arm loaded the pack**:
+`TF_GLM_DENSE_EXL3 loaded 316 dense EXL3 projections` on BOTH ranks
+— the compose, the path, the guard, the env forwarding all work.
+Then rank 1 died: `FormatNotLoaded` during the DFlash2 draft load.
+- **The root cause** (traced through tp_watch's error records and
+  the v1.4.2 diff): the cherry merge's `tools()` builder rewrite
+  DROPPED v1.4.2's `.mul1` field when adding `.exl3_dense` —
+  `mul1_load.zig:40` reads `tools.mul1` for the DRAFT kda q/k/v
+  reserve and got null. The def arms never see it (they run the
+  18-member store, whose compose never touches `tools()`); the ON
+  arm applies the member and the draft load dies.
+- **The v13 fix**: `tools()` carries BOTH fields — `.mul1 = if
+  (m.mul1) |*r| r else null` exactly as v1.4.2, `.exl3_dense` from
+  the PR. Round-trip GREEN both ways; committed as v13 (`7c512a0`);
+  the window relaunched.
+
+**The class count**: the ON arm has now surfaced the PR-merge
+collision class in its deepest form yet — not compile-time, but a
+SILENT semantic drop (the builder rewrote the struct literal and
+lost a field that only the OTHER loading path reads). The
+union-rename rule extends: when a merge rewrites a struct literal,
+diff it against BOTH parents' field lists.
+
+**The re-launch**: denseval summary — running now.

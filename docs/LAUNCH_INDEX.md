@@ -498,3 +498,4 @@
 | [round 202 cont. 35] (round 202, cont. 35) THE V10 CATCH AND THE V11 CORRECTION — THE | docs/LAUNCH.md | — | — |
 | [round 202 cont. 36] (round 202, cont. 36) THE V11 CATCH — A SYNTAX ERROR, AND THE | docs/LAUNCH.md | — | — |
 | [round 202 cont. 37] (round 202, cont. 37) THE DENSEVAL ON-ARM VOID — THE PACK-PATH | docs/LAUNCH.md | — | VOID |
+| [round 202 cont. 38] (round 202, cont. 38) THE GUARD CAUGHT ITS OWN BUG, THEN THE ON-ARM | docs/LAUNCH.md | — | — |
