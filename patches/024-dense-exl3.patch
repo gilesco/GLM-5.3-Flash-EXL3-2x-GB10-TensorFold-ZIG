@@ -288,7 +288,7 @@ index c5d11ab83e..5113755f2a 100644
 +}
 diff --git a/zig/src/families/glm/cuda_dense_exl3.zig b/zig/src/families/glm/cuda_dense_exl3.zig
 new file mode 100644
-index 0000000000..f72d6c8d2b
+index 0000000000..1e904d158e
 --- /dev/null
 +++ b/zig/src/families/glm/cuda_dense_exl3.zig
 @@ -0,0 +1,399 @@
@@ -405,11 +405,11 @@ index 0000000000..f72d6c8d2b
 +    if (mods.len != 1 and mods.len != 2) return null;
 +    for (mods) |m| if (!pack.has(m)) return null;
 +    if (mods.len == 1) {
-+        return .{ .exl3 = try loadLinear(pack, L, mods[0], .{ .rows = parts[0].rows, .cols = parts[0].cols }, name, args) };
++        return .{ .dense = try loadLinear(pack, L, mods[0], .{ .rows = parts[0].rows, .cols = parts[0].cols }, name, args) };
 +    }
 +    const a = try loadLinear(pack, L, mods[0], .{ .rows = parts[0].rows, .cols = parts[0].cols }, name ++ ".0", args);
 +    const b = try loadLinear(pack, L, mods[1], .{ .rows = parts[1].rows, .cols = parts[1].cols }, name ++ ".1", args);
-+    return .{ .exl3_pair = .{ a, b } };
++    return .{ .dense_pair = .{ a, b } };
 +}
 +
 +/// Load `module` from `pack`, cut for this TP rank, repack to 128-col strips, upload via `L.put`, and reserve scratch.
