@@ -1844,7 +1844,37 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   the ON arm only (`eff73669…`, the checkpoint-bits class).
   **NOT promoted; the anchors do not move; the promotion decision
   (adopt / wait for upstream / drop) is the user's** against
-  docs/DECISION_EAQ-dense-v3.md. The (user) decision
+  docs/DECISION_EAQ-dense-v3.md.
+
+- [x] **THE GIANT-CONTEXT RESUME FIX (hostcacheval) — QUALIFIED
+  (round 202 cont. 43/44, 2026-12-11;
+  campaigns-20261211-211916 rc=1 voided on the instrument's own
+  argv-witness parser, then 20261211-221922 rc=0 clean measure)**:
+  the cont-16 copy-out flip (d50 crash-safety) left giant keeps
+  budget-starved on production (~294 MiB with the drafter resident)
+  so a ~250k state (~1.7–1.9 GiB, 7843 B/token) is refused and every
+  giant turn re-prefills from near-zero (the user's ASAP report).
+  Fix: `TF_GLM_HOST_CACHE=1` + `--prompt-cache-gib 4` (host-pinned
+  kept-states store outside the device plan; desk-verified v1.4.2
+  `onHost/placeHost/hostCacheBytes`, zero device-slot/copied-row cost).
+  Receipt (221922): arm A (standing copy-out, 405 MiB budget) refused
+  the 249,752-token state twice, resumed at 24,576 only → turn-2
+  TTFT **143.76 s** (re-prefill). Arm B (host-funded 4 GiB) kept
+  1738 MiB, resumed at 247,808 (hits 1, refused 0) → turn-2 TTFT
+  **2.26 s** (~64×). Context held (`74213`) and greedy witness
+  `80cc3802…` IDENTICAL on both arms. cont-16 safety bar HELD:
+  hardmode **94** (>=94), needle **100% at 1,024/174,762/348,501/
+  522,240** (0 misses, exit 0, refused 0 / failed 0). Receipt
+  `results/campaign-20261211-221922/50-hostcacheval.md`; brief
+  `docs/STAGE_BRIEF_hostcacheval.md`. **The production flip is the
+  (user)'s decision (NOT applied):** set `PROMPT_CACHE_GIB=4` and
+  export `TF_GLM_HOST_CACHE=1` in the promoted config, restart via
+  the production repo's own start/stop scripts, verify on live 8000
+  logs a giant keep+resume (no "passes the … MiB budget" refusal;
+  resumed-at >> 0); record with a receipt. No anchors row moves
+  (resume-fix, not a throughput/quality anchor).
+
+  The (user) decision
   2026-12-10: measure-only — docs/DECISION_EAQ-dense-v3.md): the
   PR #6249 compose landed as the **024-dense-exl3 store member**
   (the clean diff 3f00d30f77..pr-6249 — 32 files, +1117/−38 — the

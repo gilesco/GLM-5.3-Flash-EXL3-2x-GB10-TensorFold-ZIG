@@ -8762,3 +8762,73 @@ production); the verdict bar reframed per the arm-A finding.
 **Next**: relaunch hostcacheval summary — the value pair + the
 safety gates (hardmode, the d50/522K needle column) on arm B's
 funded serve.
+
+## (round 202, cont. 44) HOSTCACHEVAL QUALIFIED — THE FUNDED HOST
+## STORE FIXES THE GIANT-CONTEXT RESUME (2026-12-11)
+
+**The receipt**: campaign-20261211-221922, rc=0 (window restored
+production cleanly; healthy after 85 s). The instrument is
+`docs/STAGE_BRIEF_hostcacheval.md` / `scripts/run-qualification.sh`
+phase `hostcacheval` (the two-arm value pair + the cont-16 safety
+gates). The model/tokenizer-measured value cell: 249,752 prompt
+tokens (the ~250k complaint shape).
+
+**The mechanism, pinned by the numbers (the user's ASAP pain)**:
+- arm A (standing copy-out, `TF_GLM_HOST_CACHE` unset, no
+  `--prompt-cache-gib` — the production shape): the engine logged
+  `kept nothing at 247808 tokens: 1876 MiB passes the 405 MiB
+  budget` (×2) and only a 380 MiB / 405 MiB budget was available;
+  turn 2 resumed at only 24,576 tokens and re-prefilled the rest
+  → turn-2 TTFT **143.76 s** (cold turn 1 was 159.25 s). Context
+  still held (answer `74213`) but the resume did not — this is the
+  reported regression (the giant state refused by the copy-out
+  budget, so every turn re-prefills from near-zero).
+- arm B (`TF_GLM_HOST_CACHE=1` + `--prompt-cache-gib 4`, the funded
+  host-pinned store): budget `4096 MiB spare of 4096 MiB`; turn 1
+  kept 1 state at **1738 MiB** (2358 MiB spare); turn 2
+  `resumed at 247808` (hits 1, refused 0, failed 0) → turn-2 TTFT
+  **2.26 s**. Context held (`74213`). **~64× turn-2 TTFT vs arm A's
+  re-prefill** on the same 249,752-token conversation.
+
+**The witness held**: greedy content sha `80cc3802…` IDENTICAL on
+both arms (= the standing witness). The arms differed only by the
+env pair (container-env/argv witnessed per arm; arm B carried
+`TF_GLM_HOST_CACHE=1` and `--prompt-cache-gib 4`; arm A `ABSENT`).
+
+**The cont-16 safety bar (the d50 ruling stands)**: hardmode
+**94** (>= 94). The needle grid **100.0% at 1,024 / 174,762 /
+348,501 / 522,240** (0 misses, exit 0) — the 348K gate 15/15 and
+the 522K/d50 column hold. The engine's needle lines show
+`refused 0, failed 0` throughout (keeps/evictions under the 4 GiB
+cap, no crash). Copy-out + host-funded store keeps the giant cell
+safe (the shared-page `TF_KV_SHARE=1` crash-7/7 ruling is NOT
+touched).
+
+**What this means**: the cont-16 copy-out flip fixed the d50 crash
+but left giant keeps budget-starved (294 MiB on production with the
+drafter resident; a 250k state is ~1.7–1.9 GiB, 522K ~3.8 GiB).
+`TF_GLM_HOST_CACHE=1` + `--prompt-cache-gib 4` funds the kept-states
+store in host-pinned memory outside the device plan (the desk-verify:
+`onHost()`/`placeHost()`/`hostCacheBytes()` on v1.4.2; zero
+device-slot/copied-row cost) — which is exactly the shape the
+drafter-squeezed device budget needs. The mechanism is proven on the
+testing serve; the value number is turn-2 TTFT 2.26 s vs a ~160 s
+re-prefill for the same 250k context.
+
+**The production flip (user's decision, per the brief — NOT applied
+here)**: set `PROMPT_CACHE_GIB=4` and export `TF_GLM_HOST_CACHE=1`
+in the promoted config, restart via the production repo's own
+start/stop scripts (the window flow owns production lifecycle), then
+verify on live 8000 logs that a giant turn keeps (no "passes the …
+MiB budget" refusal) and resumes (resumed-at >> 0). Record with a
+receipt. No anchors row moves on this (a resume-fix, not a
+throughput/quality anchor change).
+
+**Instrument note**: window 1 of this phase (campaign-20261211-211916,
+rc=1) voided on its own argv-witness parser (the printed docker Cmd
+slice carried `]` into the value token → `'4]' != '4'`; the pair had
+reached the engine — the funded store logged `4096 MiB`). Fixed by
+parsing the Cmd as a JSON array (`35c6819`); the context check also
+accepts the bare `74213`. Arm A of that voided run already showed the
+mechanism (kept+resumed at 2.29 s) because that window's serve had a
+2604 MiB budget — confirming budget-size is the lever.
