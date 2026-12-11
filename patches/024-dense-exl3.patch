@@ -142,7 +142,7 @@ index 365706c2b0..966c8f8de5 100644
  pub const tfq4: []const u8 = if (available) &Blob("fatbin_tfq4").bytes else &.{};
 diff --git a/zig/src/families/glm/cuda_dense_exl3.zig b/zig/src/families/glm/cuda_dense_exl3.zig
 new file mode 100644
-index 0000000000..637ff92447
+index 0000000000..075a99d6fe
 --- /dev/null
 +++ b/zig/src/families/glm/cuda_dense_exl3.zig
 @@ -0,0 +1,393 @@
@@ -480,7 +480,7 @@ index 0000000000..637ff92447
 +            return;
 +        }
 +
-+        const f = copy_rows orelse return error.FormatNotLoaded;
++        const f = copy_rows orelse { std.log.err("SITE: dense_exl3 runner copy_rows", .{}); return error.FormatNotLoaded; };
 +        const tmp_buf = r.out_tmp orelse return error.Exl3Scratch;
 +        const row_bytes = @as(usize, w.n) * elem;
 +        var at: usize = 0;
@@ -1150,7 +1150,7 @@ index cb9ba648ed..69cf6f9075 100644
  
  /// A hidden-size norm's weight: bf16, or float32 (FP4-Local's) read as float32 by the _f32w kernels.
 diff --git a/zig/src/families/glm/cuda_kda_block.zig b/zig/src/families/glm/cuda_kda_block.zig
-index 6524806f0d..ead7f35848 100644
+index 6524806f0d..b6144ecc7e 100644
 --- a/zig/src/families/glm/cuda_kda_block.zig
 +++ b/zig/src/families/glm/cuda_kda_block.zig
 @@ -17,6 +17,7 @@ pub const In = union(enum) {
@@ -1166,7 +1166,7 @@ index 6524806f0d..ead7f35848 100644
              if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
          },
 +        .dense_split => |sp| {
-+            const de = set.exl3_dense orelse return error.FormatNotLoaded;
++            const de = set.exl3_dense orelse { std.log.err("SITE: kda_block dense_split exl3_dense", .{}); return error.FormatNotLoaded; };
 +            const one = rows == 1;
 +            const ws = [_]cuda.exl3.Weight{ sp.q, sp.k, sp.v };
 +            try de.matmulGroup(stream, &ws, x, x_stride, s.p, &.{ 0, n, 2 * n }, w, rows, false, set.copy_rows);
@@ -1289,7 +1289,7 @@ index f127fb40aa..b1da1c854e 100644
      var buf: [256]u8 = undefined;
      const raced = try std.fmt.bufPrint(&buf, window_line, .{ "timed", 29.73, 44.02, 130.65, 1.53, "classic", named(false) });
 diff --git a/zig/src/families/glm/cuda_mlp.zig b/zig/src/families/glm/cuda_mlp.zig
-index a62e3d0dfe..99eeb9cbfe 100644
+index a62e3d0dfe..858ff0962b 100644
 --- a/zig/src/families/glm/cuda_mlp.zig
 +++ b/zig/src/families/glm/cuda_mlp.zig
 @@ -16,6 +16,7 @@ pub const Weights = union(enum) {
@@ -1313,7 +1313,7 @@ index a62e3d0dfe..99eeb9cbfe 100644
              return glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
          },
 +        .dense => |t| {
-+            const de = k.set.exl3_dense orelse return error.FormatNotLoaded;
++            const de = k.set.exl3_dense orelse { std.log.err("SITE: mlp body dense exl3_dense", .{}); return error.FormatNotLoaded; };
 +            try de.matmul(stream, t.gate, x, x_stride, s.gu, 2 * w, rows, false, k.set.copy_rows);
 +            try de.matmul(stream, t.up, x, x_stride, s.gu + w * 2, 2 * w, rows, false, k.set.copy_rows);
 +            return glue.swiglu(k.set, stream, s.gu, s.act, s.xs_act, l.limit, rows, w);
@@ -1344,7 +1344,7 @@ index 5ecd844a93..ac3543a103 100644
      try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
      var tiled: [3]u64 = undefined;
 diff --git a/zig/src/families/glm/cuda_proj.zig b/zig/src/families/glm/cuda_proj.zig
-index 74cf88ee80..feff7be994 100644
+index 74cf88ee80..3a363d587d 100644
 --- a/zig/src/families/glm/cuda_proj.zig
 +++ b/zig/src/families/glm/cuda_proj.zig
 @@ -16,6 +16,8 @@ pub const Proj = union(enum) {
@@ -1362,12 +1362,12 @@ index 74cf88ee80..feff7be994 100644
          },
 +        .dense => |q| {
 +            if (q.n != n or q.k != k) return error.ShapeMismatch;
-+            const de = set.exl3_dense orelse return error.FormatNotLoaded;
++            const de = set.exl3_dense orelse { std.log.err("SITE: proj dense exl3_dense n={d}", .{n}); return error.FormatNotLoaded; };
 +            return de.matmul(stream, q, x, x_stride, out, n, m, wide, set.copy_rows);
 +        },
 +        .dense_pair => |p| {
 +            if (@as(usize, p[0].n) + @as(usize, p[1].n) != n or p[0].k != k or p[1].k != k) return error.ShapeMismatch;
-+            const de = set.exl3_dense orelse return error.FormatNotLoaded;
++            const de = set.exl3_dense orelse { std.log.err("SITE: proj dense exl3_dense n={d}", .{n}); return error.FormatNotLoaded; };
 +            return de.matmulGroup(stream, &p, x, x_stride, out, &.{ 0, p[0].n }, n, m, wide, set.copy_rows);
 +        },
      }
