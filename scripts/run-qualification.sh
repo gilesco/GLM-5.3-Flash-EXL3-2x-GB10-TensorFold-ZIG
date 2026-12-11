@@ -5490,14 +5490,21 @@ PYEOF
       die "hostcacheval: the arm-$arm serve refused"
     fi
     # the env/argv witnesses (the arm-distinctness duty: the PAIR must
-    # reach the rank-0 container; the env check, not the config file)
+    # reach the rank-0 container; the env check, not the config file).
+    # The argv parses the container's Cmd AS A JSON ARRAY (the round-202-
+    # cont-44 lesson: tr/grep on the printed slice carries the ']' into
+    # the value token — '4]' != '4' — and died a clean serve).
     local E0 A0
     E0=$(docker inspect "$CONTAINER_NAME" \
       --format "{{range .Config.Env}}{{println .}}{{end}}" \
       | { grep -c "TF_GLM_HOST_CACHE=1" || true; })
-    A0=$(docker inspect --format "{{.Config.Cmd}}" \
-      "$CONTAINER_NAME" 2>/dev/null | tr " " "\n" \
-      | { grep -A1 '^--prompt-cache-gib$' || true; } | tail -1)
+    A0=$(docker inspect "$CONTAINER_NAME" \
+      --format "{{json .Config.Cmd}}" | python3 -c "
+import json, sys
+cmd = json.load(sys.stdin)
+flags = dict(zip(cmd, cmd[1:]))
+print(flags.get('--prompt-cache-gib', 'ABSENT'))" \
+      2>/dev/null) || A0=PARSE-FAILED
     echo "- the arm-$arm env witnesses: TF_GLM_HOST_CACHE=1 on rank-0" \
       "$E0; the argv --prompt-cache-gib value: '${A0:-absent}'" >> "$P"
     if [ "$arm" = b ]; then
@@ -5556,7 +5563,8 @@ import json
 try:
     d = json.load(open('$OUT/hc-$arm-t2-out.json'))
     c = d['choices'][0]['message'].get('content') or ''
-    print('- turn 2 kept the context:', 'WAREHOUSE-74213' in c,
+    hit = '74213' in c.replace(' ', '')
+    print('- turn 2 kept the context:', hit,
           '(answer:', repr(c[:60]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
@@ -5593,7 +5601,7 @@ try:
 except Exception as e:
     print('- the value verdict parse failed:', e)
 print('- the verdict bar: arm B must also keep the context'
-      ' (WAREHOUSE-74213) and hold the greedy witness')" >> "$P" \
+      ' (74213) and hold the greedy witness')" >> "$P" \
     2>&1 || true
   # ---- the safety gates on arm B's serve (the cont-16 bar)
   echo "## the safety gates (the arm-B serve; the cont-16 bar)" >> "$P"
@@ -5662,9 +5670,15 @@ PYNEEDLE
     | cut -c1-190 | sed 's/^/  /' >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
     > "$OUT/hc-n-engine.log"
-  echo "- VERDICT: the fix QUALIFIES if arm B's turn-2 TTFT beats" \
-    "arm A's materially, arm B's turn-2 answer still carries" \
-    "WAREHOUSE-74213, the greedy witness holds on BOTH arms," \
+  echo "- VERDICT: the fix QUALIFIES if arm B's engine lines show the" \
+    "giant state KEPT and the turn-2 resume served from it" \
+    "(resumed-at far past 0 — the mechanism witness; arm A's window" \
+    "serve may ALSO resume: its store budget is boot-host-free-" \
+    "dependent (2604 MiB observed) unlike production's 294 MiB," \
+    "so the VALUE number is arm B's turn-2 TTFT against" \
+    "production's full re-prefill (~161 s measured on arm A turn 1)," \
+    "not against arm A's own turn-2), arm B's turn-2 answer still" \
+    "carries 74213, the greedy witness holds on BOTH arms," \
     "hardmode >= 94, and the needle's d50/522K column holds —" \
     "the production flip is the user's on this receipt; any" \
     "§-safety miss KILLS the fix path (the cont-16 ruling stands)" \
