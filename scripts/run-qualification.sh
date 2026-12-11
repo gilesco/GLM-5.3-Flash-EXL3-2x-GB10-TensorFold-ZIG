@@ -5205,7 +5205,7 @@ if want denseval && ! phase_done denseval; then
   # mount source); the ENGINE reads the container path (/root/.cache/
   # ... — the mount destination), so the host path is the mount
   # mapping with the prefix swapped.
-  DENSE_HOST="${DENSE_PACK/\/root\/.cache//home/giles/.cache}"
+  DENSE_HOST="${DENSE_PACK//\/root\/.cache//home/giles/.cache}"
   for _f in ${DENSE_HOST//:/ }; do
     test -r "$_f" || die "denseval: the pack file unreadable on the head: $_f"
     ssh -o BatchMode=yes giles@192.168.2.2 "test -r $_f" 2>/dev/null ||
