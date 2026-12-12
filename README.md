@@ -19,7 +19,10 @@ nothing but docker, ssh and the NVIDIA driver.
 - **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`,
   resharded locally to 55 shards) with the **DFlash2 drafter**; **vision on** as the
   standing default; **524,288-token window, 4 concurrent streams, fp8
-  paged KV, the copy-out kept-state store** (`TF_KV_SHARE` empty).
+  paged KV, the copy-out kept-state store** (`TF_KV_SHARE` empty) **funded at
+  4 GiB in host-pinned memory** (`TF_GLM_HOST_CACHE=1`, `PROMPT_CACHE_GIB=4`)
+  — giant (250k+) sessions are kept and resumed in seconds instead of
+  re-prefilling from near-zero.
 - **Engine**: TensorFold **v1.4.2** (commit `4781e283`) + **the adopted 18-patch
   store** (`PATCHES` below; each patch's what-and-knob: the table below; each
   patch's full record: [patches/README.md](patches/README.md)). The store replay
@@ -57,7 +60,7 @@ nothing but docker, ssh and the NVIDIA driver.
 | Quality | **Tool-eval-bench Hard Mode: Quality 94/100** (the results card, the v3.2.0 frame), **Deployability 75/100**; **plus the needle-in-a-haystack grid 20/20 — 100% retrieval at the 524,288-token window** (1K..522K × 5 depths, including the 522K column). The definitive card: [docs/results-card.svg](docs/results-card.svg) — the gate definitions: [docs/VALIDATION.md](docs/VALIDATION.md) |
 | Context | **524,288 tokens qualified** end to end: the depth fact ladder **12/12** at 8k/64k/192k/384k, and the needle grid **20/20 at 100% including the 522K column** — [docs/CONTEXT_512K_PLAN.md](docs/CONTEXT_512K_PLAN.md) |
 | Speed | Decode **51.3 tok/s** single stream, prefill **1,537 tok/s**, TTFT at 128K **84.8 s cold / 1.7 s cached** (the results card's panels); the load wall's standing anchor row: **83 s** — the chart pairs: [docs/perf-anchors.tsv](docs/perf-anchors.tsv) |
-| Resume | The concurrent 4-prefix resume is **4.54 s**; the solo warm resume **1.134 s**; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
+| Resume | Giant (250k) session resume **~2.5 s turn-2 TTFT vs ~160 s re-prefill** (the host-funded kept-states store; verified on live 8000); the concurrent 4-prefix resume **4.54 s**; the solo warm resume **1.134 s**; the cross-restart resume is receipted **COLD** (the store does not survive a restart) |
 | Vision | **Enabled as the standing default** at the 524,288 window; the test assets and runner: `assets/vision/` via `scripts/vision-suite-probe.py` |
 
 Every number's receipt lives in `results/campaign-*` (the campaign named in
@@ -179,7 +182,8 @@ site's). The ones that matter:
 | `TF_GLM_ABSORB_MMA` | `1` | a prompt pass's absorb_q/expand_v as tensor-core GEMMs (fp32 sums; decode windows keep the SIMT kernels); `0` off |
 | `TF_GLM_PROMPT_STEPS` | `0` | the draft prompt-steps builder off — the depth-decode serving default |
 | `PDL` | `0` | `1` → programmatic dependent launch on the mm kernels (hurt dense4 — retired from the default) |
-| `RECALL` / `PROMPT_CACHE_GIB` | `0` / empty — CLOSED | the drafts-copy-from-text cache; the kept-states store's size cap. Measured at no resume value the page cache does not already deliver, at the cost of a 512K window + 1 GiB of stream room — the cacheless standing holds |
+| `RECALL` | `0` — CLOSED | the drafts-copy-from-text cache: no resume value the page cache does not already deliver, at the cost of a 512K window + 1 GiB of stream room |
+| `PROMPT_CACHE_GIB` / `TF_GLM_HOST_CACHE` | `4` / `1` | the kept-states store's size (GiB) / its placement **in host-pinned memory** outside the device plan — the giant-context resume fix: a 250k state (~1.9 GiB) is kept and the next turn resumes at ~2.5 s TTFT instead of re-prefilling (~64×); the cont-16 d50 safety bar held (hardmode 94, needle 100% incl. 522K; `TF_KV_SHARE` copy-out untouched). Receipt: campaign-20261211-221922 |
 | `SERVED_NAME` / `PORT` / `HOST` | `GLM-5.3-Flash-EXL3` / `8001` / `0.0.0.0` | the API surface |
 | `API_KEY` | empty | recommended; sent as `Authorization: Bearer` |
 | `MEMORY_LIMIT_GB` | engine default | → `TENSORFOLD_CUDA_MEMORY_LIMIT_GB` |

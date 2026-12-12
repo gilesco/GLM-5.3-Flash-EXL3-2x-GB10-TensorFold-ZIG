@@ -40,9 +40,24 @@ stands). The compile gate ran in the staging sitting on the final tree —
 three defects caught before any window (the stateSizes arity, the
 pointless discard, the mla.cuh template order).
 Production serves opencode on 8000 from this repo's config — live and
-coherence-verified 2026-12-10 on v1.4.2 (18 patches staged, the prepare's
+coherence-verified on v1.4.2 (18 patches staged, the prepare's
 commit line `4781e283`, `TF_KV_SHARE=` empty, the pool whole at 4100
-pages, the boot witness probe `80cc3802…` holds live). **Vision is ON as
+pages, the boot witness probe `80cc3802…` holds live). **The
+giant-context resume is FIXED on production (2026-12-12)**:
+`TF_GLM_HOST_CACHE=1` + `PROMPT_CACHE_GIB=4` fund the kept-states
+store in host-pinned memory — the hostcacheval battery
+(campaign-20261211-221922) qualified the shape on the testing serve
+(a 249,752-token state kept 1738 MiB, resumed at 247,808: turn-2
+TTFT **2.26 s vs 143.76 s** re-prefill on the unfunded 405 MiB
+budget; hardmode 94; needle 100% incl. 522K; the cont-16 d50
+ruling untouched), and the live-8000 check confirmed the same
+shape on production itself (turn 2 **2.5 s vs turn 1 cold
+167.3 s**, `kept 1 … resumed at 247808`, refused 0 / failed 0).
+This supersedes the #2699 cacheless standing below: that verdict
+measured the DEVICE page-cache under the shared-page store, which
+the cont-16 copy-out flip removed; the host-funded store is a
+different placement path (zero device cost, the drafter keeps its
+room). **Vision is ON as
 the standing default and receipted** (the vision suite 4/4 in every
 battery since round 132). **The #2699 prompt-cache question is CLOSED** (window 36,
 campaign-20261110-215136): the value-first battery ran end to end — the flag
