@@ -943,3 +943,48 @@ our promoted v1.4.2 pin** (`4781e283`). Read from the release notes
 wanted, follows the standing protocol: the store replay re-checked against
 the new tag, the §2 gates + hardmode + the needle on the testing serve,
 production untouched until qualified.
+
+## The v1.4.3 store-territory desk-read (2026-12-14; the bump window's
+## first gate — read, not burned)
+
+The two worktrees staged (`/tmp/tf-v142` @ `4781e2836f`, `/tmp/tf-v143` @
+`d3229b7fd6`). The question: does v1.4.3's snapshot/store rework touch the
+territory our hostcacheval fix just adopted on production?
+
+**The host-cache knob SURVIVES intact**: `TF_GLM_HOST_CACHE` is still read by
+`cuda_snapshot_pages.zig:12-14` (the same env read, the same comment), the
+page store's `onHost`/`placeHost` path carries over, and
+`cuda_memory.zig:91`'s `hostCacheBytes()` is unchanged — **the adopted
+production flip (`TF_GLM_HOST_CACHE=1` + `PROMPT_CACHE_GIB=4`) has a
+migration path on v1.4.3**; the knob is not deprecated by the release.
+
+**What v1.4.3 changes in the territory** (the release notes' "GLM TP=2
+request-start snapshots with TF_KV_SHARE" is real and substantial):
+- `cuda_snapshot_pages.zig`: ONE new function, `Pool.moveResident()` —
+  a full-bytes cut assembled from an older cut's lease (small parts) plus
+  the still-resident slot (latent parts); error contracts
+  `SnapshotSize`/`PastKept`/`NoSnapshotRoom`. It is the mid-session
+  re-cut of a giant state without a full re-copy.
+- `cuda_snapshots.zig` (+239 diff lines) gains the refs module
+  (`cuda_snapshot_refs.zig`, new file) with `link()`/`pin()`/`unpin()`/
+  `forget()`/`materialize()`/`residentEligible()`/`residentBytes()` —
+  a reference-counted, resident-eligible snapshot table. This is the
+  request-start snapshot machinery: states pinned while a session holds
+  them, materialized back on demand.
+- `cuda_copy_policy.zig`: copy drafts now REFUSE when `s.sampling != null`
+  (sampled requests never copy-draft — a behavior change on the copy arm,
+  not the store).
+- `cuda_kv_pool.zig` and `cuda_memory.zig` themselves are UNCHANGED — the
+  pool's page math and the memory plan our store replay touches are the
+  same shapes.
+
+**The store-replay risk read**: the 18-member store's touched files
+(snapshot layout/pages/snapshots, copy_policy) are exactly the members'
+assume-set for 005/006/022-era hunks — the replay WILL conflict there and
+needs the conflict-by-conflict re-cut, same as the v1.4.2 rebase did. The
+`moveResident`/refs work does not invalidate the host-cache adoption; it
+complements it (a giant state can now move resident→cut without a full
+re-copy, which is our resume path's cost center after the keep).
+
+**No bump decision made** — this desk-read is the bump brief's evidence
+base if the (user) asks for the v1.4.3 window.
