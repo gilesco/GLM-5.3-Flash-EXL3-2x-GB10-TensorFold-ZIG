@@ -908,3 +908,38 @@ store) is UNRECEIPTED — no instrument on the line has ever run it
 before this week, on any engine version. The needle522ab A/B (the
 store arm vs the pristine arm) attributes it. The 017-topk4b sweep
 cell is opt-in and out of the serving default.
+
+## The v1.4.3 release check (2026-12-14; the newest upstream tag re-read)
+
+**v1.4.3 published 2026-12-14 22:17 UTC** (release commit `d3229b7fd6`, cut
+from main at `1ce28b9630`) — **1,099 commits / 269 changelog entries since
+our promoted v1.4.2 pin** (`4781e283`). Read from the release notes
+(read-only; no bump decision made this sitting). What bears on our fronts:
+
+- **GLM TP=2 request-start snapshots with `TF_KV_SHARE`, `TF_GLM_DSA_COLUMNS=1`,
+  `TF_GLM_PREFILL_TRACE`** and **DFlash2 draft rings under `TF_KV_SHARE`** —
+  the store/snapshot territory our hostcacheval fix just walked. Our
+  host-cache fix (the host-pinned kept-states store) was qualified and
+  adopted on v1.4.2; the new snapshot work may overlap or improve it. The
+  desk-read against v1.4.3's `cuda_native.zig`/`cuda_kv_pool.zig` comes
+  before any bump window.
+- **`tensorfold verify` CLI** — first-party sealed bit-exact token/logprob
+  equivalence verification. Candidate replacement for the hand-rolled
+  witness-sha gates in our batteries (the §2 gates keep their definitions;
+  the tool could become the instrument).
+- **Opt-in Blackwell SwiGLU/L2/PDL prefill controls; EXL3 mul1 4-bit prompt
+  GEMMs; fixed-K grouped tiles** — perf candidates, but PDL hurt dense4 in
+  our matrix and our TR3-4bpw checkpoint is the **mcg** codebook (the mul1
+  GEMMs may be mul1-scoped — the desk-read decides before any window burns).
+- **Fail-closed bulk RoCE collectives** — touches our CX7 gather path; a
+  safety change to read before any bump.
+- **`TF_DFLASH2_PRUNED_VOCAB`** (compact draft vocabulary) — could shrink the
+  drafter's squeeze on the device budget that motivated the host cache.
+- Not our shape: Flash Next CUDA TP=4, Qwen4-35B-A3B, Cohere ASR v2,
+  Drama 3, DeepSeek-V4.1, ERNIE 5.5, Inkling 2, Hexagon Gemma 4.
+
+**No bump decision**: production is healthy and receipted on v1.4.2 + the
+18-patch store + the hostcache fix (live-verified). A v1.4.3 window, if
+wanted, follows the standing protocol: the store replay re-checked against
+the new tag, the §2 gates + hardmode + the needle on the testing serve,
+production untouched until qualified.
