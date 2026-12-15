@@ -8930,3 +8930,51 @@ gate regression kills the bump; the pin returns to v1.4.2.
 `scripts/autonomous-launch.sh v143val summary` — the window flow stops
 production, runs the battery on 8001, restores production on every exit
 path.
+
+## (round 202, cont. 47) V143VAL QUALIFIED — THE V1.4.3 BUMP HOLDS EVERY
+## GATE (2026-12-15, campaign-20261215-205344 rc=127-wrapped-but-complete)
+
+The v143val battery passed every gate on the v1.4.3 engine + the
+re-anchored store — the nineteenth bump is QUALIFIED:
+
+- **The same-bits witness IDENTICAL** (`80cc3802…` — the bump must not
+  move the deterministic probes; it did not).
+- **§2 gates g1–g5 ALL PASS**: determinism (content), drafted=plain,
+  resumed=fresh, concurrent=solo (4/4), the sampled note.
+- **Hardmode 94** (the v3.2.0 frame) — the ≥ 94 bar held exactly.
+- **The vision suite 4/4** (bridge/zebra/sign, 827/89/773/38/1024 out).
+- **The hostcache value carried over**: the 249,752-token planted
+  conversation's turn-2 TTFT **2 s** vs turn-1 cold **160 s** — the
+  funded host store rides the new base unchanged; the context kept
+  (`74213` both turns); zero `kept nothing` / refusal lines.
+- The boot: healthy after 85 s of the health wait (the load wall 110 s
+  on the first load after prepare); the serve line's 13.61 GiB pages
+  pool matches the standing shape; strict-TF_ refusals at boot: 0.
+
+**The rc=127 explained**: the phase's completion line called a
+nonexistent `mark_done` helper — the receipt itself had finished writing
+(the value verdict was the last line). Fixed to the house pattern
+`touch "$OUT/.<phase>.done"` (`6bbd507`); the window's rc is an
+instrument artifact, not a battery failure.
+
+**A structural note carried, not a defect**: the window's prepare staged
+the 18-member PATCHES default (017-topk4b stays opt-in for the top4cfg
+cells — the pre-existing arrangement since the round-137 adoption); the
+compose/round-trip include it as the 19th body member. The qualified
+gates ran on the default stack; the round-trip verified the full store.
+The production flip runs the same 18-member default.
+
+**The state after the window**: production restored and healthy on 8000
+(healthy after 86 s of the health wait); the testing stack stopped; the
+port free. The v1.4.2 pin stays on production until the user's flip —
+the proposal is staged with this receipt.
+
+**Next** (the brief's sequencing): the v1.4.4 delta (`ede0ee29`, 419
+commits) folds onto the compose v143 by the same three-way method, one
+desk-gate build, one more battery — the v1.4.4 items for our line: the
+GLM CUDA scratch wait-before-free, the EXL3 decode L2 eviction hints
+(#8050), the sm_121 kernel-contract refresh (#8167), the bulk RoCE +
+experts_pair geometry guards, the parallel tool-result ordering fix, the
+draft_tree non-finite hardening (#7688). The production flip decision
+(the user's) can ride either base: v1.4.3 now, or v1.4.4 after its own
+green window.
