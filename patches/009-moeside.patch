@@ -55,10 +55,32 @@ members left; the round-trip: pristine v1.4.3 + the store = the compose tree,
 zero diffs.
 
 diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
-index 5da65b3f5..f949721be 100644
+index 5da65b3..922ae97 100644
 --- a/zig/src/families/glm/cuda_moe.zig
 +++ b/zig/src/families/glm/cuda_moe.zig
-@@ -84,14 +84,34 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+@@ -60,6 +60,21 @@ pub const Kernels = struct {
+ };
+ 
+ /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
++/// Whether a decode window's EXL3 experts take the grouped path: the fused select writes their
++/// compact picks and grouping (tf_glm_topk_group: no copy, no group launch) and fill sums the
++/// routed slots with the shared expert's row in the down epilogue (no slot rows, no put_slot,
++/// no glue.combine), in glue.combine's own order. The fork's TF_GLM_MOE_FUSE knob rides the
++/// fused-select path on the composed tree.
++fn grouped(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
++    return k.fuse and l.exl3 != null and !prompt and rows >= 1 and rows <= glue.select_group_rows and l.top_k == exl3.top_k;
++}
++
++/// Whether this call forks the shared expert: decode windows with a side stream (prompt chunks
++/// run it inline, on the block's stream, as before).
++fn forks(k: Kernels, prompt: bool) bool {
++    return k.side != null and !prompt;
++}
++
+ fn direct(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
+     return k.direct and !prompt and l.exl3 != null and l.top_k == exl3.top_k and rows <= exl3.chunk_rows;
+ }
+@@ -84,14 +99,34 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
      const d = l.routed.dims;
      const slots = l.top_k + 1;
      const shared_id: i32 = @intCast(l.count);
@@ -97,7 +119,29 @@ index 5da65b3f5..f949721be 100644
      if (l.tfq5) |tl| {
          const tk = k.tfq5 orelse return error.FormatNotLoaded;
          var picks_ptr = s.pick;
-@@ -140,13 +160,14 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+@@ -103,17 +138,17 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+     }
+     if (l.tfq3) |tl| {
+         const tk = k.tfq3 orelse return error.FormatNotLoaded;
+-        const grouped = if (prompt and rows >= cuda.tfq3.Prompt.min_rows and !tl.has_tfq4) k.tfq3_prompt else null;
++        const grouped_tfq = if (prompt and rows >= cuda.tfq3.Prompt.min_rows and !tl.has_tfq4) k.tfq3_prompt else null;
+         var picks_ptr = s.pick;
+         if (tl.expert_first != 0 or tl.experts < l.count) {
+             const pairs = rows * slots;
+-            if (grouped != null and pairs > s.remapped_picks.len) return error.Tfq3ScratchNotReserved;
++            if (grouped_tfq != null and pairs > s.remapped_picks.len) return error.Tfq3ScratchNotReserved;
+             // Grouped routing reads these picks while it writes plan.members.
+-            picks_ptr = if (grouped != null) s.remapped_picks.ptr else s.plan.members;
++            picks_ptr = if (grouped_tfq != null) s.remapped_picks.ptr else s.plan.members;
+             try stream.d.check(stream.d.api.cuMemsetD8Async(s.ey, 0, rows * slots * d * 4, stream.handle), "cuMemsetD8Async");
+             try cuda.tfq3_tp.remapOwnPicks(tk, stream, s.pick, picks_ptr, pairs, tl.expert_first, tl.experts);
+         }
+-        if (grouped) |kernels| return kernels.run(tk.fwht_x, k.experts.router, stream, tl, s.plan, .{
++        if (grouped_tfq) |kernels| return kernels.run(tk.fwht_x, k.experts.router, stream, tl, s.plan, .{
+             .xrot = (tk.xrot orelse return error.Tfq3ScratchNotReserved).ptr,
+             .xrot_elems = tk.xrot_elems,
+             .act_rot = (tk.act_rot orelse return error.Tfq3ScratchNotReserved).ptr,
+@@ -140,13 +175,14 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
  }
  
  /// Shared expert and its slot, before the slot sum; paired passes call this on the original exchange pieces.
@@ -113,7 +157,7 @@ index 5da65b3f5..f949721be 100644
      if (direct(k, l, hi, prompt)) {
          if (lo != 0) return error.BadWindow;
          return;
-@@ -178,13 +199,24 @@ pub fn combine(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize,
+@@ -178,13 +214,24 @@ pub fn combine(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, lo: usize,
  pub fn fill(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool, out: u64) !void {
      const stamp = prof_mod.span(k.prof, stream, .shared_expert);
      defer stamp.end();
@@ -142,58 +186,3 @@ index 5da65b3f5..f949721be 100644
  }
  
  /// Shared last, with the original routed stride and exact slot-FMA order; the shared projection made no copy.
-diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
-index f949721be..1a0f4a194 100644
---- a/zig/src/families/glm/cuda_moe.zig
-+++ b/zig/src/families/glm/cuda_moe.zig
-@@ -57,9 +57,28 @@ pub const Kernels = struct {
-     side: ?*Side = null, // a decode window's shared expert on a second stream (the fork 0010 port)
-     fuse: bool = true, // a decode window's MoE glue fused (TF_GLM_MOE_FUSE=0 unfuses)
-     direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
-+    side: ?*@import("cuda_shared_side.zig").Side = null, // the fork's 009: a decode window's
-+    // shared expert on its own stream
-+    fuse: bool = false, // the fork's TF_GLM_MOE_FUSE: a decode window's EXL3 experts take the
-+    // grouped path (the fused select + the down-epilogue slot sum)
- };
- 
- /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
-+/// Whether a decode window's EXL3 experts take the grouped path: the fused select writes their
-+/// compact picks and grouping (tf_glm_topk_group: no copy, no group launch) and fill sums the
-+/// routed slots with the shared expert's row in the down epilogue (no slot rows, no put_slot,
-+/// no glue.combine), in glue.combine's own order. The fork's TF_GLM_MOE_FUSE knob rides the
-+/// fused-select path on the composed tree.
-+fn grouped(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
-+    return k.fuse and l.exl3 != null and !prompt and rows >= 1 and rows <= glue.select_group_rows and l.top_k == exl3.top_k;
-+}
-+
-+/// Whether this call forks the shared expert: decode windows with a side stream (prompt chunks
-+/// run it inline, on the block's stream, as before).
-+fn forks(k: Kernels, prompt: bool) bool {
-+    return k.side != null and !prompt;
-+}
-+
- fn direct(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
-     return k.direct and !prompt and l.exl3 != null and l.top_k == exl3.top_k and rows <= exl3.chunk_rows;
- }
-@@ -123,17 +142,17 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
-     }
-     if (l.tfq3) |tl| {
-         const tk = k.tfq3 orelse return error.FormatNotLoaded;
--        const grouped = if (prompt and rows >= cuda.tfq3.Prompt.min_rows and !tl.has_tfq4) k.tfq3_prompt else null;
-+        const grouped_tfq = if (prompt and rows >= cuda.tfq3.Prompt.min_rows and !tl.has_tfq4) k.tfq3_prompt else null;
-         var picks_ptr = s.pick;
-         if (tl.expert_first != 0 or tl.experts < l.count) {
-             const pairs = rows * slots;
--            if (grouped != null and pairs > s.remapped_picks.len) return error.Tfq3ScratchNotReserved;
-+            if (grouped_tfq != null and pairs > s.remapped_picks.len) return error.Tfq3ScratchNotReserved;
-             // Grouped routing reads these picks while it writes plan.members.
--            picks_ptr = if (grouped != null) s.remapped_picks.ptr else s.plan.members;
-+            picks_ptr = if (grouped_tfq != null) s.remapped_picks.ptr else s.plan.members;
-             try stream.d.check(stream.d.api.cuMemsetD8Async(s.ey, 0, rows * slots * d * 4, stream.handle), "cuMemsetD8Async");
-             try cuda.tfq3_tp.remapOwnPicks(tk, stream, s.pick, picks_ptr, pairs, tl.expert_first, tl.experts);
-         }
--        if (grouped) |kernels| return kernels.run(tk.fwht_x, k.experts.router, stream, tl, s.plan, .{
-+        if (grouped_tfq) |kernels| return kernels.run(tk.fwht_x, k.experts.router, stream, tl, s.plan, .{
-             .xrot = (tk.xrot orelse return error.Tfq3ScratchNotReserved).ptr,
-             .xrot_elems = tk.xrot_elems,
-             .act_rot = (tk.act_rot orelse return error.Tfq3ScratchNotReserved).ptr,

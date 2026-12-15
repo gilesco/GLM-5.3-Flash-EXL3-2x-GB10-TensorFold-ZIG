@@ -5,10 +5,10 @@ members left; the round-trip: pristine v1.4.3 + the store = the compose tree,
 zero diffs.
 
 diff --git a/zig/src/server/tool_parse.zig b/zig/src/server/tool_parse.zig
-index adce221aa..4074d05f1 100644
+index adce221..442f1a2 100644
 --- a/zig/src/server/tool_parse.zig
 +++ b/zig/src/server/tool_parse.zig
-@@ -45,6 +45,92 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
+@@ -45,6 +45,49 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
      return @import("tool_scan_work.zig").find(hay, from, needle, false);
  }
  
@@ -55,53 +55,10 @@ index adce221aa..4074d05f1 100644
 +    return if (any_case) findCI(text, close, from) else find(text, close, from);
 +}
 +
-+/// The first ``close`` tag at or after ``from`` that closes an envelope: a tag inside the payload's own data
-+/// is the model's quoted markup, not the closer. A JSON string value (the ``{...}`` form) or an
-+/// ``<arg_value>``/``<parameter=..>`` region (the XML forms) is skipped, so a call may quote tool-call
-+/// markup inside its arguments — the shape every fixture-writing reply produces. When the payload does
-+/// not open as JSON the scan keeps the plain first-tag find; when the JSON never closes outside its
-+/// strings the plain find is the fallback, so a malformed payload cuts and is rejected as before.
-+fn envelopeCloser(text: []const u8, from: usize, close: []const u8, any_case: bool, skip_values: bool) ?usize {
-+    var i = from;
-+    while (i < text.len and space(text[i])) i += 1;
-+    const json_form = i < text.len and (text[i] == '{' or text[i] == '[');
-+    var in_string = false;
-+    var region: []const u8 = "";
-+    var j = i;
-+    while (j < text.len) : (j += 1) {
-+        const ch = text[j];
-+        if (in_string) {
-+            if (ch == '\\') {
-+                j += 1; // the escaped byte is data even when it reads the tag
-+            } else if (ch == '"') {
-+                in_string = false;
-+            }
-+            continue;
-+        }
-+        if (json_form and ch == '"') {
-+            in_string = true;
-+            continue;
-+        }
-+        if (region.len > 0) {
-+            if (std.mem.startsWith(u8, text[j..], region)) region = "";
-+            continue;
-+        }
-+        if (std.mem.startsWith(u8, text[j..], close)) return j;
-+        if (skip_values) {
-+            if (std.mem.startsWith(u8, text[j..], "<arg_value>")) {
-+                region = "</arg_value>";
-+            } else if (std.mem.startsWith(u8, text[j..], "<parameter=")) {
-+                region = "</parameter>";
-+            }
-+        }
-+    }
-+    return if (any_case) findCI(text, close, from) else find(text, close, from);
-+}
-+
  /// Python's ``\w`` on one byte, non-ASCII bytes counting as letters.
  fn word(ch: u8) bool {
      return std.ascii.isAlphanumeric(ch) or ch == '_' or ch >= 0x80;
-@@ -76,8 +162,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
+@@ -76,8 +119,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
                  break :blk .{ .start = s, .end = end, .payload = text[s..end], .complete = e != null };
              }
              if (!no_tc and std.ascii.startsWithIgnoreCase(text[s..], "<tool_call>")) {
@@ -111,7 +68,7 @@ index adce221aa..4074d05f1 100644
                      if (bounds.openedBefore(text, s + 11, e, "<tool_call>", true, &code)) |n| {
                          break :blk .{ .start = s, .end = n, .payload = "", .complete = false };
                      }
-@@ -86,7 +171,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
+@@ -86,7 +128,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
                  no_tc = true;
              }
              if (!no_gemma and std.mem.startsWith(u8, text[s..], "<|tool_call>")) {
@@ -120,7 +77,7 @@ index adce221aa..4074d05f1 100644
                      if (bounds.openedBefore(text, s + 12, e, "<|tool_call>", false, &code)) |n| {
                          break :blk .{ .start = s, .end = n, .payload = "", .complete = false };
                      }
-@@ -142,7 +227,7 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -142,7 +184,7 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
      var rejected: usize = 0;
      var kept_unoffered: usize = 0;
      var kept_malformed: usize = 0;
@@ -129,7 +86,7 @@ index adce221aa..4074d05f1 100644
          try residue.appendSlice(a, text[cursor..env.start]);
          cursor = env.end;
          if (!env.complete) {
-@@ -150,31 +235,38 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -150,31 +192,38 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
              continue;
          }
          if (max_calls) |m| if (calls.items.len >= m) continue;
@@ -186,7 +143,7 @@ index adce221aa..4074d05f1 100644
                  if (offered == null) {
                      unoffered = true;
                      try keepName(a, &kept_names, strip(c.name));
-@@ -188,13 +280,15 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -188,13 +237,15 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
              if (reject == .unoffered) kept_unoffered += 1 else kept_malformed += 1;
              continue;
          }
@@ -204,7 +161,7 @@ index adce221aa..4074d05f1 100644
              }
              const name = (try callName(a, c, &known)).?;
              try calls.append(a, try tool_custom.openaiCall(a, name, try tool_params.normalizeArguments(a, &schemas, name, c.arguments), custom));
-@@ -221,6 +315,62 @@ fn keepName(a: Allocator, names: *std.ArrayList([]const u8), raw: []const u8) Al
+@@ -221,6 +272,62 @@ fn keepName(a: Allocator, names: *std.ArrayList([]const u8), raw: []const u8) Al
      try names.append(a, name);
  }
  
@@ -267,7 +224,7 @@ index adce221aa..4074d05f1 100644
  /// What closes the call ``text`` ends inside (the model's end token came before its ``
  pub fn closeCall(a: Allocator, text: []const u8, tools: []const Value) Allocator.Error![]const u8 {
      const start = openCall(text) orelse return "";
-@@ -252,8 +402,8 @@ pub fn openCall(text: []const u8) ?usize {
+@@ -252,8 +359,8 @@ pub fn openCall(text: []const u8) ?usize {
              pos = code.skip_end;
              continue;
          }
@@ -278,7 +235,7 @@ index adce221aa..4074d05f1 100644
          if (bounds.openedBefore(text, s + 11, e orelse text.len, "<tool_call>", true, &code)) |n| {
              pos = n;
              code.jumpTo(pos);
-@@ -277,10 +427,29 @@ fn argumentsClose(a: Allocator, body: []const u8) Allocator.Error![]const u8 {
+@@ -277,10 +384,29 @@ fn argumentsClose(a: Allocator, body: []const u8) Allocator.Error![]const u8 {
      return closed[body.len..];
  }
  
@@ -311,7 +268,7 @@ index adce221aa..4074d05f1 100644
  }
  
  fn bareCalls(a: Allocator, text: []const u8, known: *const std.StringArrayHashMapUnmanaged([]const u8), max_calls: ?usize, custom: []const []const u8, functions: []const []const u8, schemas: *const tool_params.Schemas) Allocator.Error!?[]Value {
-@@ -382,6 +551,7 @@ fn payload(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas
+@@ -382,6 +508,7 @@ fn payload(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas
      return null;
  }
  
@@ -320,7 +277,7 @@ index adce221aa..4074d05f1 100644
  fn functionBlock(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas, complete: bool) Error!?Call {
      var i: usize = 0;
 diff --git a/zig/src/server/tool_parse_test.zig b/zig/src/server/tool_parse_test.zig
-index 2186606b9..ff8282ab3 100644
+index 2186606..ff8282a 100644
 --- a/zig/src/server/tool_parse_test.zig
 +++ b/zig/src/server/tool_parse_test.zig
 @@ -156,23 +156,30 @@ test "replies that end outside a call close nothing" {
@@ -521,7 +478,7 @@ index 2186606b9..ff8282ab3 100644
 +    try std.testing.expectEqualStrings("a literal <tool_call|> inside", doc.object.get("content").?.string);
 +}
 diff --git a/zig/src/server/tool_parse_visibility_test.zig b/zig/src/server/tool_parse_visibility_test.zig
-index 9691c5c4a..311e030d6 100644
+index 9691c5c..311e030 100644
 --- a/zig/src/server/tool_parse_visibility_test.zig
 +++ b/zig/src/server/tool_parse_visibility_test.zig
 @@ -57,7 +57,7 @@ test "tool visibility: rejected text does not consume a valid call and the secon
