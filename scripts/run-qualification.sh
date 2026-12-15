@@ -3385,7 +3385,7 @@ except Exception as e:
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
-  mark_done v143val
+  touch "$OUT/.v143val.done"
 fi
 
 if want cardbattery && ! phase_done cardbattery; then
