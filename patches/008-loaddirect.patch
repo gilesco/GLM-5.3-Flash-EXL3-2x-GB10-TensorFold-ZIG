@@ -17,42 +17,13 @@ No arithmetic changes: the tensors' bytes are the same either way - the content
 gate covers it. OWNER: this line; STATUS: EXPERIMENTAL, judged by the v124val
 window (the content gate + the loading wall's re-take, the timed wall protocol).
 
-
-REGEN-NOTE (2026-11-15, the v1.2.9 rebase): the body regenerated state-machine style — this patch's owned files jump from their state at this point in the stack to the verified final state; later stack members' edits to shared files ride inside (the end-state replay verifies byte-exact).
-
-
-REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134) — v1.3.4's the loader work moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
-REGEN-NOTE (2026-11-27, the v1.3.7 rebase): the body re-cut against the
-composed tree at the v1.3.7 merge (810ccf65a) — the before-state is the
-replay state at this member's stack position; the byte-exact round-trip
-(pristine v1.3.7 + the store = the composed tree) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at b732b2aa7
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 8bbe2edf7
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-REGEN-NOTE (2026-12-02, the v1.3.8 rebase): the body re-cut as ONE diff from the
-replay state at this member's stack position to the composed tree at 5b6b8ae32
-(the merge + the resolved conflicts) — the byte-exact round-trip against the
-build's own base (pristine v1.3.8) is the gate.
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 42aca7626 — the pages-test seam fixed) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 16c0333a6 — the compile-gate fixes: the launch wrappers 11th arg and the tool_custom double prefix) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at a9efe7023 — the instrument knob renamed TF_LAUNCH_SYNC -> TF_GLM_LAUNCH_SYNC: the env-forward prefix rule carries TF_GLM_ natively; the round-139 knob name rides inside the diagnostics line text) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
+REGEN-NOTE (2026-12-15, the v1.4.3 rebase): the body regenerated from the
+compose branch compose-v143 (v1.4.3 d3229b7fd6 + the store applied in stack
+order, the conflicts resolved by the three-way merges against the v1.4.2
+composed ground) — the before-state anchors at the tree the earlier members
+left; our members carry beside the v1.4.3 native shapes (the #7366 mul1
+kernels, the request-start snapshots, TF_GLM_KEPT_SLOT). The round-trip:
+pristine v1.4.3 + the store = the compose tree, zero diffs.
 
 diff --git a/zig/src/families/glm/cuda_load_ahead.zig b/zig/src/families/glm/cuda_load_ahead.zig
 index bb2b914cf..3ae140aee 100644

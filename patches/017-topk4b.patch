@@ -1,8 +1,18 @@
+
+
+REGEN-NOTE (2026-12-15, the v1.4.3 rebase): the body regenerated from the
+compose branch compose-v143 (v1.4.3 d3229b7fd6 + the store applied in stack
+order, the conflicts resolved by the three-way merges against the v1.4.2
+composed ground) — the before-state anchors at the tree the earlier members
+left; our members carry beside the v1.4.3 native shapes (the #7366 mul1
+kernels, the request-start snapshots, TF_GLM_KEPT_SLOT). The round-trip:
+pristine v1.4.3 + the store = the compose tree, zero diffs.
+
 diff --git a/zig/src/families/glm/config.zig b/zig/src/families/glm/config.zig
-index f7e9cd27..110a730d 100644
+index e556a258a..99d73f00d 100644
 --- a/zig/src/families/glm/config.zig
 +++ b/zig/src/families/glm/config.zig
-@@ -21,7 +21,7 @@ pub const Config = struct {
+@@ -24,7 +24,7 @@ pub const Config = struct {
      experts: u32 = 288,
      own: [2]u32 = .{ 0, 288 }, // routed experts [lo, hi) this Mac holds: all, or its half in expert-parallel mode
      inter: [2]u32 = .{ 0, 2048 }, // each routed expert's intermediate rows [lo, hi) this Mac holds (half by rows)
@@ -11,16 +21,3 @@ index f7e9cd27..110a730d 100644
      moe_inter: u32 = 2048,
      shared_inter: u32 = 2048, // the shared expert's width: moe_intermediate_size x n_shared_experts
      routed_scale: f32 = 2.5,
-diff --git a/zig/src/families/glm/cuda_exl3.zig b/zig/src/families/glm/cuda_exl3.zig
-index f70c0f33..b8b40cf7 100644
---- a/zig/src/families/glm/cuda_exl3.zig
-+++ b/zig/src/families/glm/cuda_exl3.zig
-@@ -125,7 +125,7 @@ pub fn load(L: anytype, i: u32, count: usize, dims: usize, inter: usize, cut: Sp
- pub const Kernels = cuda.exl3_experts.Experts;
- const common = cuda.exl3_experts;
- pub const Scratch = struct { picks: u64, xg: u64, xu: u64, z: u64 };
--pub const top_k = 8;
-+pub const top_k = 4; // PATCH glm-topk4: the EXL3 experts specialize for the routing width
- /// Rows a call to the common experts takes: each call reads every expert's weights, so a prompt pass needs few calls.
- pub const chunk_rows = 1024;
- fn layer(w: Experts, count: usize, dims: usize, width: usize, limit: f32) common.Layer {

@@ -41,15 +41,13 @@ carries TF_GLM_LAUNCH_SYNC natively — TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV
 ---
 ---
 
-REGEN-NOTE (2026-12-10, the v1.4.2 rebase): the body regenerated from the
-fixed compose ground 758bce6cb — the three-way merges resolved to the base
-where upstream's #6250 is native (the fp8-pages template order, the kernel
-definitions, v1.4.2's admission surface) and to our store where our members
-carry substance the base lacks (CHUNK_THREADS + the fetch8/store8 pipeline,
-the pageCacheBytes fp8 layout, the TF_GLM_LAUNCH_SYNC instrument with
-validateDynamicShared kept); the 18-member round-trip GREEN on the fresh
-worktree, byte-exact against the committed ground.
-
+REGEN-NOTE (2026-12-15, the v1.4.3 rebase): the body regenerated from the
+compose branch compose-v143 (v1.4.3 d3229b7fd6 + the store applied in stack
+order, the conflicts resolved by the three-way merges against the v1.4.2
+composed ground) — the before-state anchors at the tree the earlier members
+left; our members carry beside the v1.4.3 native shapes (the #7366 mul1
+kernels, the request-start snapshots, TF_GLM_KEPT_SLOT). The round-trip:
+pristine v1.4.3 + the store = the compose tree, zero diffs.
 
 diff --git a/zig/src/cuda/launch.zig b/zig/src/cuda/launch.zig
 index eaaf05227..0184552c3 100644

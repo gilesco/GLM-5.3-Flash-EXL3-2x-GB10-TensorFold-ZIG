@@ -1,35 +1,133 @@
-REGEN-NOTE (2026-11-19, the v1.2.10 rebase): the body re-cut as the
-sequential state diff — pristine v1.2.10's tool_parse + this body = the
-composed state MINUS 011-zclose's closer ground. v1.2.10's own
-quoted-markup Scanner (#3588) rides the engine natively; this body adds
-the composed callName/own-name/reject/salvage ground around it. 011-
-zclose applies AFTER this and completes the tree. The composed-tree
-round-trip verifies byte-exact.
 
 
-REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134) — v1.3.4's the tool-parse module split moved this member's hunks; the round-trip verifies byte-exact (pristine v1.3.4 + the store = the composed tree, zero diffs).
+REGEN-NOTE (2026-12-15, the v1.4.3 rebase): the body regenerated from the
+compose branch compose-v143 (v1.4.3 d3229b7fd6 + the store applied in stack
+order, the conflicts resolved by the three-way merges against the v1.4.2
+composed ground) — the before-state anchors at the tree the earlier members
+left; our members carry beside the v1.4.3 native shapes (the #7366 mul1
+kernels, the request-start snapshots, TF_GLM_KEPT_SLOT). The round-trip:
+pristine v1.4.3 + the store = the compose tree, zero diffs.
 
-REGEN-NOTE (2026-11-22, the v1.3.4 rebase): the body regenerated from the composed tree (branch compose-v134, the compile defects fixed) — the before-state is the mid-replay tree; the round-trip verifies byte-exact.
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at c17541aea) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 42aca7626 — the pages-test seam fixed) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at 16c0333a6 — the compile-gate fixes: the launch wrappers 11th arg and the tool_custom double prefix) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
-
-REGEN-NOTE (2026-12-08, the v1.4.1 rebase): the body regenerated from the composed tree (branch compose-v141 at a9efe7023 — the instrument knob renamed TF_LAUNCH_SYNC -> TF_GLM_LAUNCH_SYNC: the env-forward prefix rule carries TF_GLM_ natively; the round-139 knob name rides inside the diagnostics line text) — the before-state anchors at the tree the earlier members left; the round-trip verifies byte-exact (pristine v1.4.1 + the store = the composed tree, zero diffs).
-
+diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
+index f949721be..7d1f9ca75 100644
+--- a/zig/src/families/glm/cuda_moe.zig
++++ b/zig/src/families/glm/cuda_moe.zig
+@@ -57,9 +57,28 @@ pub const Kernels = struct {
+     side: ?*Side = null, // a decode window's shared expert on a second stream (the fork 0010 port)
+     fuse: bool = true, // a decode window's MoE glue fused (TF_GLM_MOE_FUSE=0 unfuses)
+     direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
++    side: ?*@import("cuda_shared_side.zig").Side = null, // the fork's 009: a decode window's
++    // shared expert on its own stream
++    fuse: bool = false, // the fork's TF_GLM_MOE_FUSE: a decode window's EXL3 experts take the
++    // grouped path (the fused select + the down-epilogue slot sum)
+ };
+ 
+ /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
++/// Whether a decode window's EXL3 experts take the grouped path: the fused select writes their
++/// compact picks and grouping (tf_glm_topk_group: no copy, no group launch) and fill sums the
++/// routed slots with the shared expert's row in the down epilogue (no slot rows, no put_slot,
++/// no glue.combine), in glue.combine's own order. The fork's TF_GLM_MOE_FUSE knob rides the
++/// fused-select path on the composed tree.
++fn grouped(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
++    return k.fuse and l.exl3 != null and !prompt and rows >= 1 and rows <= glue.select_group_rows and l.top_k == exl3.top_k;
++}
++
++/// Whether this call forks the shared expert: decode windows with a side stream (prompt chunks
++/// run it inline, on the block's stream, as before).
++fn forks(k: Kernels, prompt: bool) bool {
++    return k.side != null and !prompt;
++}
++
+ fn direct(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
+     return k.direct and !prompt and l.exl3 != null and l.top_k == exl3.top_k and rows <= exl3.chunk_rows;
+ }
+diff --git a/zig/src/families/glm/cuda_moe.zig.rej b/zig/src/families/glm/cuda_moe.zig.rej
+deleted file mode 100644
+index d98c443bc..000000000
+--- a/zig/src/families/glm/cuda_moe.zig.rej
++++ /dev/null
+@@ -1,30 +0,0 @@
+-diff a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig	(rejected hunks)
+-@@ -53,9 +53,28 @@ pub const Kernels = struct {
+-     put_slot: cuda.Function,
+-     prof: ?*prof_mod.Prof = null,
+-     direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
+-+    side: ?*@import("cuda_shared_side.zig").Side = null, // the fork's 009: a decode window's
+-+    // shared expert on its own stream
+-+    fuse: bool = false, // the fork's TF_GLM_MOE_FUSE: a decode window's EXL3 experts take the
+-+    // grouped path (the fused select + the down-epilogue slot sum)
+- };
+- 
+- /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
+-+/// Whether a decode window's EXL3 experts take the grouped path: the fused select writes their
+-+/// compact picks and grouping (tf_glm_topk_group: no copy, no group launch) and fill sums the
+-+/// routed slots with the shared expert's row in the down epilogue (no slot rows, no put_slot,
+-+/// no glue.combine), in glue.combine's own order. The fork's TF_GLM_MOE_FUSE knob rides the
+-+/// fused-select path on the composed tree.
+-+fn grouped(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
+-+    return k.fuse and l.exl3 != null and !prompt and rows >= 1 and rows <= glue.select_group_rows and l.top_k == exl3.top_k;
+-+}
+-+
+-+/// Whether this call forks the shared expert: decode windows with a side stream (prompt chunks
+-+/// run it inline, on the block's stream, as before).
+-+fn forks(k: Kernels, prompt: bool) bool {
+-+    return k.side != null and !prompt;
+-+}
+-+
+- fn direct(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
+-     return k.direct and !prompt and l.exl3 != null and l.top_k == exl3.top_k and rows <= exl3.chunk_rows;
+- }
 diff --git a/zig/src/server/tool_parse.zig b/zig/src/server/tool_parse.zig
-index a4da2e7b0..15c1b1c9f 100644
+index adce221aa..4074d05f1 100644
 --- a/zig/src/server/tool_parse.zig
 +++ b/zig/src/server/tool_parse.zig
-@@ -45,6 +45,49 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
-     return std.mem.indexOfPos(u8, hay, from, needle);
+@@ -45,6 +45,92 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
+     return @import("tool_scan_work.zig").find(hay, from, needle, false);
  }
  
++/// The first ``close`` tag at or after ``from`` that closes an envelope: a tag inside the payload's own data
++/// is the model's quoted markup, not the closer. A JSON string value (the ``{...}`` form) or an
++/// ``<arg_value>``/``<parameter=..>`` region (the XML forms) is skipped, so a call may quote tool-call
++/// markup inside its arguments — the shape every fixture-writing reply produces. When the payload does
++/// not open as JSON the scan keeps the plain first-tag find; when the JSON never closes outside its
++/// strings the plain find is the fallback, so a malformed payload cuts and is rejected as before.
++fn envelopeCloser(text: []const u8, from: usize, close: []const u8, any_case: bool, skip_values: bool) ?usize {
++    var i = from;
++    while (i < text.len and space(text[i])) i += 1;
++    const json_form = i < text.len and (text[i] == '{' or text[i] == '[');
++    var in_string = false;
++    var region: []const u8 = "";
++    var j = i;
++    while (j < text.len) : (j += 1) {
++        const ch = text[j];
++        if (in_string) {
++            if (ch == '\\') {
++                j += 1; // the escaped byte is data even when it reads the tag
++            } else if (ch == '"') {
++                in_string = false;
++            }
++            continue;
++        }
++        if (json_form and ch == '"') {
++            in_string = true;
++            continue;
++        }
++        if (region.len > 0) {
++            if (std.mem.startsWith(u8, text[j..], region)) region = "";
++            continue;
++        }
++        if (std.mem.startsWith(u8, text[j..], close)) return j;
++        if (skip_values) {
++            if (std.mem.startsWith(u8, text[j..], "<arg_value>")) {
++                region = "</arg_value>";
++            } else if (std.mem.startsWith(u8, text[j..], "<parameter=")) {
++                region = "</parameter>";
++            }
++        }
++    }
++    return if (any_case) findCI(text, close, from) else find(text, close, from);
++}
++
 +/// The first ``close`` tag at or after ``from`` that closes an envelope: a tag inside the payload's own data
 +/// is the model's quoted markup, not the closer. A JSON string value (the ``{...}`` form) or an
 +/// ``<arg_value>``/``<parameter=..>`` region (the XML forms) is skipped, so a call may quote tool-call
@@ -76,7 +174,7 @@ index a4da2e7b0..15c1b1c9f 100644
  /// Python's ``\w`` on one byte, non-ASCII bytes counting as letters.
  fn word(ch: u8) bool {
      return std.ascii.isAlphanumeric(ch) or ch == '_' or ch >= 0x80;
-@@ -76,8 +119,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
+@@ -76,8 +162,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
                  break :blk .{ .start = s, .end = end, .payload = text[s..end], .complete = e != null };
              }
              if (!no_tc and std.ascii.startsWithIgnoreCase(text[s..], "<tool_call>")) {
@@ -86,7 +184,7 @@ index a4da2e7b0..15c1b1c9f 100644
                      if (bounds.openedBefore(text, s + 11, e, "<tool_call>", true, &code)) |n| {
                          break :blk .{ .start = s, .end = n, .payload = "", .complete = false };
                      }
-@@ -86,7 +128,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
+@@ -86,7 +171,7 @@ pub fn envelopes(a: Allocator, text: []const u8) Allocator.Error![]Envelope {
                  no_tc = true;
              }
              if (!no_gemma and std.mem.startsWith(u8, text[s..], "<|tool_call>")) {
@@ -95,7 +193,7 @@ index a4da2e7b0..15c1b1c9f 100644
                      if (bounds.openedBefore(text, s + 12, e, "<|tool_call>", false, &code)) |n| {
                          break :blk .{ .start = s, .end = n, .payload = "", .complete = false };
                      }
-@@ -142,7 +184,7 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -142,7 +227,7 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
      var rejected: usize = 0;
      var kept_unoffered: usize = 0;
      var kept_malformed: usize = 0;
@@ -104,7 +202,7 @@ index a4da2e7b0..15c1b1c9f 100644
          try residue.appendSlice(a, text[cursor..env.start]);
          cursor = env.end;
          if (!env.complete) {
-@@ -150,31 +192,38 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -150,31 +235,38 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
              continue;
          }
          if (max_calls) |m| if (calls.items.len >= m) continue;
@@ -161,7 +259,7 @@ index a4da2e7b0..15c1b1c9f 100644
                  if (offered == null) {
                      unoffered = true;
                      try keepName(a, &kept_names, strip(c.name));
-@@ -188,15 +237,17 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -188,13 +280,15 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
              if (reject == .unoffered) kept_unoffered += 1 else kept_malformed += 1;
              continue;
          }
@@ -177,12 +275,9 @@ index a4da2e7b0..15c1b1c9f 100644
 -                continue :next_envelope;
 +                continue;
              }
--            try calls.append(a, try tool_custom.openaiCall(a, (try callName(a, c, &known)).?, c.arguments, custom));
-+            try calls.append(a, try tool_custom.openaiCall(a, (try callName(a, c, &known, true)).?, c.arguments, custom));
-         }
-     }
-     try residue.appendSlice(a, text[cursor..]);
-@@ -220,6 +271,62 @@ fn keepName(a: Allocator, names: *std.ArrayList([]const u8), raw: []const u8) Al
+             const name = (try callName(a, c, &known)).?;
+             try calls.append(a, try tool_custom.openaiCall(a, name, try tool_params.normalizeArguments(a, &schemas, name, c.arguments), custom));
+@@ -221,6 +315,62 @@ fn keepName(a: Allocator, names: *std.ArrayList([]const u8), raw: []const u8) Al
      try names.append(a, name);
  }
  
@@ -245,7 +340,7 @@ index a4da2e7b0..15c1b1c9f 100644
  /// What closes the call ``text`` ends inside (the model's end token came before its ``
  pub fn closeCall(a: Allocator, text: []const u8, tools: []const Value) Allocator.Error![]const u8 {
      const start = openCall(text) orelse return "";
-@@ -251,8 +358,8 @@ pub fn openCall(text: []const u8) ?usize {
+@@ -252,8 +402,8 @@ pub fn openCall(text: []const u8) ?usize {
              pos = code.skip_end;
              continue;
          }
@@ -256,7 +351,7 @@ index a4da2e7b0..15c1b1c9f 100644
          if (bounds.openedBefore(text, s + 11, e orelse text.len, "<tool_call>", true, &code)) |n| {
              pos = n;
              code.jumpTo(pos);
-@@ -276,10 +383,29 @@ fn argumentsClose(a: Allocator, body: []const u8) Allocator.Error![]const u8 {
+@@ -277,10 +427,29 @@ fn argumentsClose(a: Allocator, body: []const u8) Allocator.Error![]const u8 {
      return closed[body.len..];
  }
  
@@ -288,8 +383,8 @@ index a4da2e7b0..15c1b1c9f 100644
 +    return .{ .object = call };
  }
  
- fn bareCalls(a: Allocator, text: []const u8, known: *const std.StringArrayHashMapUnmanaged([]const u8), max_calls: ?usize, custom: []const []const u8, functions: []const []const u8) Allocator.Error!?[]Value {
-@@ -381,6 +507,7 @@ fn payload(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas
+ fn bareCalls(a: Allocator, text: []const u8, known: *const std.StringArrayHashMapUnmanaged([]const u8), max_calls: ?usize, custom: []const []const u8, functions: []const []const u8, schemas: *const tool_params.Schemas) Allocator.Error!?[]Value {
+@@ -382,6 +551,7 @@ fn payload(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas
      return null;
  }
  
@@ -298,10 +393,10 @@ index a4da2e7b0..15c1b1c9f 100644
  fn functionBlock(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas, complete: bool) Error!?Call {
      var i: usize = 0;
 diff --git a/zig/src/server/tool_parse_test.zig b/zig/src/server/tool_parse_test.zig
-index 576eea99f..ce9eb82ae 100644
+index 2186606b9..ff8282ab3 100644
 --- a/zig/src/server/tool_parse_test.zig
 +++ b/zig/src/server/tool_parse_test.zig
-@@ -181,23 +181,30 @@ test "replies that end outside a call close nothing" {
+@@ -156,23 +156,30 @@ test "replies that end outside a call close nothing" {
      for (replies) |text| try std.testing.expectEqualStrings("", try closeCall(a, text, tools));
  }
  
@@ -342,7 +437,7 @@ index 576eea99f..ce9eb82ae 100644
      }
      // an unclosed envelope is not a call in either mode, so the reply keeps it
      const open = "<tool_call>{\"name\":\"launch\",\"arguments\":{\"when\":\"now\"}";
-@@ -206,6 +213,7 @@ test "a call to a tool the request did not declare stays text" {
+@@ -181,6 +188,7 @@ test "a call to a tool the request did not declare stays text" {
          try std.testing.expect(k.calls == null);
          try std.testing.expectEqualStrings(open, k.content);
      }
@@ -350,7 +445,7 @@ index 576eea99f..ce9eb82ae 100644
      const prose = "Launching. <tool_call><function=launch><parameter=when>now</function></tool_call>";
      try std.testing.expectEqualStrings(prose, (try parse(a, prose, tools, 1)).content);
      // an offered tool keeps its offered spelling; bare JSON naming one not offered stays content
-@@ -490,7 +498,7 @@ test "a GLM call the end token left open closes as #285 closed it" {
+@@ -465,7 +473,7 @@ test "a GLM call the end token left open closes as #285 closed it" {
      const left_open = [_][]const u8{
          "no call at all",
          "<tool_call>now</tool_call>", // closed already
@@ -359,7 +454,7 @@ index 576eea99f..ce9eb82ae 100644
          "<tool_call>run<arg_key>comm", // a key with no value
          "<tool_call>run<arg_key>command</arg_key>", // ... or no value yet
          "<tool_call>run command=ls", // not GLM's markup
-@@ -597,3 +605,138 @@ test "GLM pairs from the cached key and value ends are the pairs each key's own
+@@ -572,3 +580,138 @@ test "GLM pairs from the cached key and value ends are the pairs each key's own
  test {
      _ = @import("tool_parse_visibility_test.zig");
  }
