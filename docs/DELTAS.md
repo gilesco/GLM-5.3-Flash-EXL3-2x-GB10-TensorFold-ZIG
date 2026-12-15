@@ -10,7 +10,21 @@
 > never cross-compare). The section below the separator is the pre-re-target
 > record, kept for its receipts.
 
-**The current state (round 202 cont. 21, 2026-12-10: the eighteenth bump
+**The current state (round 202 cont. 47, 2026-12-15: the v1.4.3 bump
+QUALIFIED, awaiting the flip)**: the engine is TensorFold
+**v1.4.3** qualified on `d3229b7fd6` + the
+**adopted 18-patch store re-anchored** (the round-trip proven byte-exact —
+pristine v1.4.3 + the store = the composed tree; the compile gate GREEN
+after six desk-side catches, zero windows burned). The v143val battery
+QUALIFIED (campaign-20261215-205344): the witness `80cc3802…` IDENTICAL
+— the TWENTIETH consecutive, the §2 gates ALL PASS, hardmode 94 on the
+v3.2.0 frame, the vision 4/4, and the hostcache giant-resume value
+carried over: the 249,752-token conversation's turn-2 TTFT **2 s** vs
+the 160 s re-prefill (the funded host store rides the new base
+unchanged). Production still runs v1.4.2 (`4781e283`) until the user's
+flip; the v1.4.4 fold (`ede0ee29`) stages next.
+
+**The prior state (round 202 cont. 21, 2026-12-10: the eighteenth bump
 v1.4.2 promoted)**: the engine is TensorFold
 **v1.4.2** (`4781e283`) + the
 **adopted 18-patch store** (the round-trip proven byte-exact — pristine

@@ -1439,6 +1439,18 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.3 BUMP QUALIFIED** (round 202 cont. 40-47,
+  2026-12-15): the store re-anchored onto `d3229b7fd6` (the compose
+  beside the request-start snapshots + TF_GLM_KEPT_SLOT; the round-trip
+  byte-exact with the semantic checks inside the applied tree; the
+  compile gate GREEN after six desk-side catches — zero windows burned
+  on them), and the v143val battery passed every gate
+  (campaign-20261215-205344): the witness identical, the §2 gates all
+  pass, hardmode 94, the vision 4/4, the hostcache value carried over
+  (turn-2 TTFT 2 s vs the 160 s re-prefill on the 250k shape). The
+  rc=127 was the completion-marker artifact (mark_done → the touch
+  pattern, fixed). The production flip awaits the user; the v1.4.4
+  fold (ede0ee29) stages next.
 
 - [x] **THE GIANT-CELL CRASH (the 522K needle column) — SOLVED TO THE
   ACTOR AND QUALIFIED OUT (rounds 198-202 cont. 15, 2026-12-08/09)**:
