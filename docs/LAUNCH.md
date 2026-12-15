@@ -8875,3 +8875,58 @@ copy-policy sampled-request refusal.
 the image build desk-side, production untouched), then the v143val
 battery window (the §2 gates + hardmode ≥ 94 + the needle grid + the
 hostcache value re-check on the funded serve), launched last.
+
+## (round 202, cont. 46) THE DESK GATE'S SIX CATCHES AND THE CLEAN
+## BUILD I — THE V143VAL WINDOW LAUNCHES (2026-12-15)
+
+The desk gate earned its keep six times over on the v1.4.3 compose — every
+catch desk-side, zero windows, production healthy on 8000 throughout:
+
+1. **The duplicate `grouped_body_v2` + the spliced `prompt_gu` body** (build
+   B): the three-way merge duplicated the template and spliced a kernel over
+   the template's body — invisible to the apply-level checks. Fixed in the
+   compose (`97b9a9256`).
+2. **The stale desk copy of 002** (builds C/D): the desk context's patch
+   copy missed an updated member — the local build simulation was clean, the
+   head built a different tree. The md5-all-members check is now part of
+   every desk refresh.
+3. **The bodyless K2F template declaration** (build E): the duplicate
+   removal left the template line + comment with no body. Fixed
+   (`924d7a594`).
+4. **The zig-side duplicates** (build G): the ground-merge duplicated the
+   cuda_moe `side`/`fuse` fields, a local `grouped` shadowed the `grouped()`
+   fn, and `tool_parse.envelopeCloser` was defined twice byte-identical.
+5. **The false-GREEN round-trip class** (build G): every prior zero-diff
+   verdict had compared against the compose WORKING TREE, which was itself
+   stale — the verdict now requires the compose's COMMITTED state plus the
+   defect-class greps INSIDE the applied tree (each introduced symbol
+   exactly once).
+6. **The build-H semantics** (build H → build I green): the merged explain
+   switch lost the four v143-new arms (kept_slot/dsa_columns/prefill_overlap/
+   prefill_trace — the pristine moved explain to cuda_ranks_explain.zig), the
+   Side field kept the alias form where no alias exists in scope (the
+   ground's import form restored), and the tool_parse callName loop call
+   missed own_name=true. Folded into the members from the chain states —
+   the hand-edit-the-hunk path corrupted patch structure twice and is
+   retired as a method (`524723ced`, `6ecb0e9`).
+
+Also this sitting: the `pgrep -f` self-match that reported build H
+"STILL-RUNNING" for 90 min after its death (the ssh watcher's own command
+line carries the needle — bracket the pattern or watch the log's mtime);
+the retired members (019/020/021/022/024) verified NOT part of the default
+PATCHES stack (the compose target was correct); the launcher's gates
+proven (the bogus-phase refusal + DRY_RUN pass).
+
+**The state at launch**: the round-trip GREEN (pristine v1.4.3 + the store
+= the compose tree, byte-exact, semantic checks clean), the compile gate
+GREEN (desk-v143i, zero errors), the head pin `d3229b7fd6…` flipped, the
+`v143val` battery staged (docs/STAGE_BRIEF_v143val.md + the phase: the §2
+gates + hardmode ≥ 94 + the vision suite + the hostcache value re-check on
+the funded serve — the 249,739-token conversation's turn-2 TTFT far below
+the ~160 s re-prefill bar), DRY_RUN passed. The kill criterion stands: any
+gate regression kills the bump; the pin returns to v1.4.2.
+
+**The launch** (the sitting's last action):
+`scripts/autonomous-launch.sh v143val summary` — the window flow stops
+production, runs the battery on 8001, restores production on every exit
+path.
