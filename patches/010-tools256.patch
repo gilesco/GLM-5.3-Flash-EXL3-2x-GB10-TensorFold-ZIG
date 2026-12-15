@@ -1,43 +1,9 @@
 
-
 REGEN-NOTE (2026-12-15, the v1.4.3 rebase): the body regenerated from the
 compose branch compose-v143 — the before-state anchors at the tree the earlier
 members left; the round-trip: pristine v1.4.3 + the store = the compose tree,
 zero diffs.
 
-diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
-index f949721be..7d1f9ca75 100644
---- a/zig/src/families/glm/cuda_moe.zig
-+++ b/zig/src/families/glm/cuda_moe.zig
-@@ -57,9 +57,28 @@ pub const Kernels = struct {
-     side: ?*Side = null, // a decode window's shared expert on a second stream (the fork 0010 port)
-     fuse: bool = true, // a decode window's MoE glue fused (TF_GLM_MOE_FUSE=0 unfuses)
-     direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
-+    side: ?*@import("cuda_shared_side.zig").Side = null, // the fork's 009: a decode window's
-+    // shared expert on its own stream
-+    fuse: bool = false, // the fork's TF_GLM_MOE_FUSE: a decode window's EXL3 experts take the
-+    // grouped path (the fused select + the down-epilogue slot sum)
- };
- 
- /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
-+/// Whether a decode window's EXL3 experts take the grouped path: the fused select writes their
-+/// compact picks and grouping (tf_glm_topk_group: no copy, no group launch) and fill sums the
-+/// routed slots with the shared expert's row in the down epilogue (no slot rows, no put_slot,
-+/// no glue.combine), in glue.combine's own order. The fork's TF_GLM_MOE_FUSE knob rides the
-+/// fused-select path on the composed tree.
-+fn grouped(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
-+    return k.fuse and l.exl3 != null and !prompt and rows >= 1 and rows <= glue.select_group_rows and l.top_k == exl3.top_k;
-+}
-+
-+/// Whether this call forks the shared expert: decode windows with a side stream (prompt chunks
-+/// run it inline, on the block's stream, as before).
-+fn forks(k: Kernels, prompt: bool) bool {
-+    return k.side != null and !prompt;
-+}
-+
- fn direct(k: Kernels, l: Layer, rows: usize, prompt: bool) bool {
-     return k.direct and !prompt and l.exl3 != null and l.top_k == exl3.top_k and rows <= exl3.chunk_rows;
- }
 diff --git a/zig/src/server/tool_parse.zig b/zig/src/server/tool_parse.zig
 index adce221aa..4074d05f1 100644
 --- a/zig/src/server/tool_parse.zig
