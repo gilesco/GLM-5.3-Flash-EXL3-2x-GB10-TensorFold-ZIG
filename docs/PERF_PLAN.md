@@ -1,7 +1,20 @@
 # Performance plan: closing the measured fronts
 
-> **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the history, round 202, 2026-12-14)**: **THE EAQ DENSE MEASURE IS DONE — the value bar MISSED (hardmode 92 < 94, decode −18%, g4 FAIL; campaign-20261211-142513 rc=0), NOT promoted; the adopt/wait/drop decision fronts the (user) in docs/DECISION_EAQ-dense-v3.md.** The giant-context resume fix is QUALIFIED and LIVE on production (the hostcacheval battery campaign-20261211-221922 rc=0; `TF_GLM_HOST_CACHE=1` + `PROMPT_CACHE_GIB=4`, turn-2 TTFT 2.5 s vs 167 s on the 250k shape, live-8000-verified 2026-12-12). The lever front is closed (one-syncval + reqstartsval in-band, MTP_CHAIN inert, COPY_SHARE refused). The open fronts now: **(a) the v1.4.3 bump window** (upstream released 2026-12-14, 1,099 commits — the GLM TP=2 request-start snapshots + `TF_KV_SHARE` draft rings touch our store territory; the store-replay re-check against `d3229b7f` + the §2 gates + hardmode + the needle on the testing serve; production untouched until qualified; the check is folded in docs/ECOSYSTEM.md), **(b) the four v1.4.2 opt-in levers** (briefed, awaiting the user's picks — one-syncval and reqstartsval measured in-band/closed on the record; MTP_CHAIN inert; COPY_SHARE refused), and **(c) the desk-gate v7 member** (mtp_load + mlp fill, committed, in the /tmp/deskgate cycle). No window launches without a stage brief + the user's go.
-## The status (round 123, 2026-10-30 — the consolidation)
+> **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the
+> history, round 202, 2026-12-15)**: **THE BUMP ARC IS COMPLETE THROUGH
+> v1.4.4 — both bumps qualified (the v143val campaign-20261215-205344 and
+> the v144val campaign-20261215-224304 rc=0: the witness identical, the
+> §2 gates all pass, hardmode 94, the vision 4/4, the hostcache value
+> carried over both), production still runs v1.4.2; the flip is the user's.**
+> The open fronts now: **(a) the production flip decision** (the user's —
+> v1.4.4 is the newer qualified base; the flip lands both releases in one
+> move; the pin and the store are already staged in the head's local.sh),
+> **(b) the #8050 L2 eviction hints read** (the v1.4.4 fold carries them on
+> the decode path by default — the next battery's decode instruments are the
+> first measurement of the effect on our shape; no separate window while the
+> flip decision is open), and **(c) the EAQ-dense decision fronts the user**
+> (docs/DECISION_EAQ-dense-v3.md — the value bar MISSED, not promoted).
+> No window launches without a stage brief + the user's go.
 
 > **UPDATED round 133 (2026-11-05, the ABSORB_MMA adoption — the Mia fold-in
 > arc closed)**: the chunk pair REJECTED (the warm-front granularity cost),
