@@ -33,12 +33,14 @@ nothing but docker, ssh and the NVIDIA driver.
   local.sh). The served config's coherence markers: the boot witness probe
   `80cc3802…` (every qualified serve on this line carries it), 18 patches staged,
   `TF_KV_SHARE=` empty, the KV pool whole at 4100 pages.
-- **The v1.4.3 bump is QUALIFIED and awaits the production flip** (the user's):
-  the v143val battery passed every gate on `d3229b7fd6` + the re-anchored
-  store (the witness identical, the §2 gates all pass, hardmode 94, the
-  vision 4/4, the hostcache value carried over — turn-2 TTFT 2 s vs the
-  160 s re-prefill on the 250k shape; campaign-20261215-205344). The v1.4.4
-  fold (`ede0ee29`) is staged next; the flip decision can ride either base.
+- **The v1.4.3 and v1.4.4 bumps are QUALIFIED and await the production
+  flip** (the user's): the v143val and v144val batteries passed every gate
+  on `d3229b7fd6` and `ede0ee294d` + the re-anchored store (the witness
+  identical both windows, the §2 gates all pass, hardmode 94 both, the
+  vision 4/4 both, the hostcache value carried over both — turn-2 TTFT
+  2 s vs the ~160 s re-prefill on the 250k shape; campaigns
+  20261215-205344 and 20261215-224304, the latter rc=0). The flip lands
+  both releases in one move.
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
   start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
   8001; the quality gates never touch 8000. The lifecycle is autonomous —

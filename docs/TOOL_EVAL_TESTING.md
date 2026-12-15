@@ -1439,6 +1439,16 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.4 FOLD QUALIFIED** (round 202 cont. 48,
+  2026-12-15): the v143 compose three-way merged against the v1.4.4
+  tree (799 files clean; fork-primary on the two member overlaps),
+  the round-trip byte-exact against pristine `ede0ee294d`, the
+  compile gate GREEN after the seventh catch (the orphan
+  if(grouped) line), and the v144val battery passed every gate
+  (campaign-20261215-224304, rc=0): the witness identical (the
+  TWENTY-FIRST consecutive), the §2 gates all pass, hardmode 94 ×2,
+  the vision 4/4, the hostcache value carried over (turn-2 2 s vs
+  161 s). The production flip is the user's; the bump arc awaits it.
 - [x] **THE V1.4.3 BUMP QUALIFIED** (round 202 cont. 40-47,
   2026-12-15): the store re-anchored onto `d3229b7fd6` (the compose
   beside the request-start snapshots + TF_GLM_KEPT_SLOT; the round-trip
