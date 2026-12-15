@@ -8832,3 +8832,46 @@ parsing the Cmd as a JSON array (`35c6819`); the context check also
 accepts the bare `74213`. Arm A of that voided run already showed the
 mechanism (kept+resumed at 2.29 s) because that window's serve had a
 2604 MiB budget — confirming budget-size is the lever.
+
+## (round 202, cont. 45) THE V1.4.3 STORE RE-ANCHOR — THE COMPOSE, THE
+## REGEN, THE ROUND-TRIP GREEN (2026-12-15)
+
+**The compose** (branch compose-v143 on the desk, d3229b7fd6 root): the
+store's hunk-carrying members applied in stack order against the v1.4.3
+tree — five applied clean (004, 008, 013, 023 + the small hunks of 003),
+six needed the re-cut (001, 002, 003, 010, 012, 017). The re-cut method
+that worked, after two hand-splice attempts contaminated the tree (the
+reset-and-reapply trap the skill names): **the three-way merge** —
+A = our compose state, B = the v1.4.2 pristine base the patch was cut
+against, C = the v1.4.2 composed ground (rebuilt desk-side by applying the
+full store to pristine v1.4.2). `git merge-file` per file: tool_parse
+resolved to the v143-native form (the own-name behavior is upstream-native
+now — the 010/018 port substance retires into upstream), cuda_moe and the
+exl3 files merged clean, the exl3_experts.cu region composed with the
+#7366 mul1 kernels beside our exl3p rewrite (the definitions census
+verified once each). The v143 Kernels struct grew rot_in_fused/gateup_mul1/
+down_mul1 — our TF_GLM_EXL3P gate keeps them in BOTH branches.
+
+**The regen**: ten members regenerated from the compose commits
+(001, 002, 004, 008, 009, 010, 012, 013, 017, 023 — bodies as git diffs,
+the original provenance headers kept, the REGEN-NOTE appended); the eight
+header-only members ride verbatim; 019 stays retired.
+
+**The round-trip**: pristine v1.4.3 + the store (alphabetical, as the
+build applies) = the compose tree — **ZERO diffs** (byte-exact). The
+commit: `faa7a9c`.
+
+**The second gate**: the head's `scripts/local.sh` TF_COMMIT pin flipped
+to `d3229b7fd6…` (the peeled COMMIT, verified not the tag object).
+
+**The v143 items the compose carries beside us**: TF_GLM_KEPT_SLOT
+(default-on — a finished stream's state stays in its slot until reuse;
+directly our multi-turn session territory), the request-start snapshots
+(#5377 — the refs module + Pool.moveResident), the DSA column sharding
+opt-in, the TF_GLM_PREFILL_TRACE ledger, the tensorfold verify CLI, the
+copy-policy sampled-request refusal.
+
+**Next**: the desk-gate BUILD (the compile gate on the composed tree —
+the image build desk-side, production untouched), then the v143val
+battery window (the §2 gates + hardmode ≥ 94 + the needle grid + the
+hostcache value re-check on the funded serve), launched last.
