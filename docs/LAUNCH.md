@@ -8978,3 +8978,45 @@ experts_pair geometry guards, the parallel tool-result ordering fix, the
 draft_tree non-finite hardening (#7688). The production flip decision
 (the user's) can ride either base: v1.4.3 now, or v1.4.4 after its own
 green window.
+
+## (round 202, cont. 48) THE V1.4.4 FOLD QUALIFIED — THE TWENTIETH
+## BUMP HOLDS EVERY GATE, RC=0 CLEAN (2026-12-15, campaign-20261215-224304)
+
+The v1.4.4 fold — composed on the v143 compose by the three-way merge
+(799 files clean; the two member-overlap files resolved fork-primary:
+`tfq3_grouped` beside our `grouped_tfq`, the moeGrouped block adapted —
+with the compile gate's seventh catch, the orphan `if (grouped)` line,
+folded into the 001 member), the round-trip byte-exact against pristine
+`ede0ee294d` (zero diffs), the desk-gate GREEN (`desk-v144c`) — passed
+the v144val battery on every gate:
+
+- **The same-bits witness IDENTICAL** (`80cc3802…` — the TWENTY-FIRST
+  consecutive across the two bump windows).
+- **§2 gates g1–g5 ALL PASS**; hardmode **94 ×2**; the vision **4/4**.
+- **The hostcache value carried over**: turn-2 TTFT **2 s** vs turn-1
+  cold 161 s on the 249,752-token conversation; the context kept.
+- **The window wrapped rc=0** — the completion-marker fix held; the
+  load wall 110 s (first load after prepare), production restored
+  healthy after 86 s of the health wait.
+
+The v1.4.4 carry-forwards on our line: the GLM CUDA scratch
+wait-before-free preflight (a safety item), the EXL3 decode L2
+eviction hints (#8050 — the perf candidate on our decode path; rides
+the engine default — the decode-path instruments of the next battery
+will read it), the sm_121 kernel-contract refresh (#8167), the bulk
+RoCE + experts_pair geometry guards, the parallel tool-result ordering
+fix, the draft_tree non-finite hardening (#7688); the TFQ3 grouped
+prefill rides opt-in (`tfq3_grouped`).
+
+**The bump-arc state**: v1.4.3 (d3229b7fd6) and v1.4.4 (ede0ee294d)
+BOTH qualified on the same re-anchored store discipline; production
+still runs v1.4.2 + the 18-member store on 8000. The production flip
+is the user's call: v1.4.4 is the newer qualified base (the flip
+lands both releases in one move — the pin and the store are already
+in the head's local.sh/scripts state the flip would serve).
+
+**A receipt-cosmetics note**: the v144val receipt's header echoes
+"v1.4.3 d3229b7fd6" (the retarget renamed the phase but not the
+echo strings); the engine commit lines in campaign.log name
+`ede0ee29…` — the built image is v1.4.4 as intended. The phase's
+echo strings get the retarget fix before any reuse.
