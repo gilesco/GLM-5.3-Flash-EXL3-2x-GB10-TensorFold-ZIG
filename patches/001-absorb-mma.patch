@@ -59,6 +59,7 @@ left; our members carry beside the v1.4.3 native shapes (the #7366 mul1
 kernels, the request-start snapshots, TF_GLM_KEPT_SLOT). The round-trip:
 pristine v1.4.3 + the store = the compose tree, zero diffs.
 
+
 diff --git a/zig/kernels/cuda/glm_glue.cu b/zig/kernels/cuda/glm_glue.cu
 index 27ec32eb9..b0183d9d2 100644
 --- a/zig/kernels/cuda/glm_glue.cu
@@ -553,14 +554,15 @@ index 1c9e9fdfd..d9ade417b 100644
  
  /// latent.sparse_attention: rows with counts > 0 over their selected tokens (i32 [rows][w]); others left alone.
 diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
-index 748c8bd3f..5da65b3f5 100644
+index 748c8bd3f..c4203839c 100644
 --- a/zig/src/families/glm/cuda_moe.zig
 +++ b/zig/src/families/glm/cuda_moe.zig
-@@ -54,6 +54,8 @@ pub const Kernels = struct {
+@@ -54,6 +54,9 @@ pub const Kernels = struct {
      tfq5: ?*const cuda.tfq5.Kernels = null,
      put_slot: cuda.Function,
      prof: ?*prof_mod.Prof = null,
-+    side: ?*Side = null, // a decode window's shared expert on a second stream (the fork 0010 port)
++    side: ?*@import("cuda_shared_side.zig").Side = null, // a decode window's
++    // shared expert on a second stream (the fork 0010 port)
 +    fuse: bool = true, // a decode window's MoE glue fused (TF_GLM_MOE_FUSE=0 unfuses)
      direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
  };
@@ -600,7 +602,7 @@ index 9cf843124..de51504a6 100644
      heat_high,
      heat_low,
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index 8a7cffac1..1e8d695f8 100644
+index 8a7cffac1..8ec0458cf 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
 @@ -35,6 +35,7 @@ pub const Settings = struct {
@@ -658,7 +660,7 @@ index 8a7cffac1..1e8d695f8 100644
              .capacity = capacity,
              .heat_high = if (s.heat) |b| b.high_c else 0,
              .heat_low = if (s.heat) |b| b.low_c else 0,
-@@ -485,7 +505,54 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
+@@ -485,7 +505,58 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
      return error.SplitUnreachable;
  }
  
@@ -700,6 +702,10 @@ index 8a7cffac1..1e8d695f8 100644
 +        .solo => "TF_GLM_CHUNK_SOLO",
 +        .l2pf => "TF_GLM_L2PF, _MB, _CTAS or _PACE_GBPS",
 +        .shared_expert => "TF_GLM_SHARED_EXPERT",
++        .kept_slot => "TF_GLM_KEPT_SLOT",
++        .dsa_columns => "TF_GLM_DSA_COLUMNS",
++        .prefill_overlap => "TF_GLM_PREFILL_OVERLAP",
++        .prefill_trace => "TF_GLM_PREFILL_TRACE",
 +        .gather_post => "TF_GLM_GATHER_POST",
 +        .bits => "TF_GLM_DENSE_BITS or TF_GLM_HEAD_BITS",
 +        .capacity => "the sequence capacity (the context)",

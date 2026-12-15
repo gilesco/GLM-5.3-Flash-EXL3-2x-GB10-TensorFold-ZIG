@@ -4,8 +4,9 @@ compose branch compose-v143 — the before-state anchors at the tree the earlier
 members left; the round-trip: pristine v1.4.3 + the store = the compose tree,
 zero diffs.
 
+
 diff --git a/zig/src/server/tool_parse.zig b/zig/src/server/tool_parse.zig
-index adce221..442f1a2 100644
+index adce221aa..7fa11c402 100644
 --- a/zig/src/server/tool_parse.zig
 +++ b/zig/src/server/tool_parse.zig
 @@ -45,6 +45,49 @@ fn find(hay: []const u8, needle: []const u8, from: usize) ?usize {
@@ -143,7 +144,7 @@ index adce221..442f1a2 100644
                  if (offered == null) {
                      unoffered = true;
                      try keepName(a, &kept_names, strip(c.name));
-@@ -188,13 +237,15 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
+@@ -188,15 +237,17 @@ fn parseMode(a: Allocator, text: []const u8, tools: []const Value, max_calls: ?u
              if (reject == .unoffered) kept_unoffered += 1 else kept_malformed += 1;
              continue;
          }
@@ -159,8 +160,11 @@ index adce221..442f1a2 100644
 -                continue :next_envelope;
 +                continue;
              }
-             const name = (try callName(a, c, &known)).?;
+-            const name = (try callName(a, c, &known)).?;
++            const name = (try callName(a, c, &known, true)).?;
              try calls.append(a, try tool_custom.openaiCall(a, name, try tool_params.normalizeArguments(a, &schemas, name, c.arguments), custom));
+         }
+     }
 @@ -221,6 +272,62 @@ fn keepName(a: Allocator, names: *std.ArrayList([]const u8), raw: []const u8) Al
      try names.append(a, name);
  }
@@ -277,7 +281,7 @@ index adce221..442f1a2 100644
  fn functionBlock(a: Allocator, block: []const u8, schemas: ?*const tool_params.Schemas, complete: bool) Error!?Call {
      var i: usize = 0;
 diff --git a/zig/src/server/tool_parse_test.zig b/zig/src/server/tool_parse_test.zig
-index 2186606..ff8282a 100644
+index 2186606b9..ff8282ab3 100644
 --- a/zig/src/server/tool_parse_test.zig
 +++ b/zig/src/server/tool_parse_test.zig
 @@ -156,23 +156,30 @@ test "replies that end outside a call close nothing" {
@@ -478,7 +482,7 @@ index 2186606..ff8282a 100644
 +    try std.testing.expectEqualStrings("a literal <tool_call|> inside", doc.object.get("content").?.string);
 +}
 diff --git a/zig/src/server/tool_parse_visibility_test.zig b/zig/src/server/tool_parse_visibility_test.zig
-index 9691c5c..311e030 100644
+index 9691c5c4a..311e030d6 100644
 --- a/zig/src/server/tool_parse_visibility_test.zig
 +++ b/zig/src/server/tool_parse_visibility_test.zig
 @@ -57,7 +57,7 @@ test "tool visibility: rejected text does not consume a valid call and the secon
