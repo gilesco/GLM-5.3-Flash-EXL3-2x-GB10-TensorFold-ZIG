@@ -1439,6 +1439,16 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **V1.4.4 PROMOTED — PRODUCTION LIVE** (round 202 cont. 49,
+  2026-12-16, the user's call): the store synced byte-identical into
+  the production repo (7fc2ed8), the pin `ede0ee294d` in the
+  production local.sh, the restart through the production repo's own
+  cron path (the crash-net did the restart — the fingerprint moved so
+  prepare rebuilt against the new base), and the live-8000 value
+  check held (turn-2 resume 1.6 s on the 52k shape; the engine
+  `tensorfold-native 1.4.4` verified at the binary; real traffic
+  resuming on the new engine within minutes). The bump arc closed:
+  v1.4.2 → v1.4.3 → v1.4.4.
 - [x] **THE V1.4.4 FOLD QUALIFIED** (round 202 cont. 48,
   2026-12-15): the v143 compose three-way merged against the v1.4.4
   tree (799 files clean; fork-primary on the two member overlaps),
