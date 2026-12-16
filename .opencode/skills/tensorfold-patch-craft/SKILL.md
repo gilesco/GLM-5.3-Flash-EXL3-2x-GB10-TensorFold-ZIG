@@ -290,6 +290,29 @@ named:
    refused against the pinned tree at the first drifted anchor). The
    round-155 class: every bump staging flips the store, the pin, and
    DRY_RUN, in that order, before the real launch.
+4. **A zero-diff round-trip against the compose WORKING TREE can be false**
+   (2026-12-15, the v1.4.3 rebase): the compose branch's working tree was
+   stale/dirty mid-iteration — the replay compared clean and the defect
+   (duplicate template, duplicate fields) sat in BOTH trees, so the
+   comparison passed while both were wrong. The round-trip's target is the
+   compose's COMMITTED state (`git show HEAD:<file>`), and the verdict
+   requires the defect-class greps run INSIDE the applied tree itself
+   (each introduced symbol exactly once) — not only the diff-vs-target.
+   A compile gate (the desk-gate docker build) is the check that actually
+   caught every one of these; never trust a same-day GREEN over it.
+5. **Regen members anchor on the STORE CHAIN's state, not the compose
+   commits** (2026-12-15): the compose commits each member in ITS order,
+   the store applies ALPHABETICALLY — when the two orders differ (or a
+   compile-gate fix lands after), a member body taken as
+   `diff(compose-parent → compose-commit)` anchors on contexts the
+   alphabetical chain does not have yet, and the member fails mid-chain
+   (`git apply` at member N+2) or re-plants content the later member also
+   carries. The stable recipe: apply the settled chain in alphabetical
+   order in a scratch tree, then regen each broken member as
+   `diff(chain-state-before-it → compose-final)` over THAT member's exact
+   file set (`grep '^diff --git'` on the old member) — with member
+   ownership settled first (one file, one owner; a file two members touch
+   is the theft class that started roundtrip8).
 
 ## Verification
 

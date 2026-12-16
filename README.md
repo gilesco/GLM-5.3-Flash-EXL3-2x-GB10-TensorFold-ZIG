@@ -23,24 +23,27 @@ nothing but docker, ssh and the NVIDIA driver.
   4 GiB in host-pinned memory** (`TF_GLM_HOST_CACHE=1`, `PROMPT_CACHE_GIB=4`)
   — giant (250k+) sessions are kept and resumed in seconds instead of
   re-prefilling from near-zero.
-- **Engine**: TensorFold **v1.4.2** (commit `4781e283`) + **the adopted 18-patch
-  store** (`PATCHES` below; each patch's what-and-knob: the table below; each
-  patch's full record: [patches/README.md](patches/README.md)). The store replay
-  is proven byte-exact — pristine v1.4.2 + the store = the composed tree. The
+- **Engine**: TensorFold **v1.4.4** (commit `ede0ee294d`) + **the adopted
+  18-patch store** (`PATCHES` below; each patch's what-and-knob: the table
+  below; each patch's full record: [patches/README.md](patches/README.md)).
+  The store replay is proven byte-exact — pristine v1.4.4 + the store = the
+  composed tree (the re-anchored store; the 009 member rides header-only,
+  its substance absorbed into the 001 span). The
   fp8-pages marriage is upstream-native on this engine (#6250 landed the paged
   E4M3 path mainline). The v1.3.8 shared-expert overlap defect is held off by the
   **#5679 restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in
   local.sh). The served config's coherence markers: the boot witness probe
   `80cc3802…` (every qualified serve on this line carries it), 18 patches staged,
   `TF_KV_SHARE=` empty, the KV pool whole at 4100 pages.
-- **The v1.4.3 and v1.4.4 bumps are QUALIFIED and await the production
-  flip** (the user's): the v143val and v144val batteries passed every gate
-  on `d3229b7fd6` and `ede0ee294d` + the re-anchored store (the witness
-  identical both windows, the §2 gates all pass, hardmode 94 both, the
-  vision 4/4 both, the hostcache value carried over both — turn-2 TTFT
-  2 s vs the ~160 s re-prefill on the 250k shape; campaigns
-  20261215-205344 and 20261215-224304, the latter rc=0). The flip lands
-  both releases in one move.
+- **The v1.4.4 flip is LIVE on production** ((user), 2026-12-16): both
+  bumps qualified the day before (the v143val campaign-20261215-205344
+  and the v144val campaign-20261215-224304 rc=0 — the witness identical,
+  the §2 gates all pass, hardmode 94, the vision 4/4, the hostcache value
+  carried over), and the user moved production: the pin `ede0ee294d` + the
+  re-anchored store landed in the production repo, the restart ran through
+  the production repo's own cron path, and the live-8000 value check held
+  (turn-2 resume 1.6 s on the 52k shape; the engine lines resumed-at
+  51200/52541, hits climbing on real traffic).
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
   start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
   8001; the quality gates never touch 8000. The lifecycle is autonomous —

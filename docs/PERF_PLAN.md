@@ -1,20 +1,18 @@
 # Performance plan: closing the measured fronts
 
 > **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the
-> history, round 202, 2026-12-15)**: **THE BUMP ARC IS COMPLETE THROUGH
-> v1.4.4 — both bumps qualified (the v143val campaign-20261215-205344 and
-> the v144val campaign-20261215-224304 rc=0: the witness identical, the
-> §2 gates all pass, hardmode 94, the vision 4/4, the hostcache value
-> carried over both), production still runs v1.4.2; the flip is the user's.**
-> The open fronts now: **(a) the production flip decision** (the user's —
-> v1.4.4 is the newer qualified base; the flip lands both releases in one
-> move; the pin and the store are already staged in the head's local.sh),
-> **(b) the #8050 L2 eviction hints read** (the v1.4.4 fold carries them on
-> the decode path by default — the next battery's decode instruments are the
-> first measurement of the effect on our shape; no separate window while the
-> flip decision is open), and **(c) the EAQ-dense decision fronts the user**
-> (docs/DECISION_EAQ-dense-v3.md — the value bar MISSED, not promoted).
-> No window launches without a stage brief + the user's go.
+> history, round 202, 2026-12-16)**: **V1.4.4 IS LIVE ON PRODUCTION — the
+> (user) flip executed 2026-12-16: the pin `ede0ee294d` + the re-anchored
+> store landed in the production repo (7fc2ed8), the restart through the
+> production repo's own cron path rebuilt the image and serves it healthy
+> on 8000; the live value check held (turn-2 resume 1.6 s on the 52k shape,
+> the engine lines resumed-at 51200, hits climbing on real traffic).**
+> The open fronts now: **(a) the #8050 L2 eviction hints' effect on our
+> decode shape** (the v1.4.4 fold carries them by default — production now
+> serves them; the next battery's decode instruments are the measurement),
+> **(b) the EAQ-dense decision fronts the user** (docs/DECISION_EAQ-dense-v3.md
+> — the value bar MISSED, not promoted), and **(c) the v1.4.5+ release
+> watch** (docs/ECOSYSTEM.md). No window launches without a stage brief.
 
 > **UPDATED round 133 (2026-11-05, the ABSORB_MMA adoption — the Mia fold-in
 > arc closed)**: the chunk pair REJECTED (the warm-front granularity cost),

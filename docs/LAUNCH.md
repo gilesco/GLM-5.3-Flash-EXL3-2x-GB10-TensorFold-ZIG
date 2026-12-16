@@ -9020,3 +9020,39 @@ in the head's local.sh/scripts state the flip would serve).
 echo strings); the engine commit lines in campaign.log name
 `ede0ee29…` — the built image is v1.4.4 as intended. The phase's
 echo strings get the retarget fix before any reuse.
+
+## (round 202, cont. 49) V1.4.4 PROMOTED — PRODUCTION FLIPPED AND
+## LIVE-VERIFIED (2026-12-16, the user's call)
+
+The user moved production to v1.4.4. The flip:
+
+- **The store**: all 19 NNN members copied byte-identical from the
+  testing store into the production repo (both `patches/` and
+  `image/patches/`; the md5-verify loop read absolute paths on both
+  sides — the round-180 discipline). Production commit `7fc2ed8`.
+- **The pin**: `TF_COMMIT=ede0ee294d…` in the PRODUCTION repo's own
+  `scripts/local.sh` (git-ignored; the prior value backed up to
+  `/tmp/prod-local.sh.bak-v142`).
+- **The restart**: the manual `stop.sh` landed, and the production
+  repo's own autonomous-cron detected production down with no window
+  running and restarted it through the production repo's `start.sh`
+  within minutes — which ran `prepare` against the already-flipped
+  fingerprint (the new pin + the new store), rebuilt the image
+  (built 06:20), and served it healthy on 8000. The engine version
+  verified at the binary: `tensorfold-native 1.4.4` inside the serving
+  image; the `tensorfold verify` CLI present (the v1.4.3+ structural
+  marker). The serving config carried everything: the hostcache knobs
+  (`TF_GLM_HOST_CACHE=1`, `--prompt-cache-gib 4` — the container env
+  and the serve args both), the #5679 restore knobs, fp8 KV, 524288.
+- **The live value check on 8000** (read-only, the cont-44 pattern):
+  the 52,541-token planted conversation, turn 2 (resume) **1.6 s** vs
+  turn 1 (cold) 5.6 s; the context kept (`74213` both turns); the
+  engine lines `resumed at 51200`, and real production traffic already
+  resuming on the new engine (`hits 15→20` climbing in the log,
+  215k-token conversations resumed at 215,040 — the flip was live for
+  minutes and the giant-resume value is serving real sessions).
+
+**The bump arc closed**: v1.4.2 → v1.4.3 → v1.4.4, qualified and
+promoted. Production runs the v1.4.4 engine + the re-anchored store;
+the desk-gate discipline (seven catches this arc, zero windows burned
+on them) carried the whole rebase.
