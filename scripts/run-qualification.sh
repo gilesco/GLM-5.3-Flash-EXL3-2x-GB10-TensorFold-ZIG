@@ -3389,11 +3389,11 @@ except Exception as e:
 fi
 
 if want v144val && ! phase_done v144val; then
-  log "=== v144val (the nineteenth bump: v1.4.3 d3229b7fd6 — the" \
+  log "=== v144val (the twentieth bump: v1.4.4 ede0ee294d — the" \
     "request-start snapshots + TF_GLM_KEPT_SLOT land; the" \
     "re-anchored store rides; the hostcache value re-check)"
   P="$OUT/33-v144val.md"; : > "$P"
-  echo "# v144val (v1.4.3 d3229b7fd6 + the re-anchored store; the" \
+  echo "# v144val (v1.4.4 ede0ee294d + the re-anchored store; the" \
     "value: the hostcache giant-resume carries over; the safety:" \
     "the witness + hardmode + the needle grid)" >> "$P"
   echo "- the brief: docs/STAGE_BRIEF_v144val.md" >> "$P"
