@@ -110,7 +110,22 @@ read -r -a ARGS <<< "$(serve_args)"
 # per-rank and joins each rank's own tail
 ARGS+=("--tp" "$TP")
 rank0_flags=(--name "$SERVED_NAME" --host "$HOST" --port "$PORT")
-[[ -z "$API_KEY" ]] || rank0_flags+=(--api-key "$API_KEY")
+# The API-key mount (the v1.4.5 auth policy: a non-loopback bind refuses
+# without an API key). The FILE form keeps the secret off the serve line
+# (the serve line IS the container's ps output); `mount_args` is fully
+# assembled later — record the intent and append there. API_KEY (the
+# inline form) stays for the older engines.
+API_KEY_MOUNTED=""
+if [[ -n "$API_KEY_FILE" ]]; then
+  if [[ -f "$API_KEY_FILE" ]]; then
+    API_KEY_MOUNTED=1
+    rank0_flags+=(--api-key-file /run/tensorfold/api-key)
+  else
+    die "API_KEY_FILE=$API_KEY_FILE is set but the file is missing on this host"
+  fi
+elif [[ -n "$API_KEY" ]]; then
+  rank0_flags+=(--api-key "$API_KEY")
+fi
 [[ "$RECALL" != 1 ]] || rank0_flags+=(--recall)
 [[ -z "$PROMPT_CACHE_GIB" ]] || rank0_flags+=(--prompt-cache-gib \
   "$PROMPT_CACHE_GIB")
@@ -175,6 +190,11 @@ if [[ -n "${RANK_SECRET_FILE:-}" ]]; then
     die "RANK_SECRET_FILE=$RANK_SECRET_FILE is set but" \
       "the file is missing on this host"
   fi
+fi
+# The v1.4.5 auth policy's key mount (the intent recorded at the rank-0
+# flags above; mount_args is complete here).
+if [[ -n "$API_KEY_MOUNTED" ]]; then
+  mount_args+=(-v "$API_KEY_FILE:/run/tensorfold/api-key:ro")
 fi
 RANK1_ENV=(); RANK0_ENV=(); rank_env 1 RANK1_ENV; rank_env 0 RANK0_ENV
 RANK1_ENV+=("${RANK_SECRET_ARGS[@]}"); RANK0_ENV+=("${RANK_SECRET_ARGS[@]}")

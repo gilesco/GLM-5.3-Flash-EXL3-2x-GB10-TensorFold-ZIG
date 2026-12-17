@@ -189,6 +189,10 @@ CHAT_TEMPLATE="${CHAT_TEMPLATE:-effort-tail}"  # ADOPTED as the standing default
 SPILL_GIB="${SPILL_GIB:-}"       # --spill-gib on the server (v1.1.8): evicted kept states
                                  # are written to disk (one I/O worker) instead of dropped
 API_KEY="${API_KEY:-}"           # recommended; also required by upstream for --slide-style features
+# v1.4.5 auth policy: a NON-loopback --host refuses to bind without an API
+# key (--api-key-file FILE; owner-only, one line). When set it wins over
+# API_KEY (the secret never rides a command line).
+API_KEY_FILE="${API_KEY_FILE:-}"
 MEMORY_LIMIT_GB="${MEMORY_LIMIT_GB:-}"   # -> TENSORFOLD_CUDA_MEMORY_LIMIT_GB, empty: engine default
 
 # Decode-side packing knobs (shipped in v1.1.0; 4, 6, 8 or 16 bits; empty = 16/bf16).
