@@ -28,7 +28,10 @@ for e in manifest:
                     {"type": "text", "text": e[qkey]}]}]}
         req = urllib.request.Request(base + "/v1/chat/completions",
                                      data=json.dumps(body).encode(),
-                          headers={"Content-Type": "application/json"})
+                          headers={"Content-Type": "application/json",
+                                   **({"Authorization": "Bearer " +
+                                       os.environ["TF_API_KEY"]}
+                                      if os.environ.get("TF_API_KEY") else {})})
         try:
             with urllib.request.urlopen(req, timeout=600) as resp:
                 d = json.loads(resp.read())

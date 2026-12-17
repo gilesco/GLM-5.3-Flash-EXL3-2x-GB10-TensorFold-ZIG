@@ -74,6 +74,25 @@ command -v python3 >/dev/null || die "python3 is required"
 BENCH="$HOME/tool-eval-bench/.venv/bin/tool-eval-bench"
 [[ -x "$BENCH" ]] || die "tool-eval-bench not found at $BENCH"
 
+# THE API-KEY AUTH (the v1.4.5 policy; the v145val window-2 void is the
+# receipt): a non-loopback serve requires an API key, and EVERY probe here
+# (curl, python-urllib, the bench) must present it. A curl wrapper injects
+# the header once; the python probes read TF_API_KEY; the bench sites
+# thread TF_BENCH_KEY's flag. No key configured (an older engine or a
+# loopback serve): no header anywhere, no flag.
+AUTH_HEADER=()
+if [[ -n "${API_KEY_FILE:-}" && -f "$API_KEY_FILE" ]]; then
+  _k=$(tr -d "[:space:]\n" < "$API_KEY_FILE")
+  AUTH_HEADER=(-H "Authorization: Bearer $_k")
+  export TF_API_KEY="$_k"
+elif [[ -n "${API_KEY:-}" ]]; then
+  AUTH_HEADER=(-H "Authorization: Bearer $API_KEY")
+  export TF_API_KEY="$API_KEY"
+fi
+# The bench's own flag form (17 run sites thread it; empty = no flag).
+TF_BENCH_KEY="${TF_API_KEY:-}"
+curl() { command curl "$@" "${AUTH_HEADER[@]}"; }
+
 RUN_ID="campaign-$(date +%Y%m%d-%H%M%S)"
 OUT="results/$RUN_ID"; mkdir -p "$OUT"
 LOG="$OUT/campaign.log"
@@ -192,7 +211,11 @@ out, tag, url, prompt = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
 body = json.load(open(f"{out}/duel-{tag}-d0-2048.json")); body["stream"] = True
 req = urllib.request.Request(url + "/v1/chat/completions",
                              data=json.dumps(body).encode(),
-                             headers={"Content-Type": "application/json"})
+                             headers={"Content-Type": "application/json",
+                                      **({"Authorization": "Bearer "
+                                          + os.environ["TF_API_KEY"]}
+                                         if os.environ.get("TF_API_KEY")
+                                         else {})})
 t0 = time.monotonic(); gaps = []; prev = None; first = None
 try:
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -327,6 +350,7 @@ bench_cell() {     # the fixed matrix bench options against the running server
   # restart
   # with PARALLEL=4). The two stack: 2 bench scenarios × 4 server lanes.
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
     --format openai \
@@ -352,6 +376,7 @@ bench_perf() {     # $1 label, $2 dest, $3 client parallel (default 4) — the m
   local label="$1" dest="$2" clients="${3:-4}" report rc=0
   mkdir -p "$dest"
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
     --format openai \
@@ -2443,6 +2468,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v136val" --output-dir "$OUT/v134hm" --parallel 2 \
@@ -2657,6 +2683,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v137val" --output-dir "$OUT/v134hm" --parallel 2 \
@@ -2835,6 +2862,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v138val" --output-dir "$OUT/v138hm" --parallel 2 \
@@ -2978,6 +3006,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v1310val" --output-dir "$OUT/v138hm" --parallel 2 \
@@ -3126,6 +3155,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v142val" --output-dir "$OUT/v142hm" --parallel 2 \
@@ -3279,6 +3309,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v143val" --output-dir "$OUT/v143hm" --parallel 2 \
@@ -3448,6 +3479,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v144val" --output-dir "$OUT/v144hm" --parallel 2 \
@@ -3618,6 +3650,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v145val" --output-dir "$OUT/v145hm" --parallel 2 \
@@ -4829,6 +4862,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v140val" --output-dir "$OUT/v138hm" --parallel 2 \
@@ -4978,6 +5012,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v141val" --output-dir "$OUT/v141hm" --parallel 2 \
@@ -5154,6 +5189,7 @@ import json, sys
 try: print(json.load(sys.stdin)["data"][0]["id"])
 except Exception: print("")' 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "v138cand" --output-dir "$OUT/v138hm" --parallel 2 \
@@ -5417,7 +5453,9 @@ body = {"model": os.environ["OS_MODEL"],
 req = urllib.request.Request(
   os.environ["OS_URL"],
   data=json.dumps(body).encode(),
-  headers={"Content-Type": "application/json"})
+  headers={"Content-Type": "application/json",
+           **({"Authorization": "Bearer " + os.environ["TF_API_KEY"]}
+              if os.environ.get("TF_API_KEY") else {})})
 t0 = time.time(); deltas = []; last = None
 try:
     with urllib.request.urlopen(req, timeout=300) as r:
@@ -5556,7 +5594,9 @@ def post(messages, max_tokens):
             "max_tokens": max_tokens, "temperature": 0}
     req = urllib.request.Request(url,
         data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"})
+        headers={"Content-Type": "application/json",
+                 **({"Authorization": "Bearer " + os.environ["TF_API_KEY"]}
+                    if os.environ.get("TF_API_KEY") else {})})
     t0 = time.time()
     r = json.load(urllib.request.urlopen(req, timeout=600))
     return r, time.time() - t0
@@ -5824,6 +5864,7 @@ import json, sys
 try: print(json.load(sys.stdin)[\"data\"][0][\"id\"])
 except Exception: print(\"\")" 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "denseval" --output-dir "$OUT/dv-hm" --parallel 2 \
@@ -5837,6 +5878,7 @@ except Exception: print(\"\")" 2>/dev/null) || model=""
   mkdir -p "$OUT/dv-n"
   NRC=0
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
     --format openai --tokenizer "$MODEL_ID" \
@@ -6123,6 +6165,7 @@ import json, sys
 try: print(json.load(sys.stdin)['data'][0]['id'])
 except Exception: print('')" 2>/dev/null) || model=""
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT" --model "$model" \
     --format openai --tokenizer "$MODEL_ID" --hardmode \
     --label "hostcacheval" --output-dir "$OUT/hc-hm" --parallel 2 \
@@ -6137,6 +6180,7 @@ except Exception: print('')" 2>/dev/null) || model=""
   mkdir -p "$OUT/hc-n"
   NRC=0
   PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
     --format openai --tokenizer "$MODEL_ID" \
