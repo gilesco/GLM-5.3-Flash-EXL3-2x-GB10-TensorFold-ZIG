@@ -988,3 +988,66 @@ re-copy, which is our resume path's cost center after the keep).
 
 **No bump decision made** — this desk-read is the bump brief's evidence
 base if the (user) asks for the v1.4.3 window.
+
+## v1.4.5 released (2026-12-17) — the release check + the store-territory desk-read
+
+**The release**: TensorFold v1.4.5 (`c922e1398`, cut from `52cfdec77ec`),
+published 2026-12-17 16:17 — one day and ~35 min after v1.4.4. The notes
+claim **5,051 commits / 1,244 PRs** since v1.4.4; "Upgrade Requirements —
+None. Existing configurations, checkpoints, and API clients upgrade in
+place." Every default path claimed 100% bit-exact.
+
+**The three round-141-cont-50 headline expectations: WITHDRAWN — none is
+v1.4.5's** (the read-verified disposition):
+- **#2843 (the EXL3 grouped-experts decode-grid fix)**: real, shipped in
+  the **1.2.9** era ("decode no longer launches three quarters of its grid
+  empty"; `experts.zig` re-pinned for it in #3011). Long since folded into
+  main — our line has served its substance since the v1.2.x promotions.
+- **#2856 (the batched shared MTP drafts)**: real, shipped in **1.4.1**
+  ("shared rounds batch MTP drafts across streams while retaining each
+  stream's sampling rule"). Already in our v1.4.2+ bases.
+- **#3064 (paged FP8 KV)**: **does not exist anywhere in the 9,869-line
+  CHANGELOG or the notes**. The closest named items are inkling2's and
+  Flash Next's opt-in FP8-KV contracts — neither GLM, neither our mode.
+  (Our fp8 KV × `TF_KV_PAGES` marriage remains the #6250 mainline path,
+  upstream-native since the round-133 marriage.)
+
+**What v1.4.5 actually carries** (the notes' own sections): the
+DeepSeek-V4.1 Metal release support + the 96 GB Mac readiness; the
+"Exactness-First Performance, Caching & Self-Tuning Core"; the NVMe KV
+brain / CoW prefix tree / KV transfer lease contracts; the speculative
+tree + ranked grammar verification; the CLI live subcommand dispatch
+(run/setup/doctor/estimate/top); the loopback-vs-network auth policy
+with `--require-api-key`; the **unbounded core stream concurrency**
+(`--parallel 0|auto|unlimited` — replaces the hardcoded small-stream
+ceilings in core CLI, auto-fit, KV pool ownership, lane admission).
+
+**For OUR line (the GLM CUDA serving path)**: one fix and the rest
+beside-us work:
+- **The GLM CUDA warm-turn handling fix (#6628)** — the warm-turn
+  snapshot/cache reuse fix with host-snapshot regression coverage. Our
+  multi-turn territory; rides the engine default.
+- GLM Metal items (the vision head packing, the TFQ template
+  consolidation, the F32 activations) — Metal, not our CUDA line.
+- DeepSeek-V4.1 / Qwen4 / FlashNext CUDA kernels — other families.
+- The desk-read of the store territory: the delta touches 165
+  GLM/CUDA/server files (+12.5k/−0.9k of the +232k total), and only
+  THREE files our store members own — `cuda_engine.zig` (1 line: the
+  drain refactor `cuda.completion.drain(...)` replacing the bare
+  synchronize in `deinit`), `cuda_native.zig` (the shard import
+  removal + the `warm_quiet`/`warm_usable` constants — the #6628
+  warm-turn fix's wiring), `config.zig` (the JSON-validation refactor:
+  `u32Field`/`optInt` bounds-checking replaces the bare int casts —
+  the 017-topk4b member's territory). The overlap is small and
+  mechanical; the three-way fold is staged (the compose-v145).
+
+**The staging decision (the bump protocol, the round-141 cont. 50
+shape)**: the release is out — rebase. The compose-v145 folds the
+v1.4.5 delta onto the compose-v144 final (the same three-way method:
+A = the compose-v144 state, B = v1.4.4 pristine, C = v1.4.5 pristine;
+799 files merged clean on the v144 fold yesterday), the round-trip
+against pristine `c922e1398`, the desk-gate build, the v145val battery
+(the §2 gates + hardmode ≥ 94 + the vision suite + the hostcache value
+re-check + the two new-behavior watches: the auth policy vs our rank
+traffic and the `--parallel` replacement vs our serve line's memory
+arithmetic). The window launches last.
