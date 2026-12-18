@@ -82,7 +82,7 @@ BENCH="$HOME/tool-eval-bench/.venv/bin/tool-eval-bench"
 # loopback serve): no header anywhere, no flag.
 AUTH_HEADER=()
 if [[ -n "${API_KEY_FILE:-}" && -f "$API_KEY_FILE" ]]; then
-  _k=$(tr -d "[:space:]\n" < "$API_KEY_FILE")
+  _k=$(tr -d "[:space:]" < "$API_KEY_FILE")
   AUTH_HEADER=(-H "Authorization: Bearer $_k")
   export TF_API_KEY="$_k"
 elif [[ -n "${API_KEY:-}" ]]; then
