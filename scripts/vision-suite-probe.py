@@ -7,13 +7,17 @@ the side-by-side.
 """
 import base64
 import json
+import os
 import sys
 import urllib.request
 
 base, outp = sys.argv[1].rstrip("/"), sys.argv[2]
 manifest = json.load(open("assets/vision/manifest.json"))
+_a = {"Authorization": "Bearer " + os.environ["TF_API_KEY"]} \
+    if os.environ.get("TF_API_KEY") else {}
 mid = json.load(urllib.request.urlopen(
-    base + "/v1/models", timeout=10))["data"][0]["id"]
+    urllib.request.Request(base + "/v1/models", headers=_a),
+    timeout=10))["data"][0]["id"]
 print("model:", mid)
 R = []
 for e in manifest:
