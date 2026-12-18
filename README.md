@@ -44,6 +44,15 @@ nothing but docker, ssh and the NVIDIA driver.
   the production repo's own cron path, and the live-8000 value check held
   (turn-2 resume 1.6 s on the 52k shape; the engine lines resumed-at
   51200/52541, hits climbing on real traffic).
+- **The v1.4.5 bump is QUALIFIED and awaits the flip decision** (the
+  user's; 2026-12-18): the v145val battery passed every substantive gate
+  on `c922e1398` + the re-anchored store (the witness identical — the
+  twenty-second consecutive, the §2 gates all pass, hardmode 94 ×2, the
+  hostcache value carried over: turn-2 2 s vs 159 s on the 250k shape;
+  campaign-20261218-223757), and the v1.4.5 **auth policy is wired end to
+  end** (`API_KEY_FILE` + the authenticated probes — the two instrument
+  voids it cost are the bump checklist's newest member). The vision suite
+  rides the fixed probe (`627da5f`).
 - **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
   start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
   8001; the quality gates never touch 8000. The lifecycle is autonomous —
