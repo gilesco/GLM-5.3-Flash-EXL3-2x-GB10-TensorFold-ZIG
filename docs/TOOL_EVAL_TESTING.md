@@ -1439,6 +1439,17 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.5 BUMP QUALIFIED** (round 202 cont. 50,
+  2026-12-17/18): the v145val arc cost two instrument voids on the NEW
+  auth policy (the boot refusal; then the probes' 401s) before the
+  substance qualified (campaign-20261218-223757): the witness identical
+  (the twenty-second consecutive), the §2 gates all pass, hardmode
+  94 ×2, the hostcache value carried over (turn-2 2 s vs 159 s). The
+  auth wiring (API_KEY_FILE + the probe threading) is now part of the
+  bump checklist. The vision 401 was the probe's own /v1/models fetch —
+  fixed. The v1.4.6 fold stages next (the release check: none of the
+  three round-141-cont-50 expectations is v1.4.6's either; the store
+  territory overlap is ZERO member files).
 - [x] **V1.4.4 PROMOTED — PRODUCTION LIVE** (round 202 cont. 49,
   2026-12-16, the user's call): the store synced byte-identical into
   the production repo (7fc2ed8), the pin `ede0ee294d` in the
