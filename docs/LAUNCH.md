@@ -9056,3 +9056,44 @@ The user moved production to v1.4.4. The flip:
 promoted. Production runs the v1.4.4 engine + the re-anchored store;
 the desk-gate discipline (seven catches this arc, zero windows burned
 on them) carried the whole rebase.
+
+## (round 202, cont. 50) THE V145VAL ARC: THREE WINDOWS, TWO INSTRUMENT
+## VOIDS, THE AUTH WIRING — AND THE QUALIFICATION (2026-12-17/18)
+
+The v1.4.5 bump cost two voided windows on the NEW auth policy before
+qualifying on the third run's substance:
+
+- **Window 1 (campaign-20261217-170449)**: REFUSED at boot — the v1.4.5
+  loopback-auth policy rejects a non-loopback bind without an API key
+  (the release notes' "loopback-vs-network startup auth policy"; our
+  serve binds 0.0.0.0 because opencode connects over the LAN — the
+  established connection from 172.21.1.74 is the receipt).
+- **The wiring**: `API_KEY_FILE` in config.sh + start.sh's
+  `--api-key-file` mount (the secret never rides the serve line); the
+  key generated once on the head (owner giles after the w720038 death
+  — root-owned 600 killed the campaign in 1 s via set -e); the client
+  key staged in opencode's provider config on the agent host.
+- **Window 2 (campaign-20261217-174213)**: VOID on the instruments'
+  401s — the engine enforced the key correctly; the probes didn't
+  present it. The threading: the curl wrapper (84 sites), the python
+  probes' TF_API_KEY, the 17 bench sites' --api-key flag.
+- **Window 3 (w720038)**: died in 1 s — the key file was root-owned;
+  the campaign (giles) couldn't read it. Fixed: chown giles:giles.
+- **Window 4 (campaign-20261218-223757)**: the substance QUALIFIED —
+  **the witness `80cc3802…` IDENTICAL** (the twenty-second
+  consecutive), **§2 gates g1–g5 ALL PASS**, **hardmode 94 ×2**, the
+  **hostcache value carried over** (turn-2 TTFT **2 s** vs turn-1
+  cold 159 s; the context kept). The one FAIL was the vision suite's
+  **401 on its own /v1/models fetch** — the last unthreaded probe
+  site, fixed (`627da5f`); the v1.4.6 staging reuses the wired suite.
+
+**The v1.4.5 receipts**: the #6628 warm-turn fix + the deinit drain
+refactor + the config bounds-hardening ride the engine; the auth
+policy is the one behavioral change our serve line had to adopt (the
+loopback_auth.zig module — unchanged in v1.4.6, the wiring carries).
+
+**The desk-gate ledger for the arc**: desk-v145 GREEN first try; the
+instruments cost two voids, the engine zero — the bump protocol's
+compile-gate discipline held; the auth threading is the new member of
+the bump checklist (any future engine version that moves the auth
+policy re-runs it).
