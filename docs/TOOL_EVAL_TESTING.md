@@ -1439,6 +1439,16 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.6 BUMP QUALIFIED** (round 202 cont. 51,
+  2026-12-19): the cheapest fold of the arc — the compose three-way
+  merged 1,300 files clean with zero conflicts, the round-trip GREEN
+  first try with ZERO member-file overlap, the auth module unchanged,
+  the compile gate GREEN first try — and the v146val battery passed
+  every gate (campaign-20261218-234652, rc=0): the witness identical
+  (the twenty-third consecutive), the §2 gates all pass, hardmode
+  94 ×2, the vision 4/4 on the authenticated probe, the hostcache
+  value carried over (turn-2 2 s vs 162 s). v1.4.5 and v1.4.6 are
+  both qualified awaiting the user's flip decision.
 - [x] **THE V1.4.5 BUMP QUALIFIED** (round 202 cont. 50,
   2026-12-17/18): the v145val arc cost two instrument voids on the NEW
   auth policy (the boot refusal; then the probes' 401s) before the
