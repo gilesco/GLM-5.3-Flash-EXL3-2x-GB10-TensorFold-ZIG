@@ -9097,3 +9097,34 @@ instruments cost two voids, the engine zero — the bump protocol's
 compile-gate discipline held; the auth threading is the new member of
 the bump checklist (any future engine version that moves the auth
 policy re-runs it).
+
+## (round 202, cont. 51) V146VAL QUALIFIED — THE TWENTY-SECOND BUMP
+## HOLDS EVERY GATE, RC=0 CLEAN (2026-12-19, campaign-20261218-234652)
+
+The v1.4.6 bump qualified on the first window — the cheapest of the
+arc, as the release check promised:
+
+- **The witness `80cc3802…` IDENTICAL** — the TWENTY-THIRD consecutive.
+- **§2 gates g1–g5 ALL PASS**; **hardmode 94 ×2**; **the vision suite
+  4/4** (the authenticated probe works — the window-4 instrument fix
+  carried).
+- **The hostcache value carried over**: turn-2 TTFT **2 s** vs turn-1
+  cold 162 s on the 249,752-token conversation; the context kept.
+- The window wrapped **rc=0**; production restored healthy after 85 s
+  of the health wait; load 113 s (first load after prepare).
+
+**The v1.4.6 fold's shape** (the arc's cheapest): the compose-v146
+three-way merged 1,300 files CLEAN with ZERO conflicts — the first
+fully-automatic fold; the round-trip GREEN FIRST TRY with ZERO
+member-file overlap (no regen at all); the auth module UNCHANGED
+(the API-key wiring carried); the compile gate GREEN first try
+(desk-v146). The per-phase prefill/decode metrics (#10413), the
+single-prefix prompt cache forget (#10095), the in-flight prefix
+coalescing (#10093), and the KV page compression codec ride the
+engine; the three stale headline expectations (the #2843/#2856/#3064
+class) were absent from the release notes a THIRD time.
+
+**The bump-arc state**: v1.4.4 is live on production; v1.4.5 and
+v1.4.6 are BOTH qualified and awaiting the user's flip decision
+(the flip lands both releases in one move — the pin `f9e247adf` +
+the unchanged store are already staged).
