@@ -1439,6 +1439,14 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.7 FLIP LANDED** (round 203, 2026-12-20): the user
+  completed the restart by hand after the flip's stop cut the session
+  and the auth port's deleted `API_KEY` declaration killed the crash
+  net's every tick (round 203's LAUNCH entry carries the post-mortem).
+  Verified live: engine `1.4.7` at the binary on both ranks,
+  `Auth: key-protected` on 8000 (200 with the key / 401 without), the
+  prompt-cache store kept 3 states across the restart, real traffic
+  landing 200s. The bump arc is closed through v1.4.7.
 - [x] **THE V1.4.7 BUMP QUALIFIED** (round 202 cont. 52,
   2026-12-20): the v147val battery passed every gate on the first
   window (campaign-20261219-235655, rc=0): the witness identical

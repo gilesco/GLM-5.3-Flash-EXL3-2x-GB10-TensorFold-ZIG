@@ -1,13 +1,12 @@
 # Performance plan: closing the measured fronts
 
 > **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the
-> history, round 202, 2026-12-20)**: **THE BUMP ARC IS COMPLETE THROUGH
-> v1.4.7 — v1.4.4 is live on production; v1.4.5/v1.4.6/v1.4.7 are ALL
-> qualified (the v147val campaign-20261219-235655 rc=0: the witness
-> identical — the twenty-fourth consecutive, the §2 gates all pass,
-> hardmode 94, the vision 4/4, the hostcache value carried); the flip is
-> the user's — it lands all three releases in one move (the pin beb7f1f4e
-> + the re-anchored store are already staged).**
+> history, round 203, 2026-12-20)**: **THE BUMP ARC IS CLOSED THROUGH
+> v1.4.7 — production serves v1.4.7 LIVE (the user's flip landed: the
+> engine 1.4.7 at the binary on both ranks, Auth: key-protected on 8000,
+> the prompt-cache store kept 3 states across the restart; the
+> comparisons against the v1.4.4 baseline now run testing-vs-production
+> native-vs-native as before).**
 > The open fronts now: **(a) the production flip decision** (the user's —
 > v1.4.6 is the newest qualified base; the auth wiring and the store carry
 > unchanged), **(b) the #8050 L2 eviction hints' effect on our decode

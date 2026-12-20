@@ -44,16 +44,18 @@ nothing but docker, ssh and the NVIDIA driver.
   the production repo's own cron path, and the live-8000 value check held
   (turn-2 resume 1.6 s on the 52k shape; the engine lines resumed-at
   51200/52541, hits climbing on real traffic).
-- **The v1.4.7 flip is STAGED and verified; production restart is the
-  user's manual action** (round 203, 2026-12-20): the flip's stop cut the
-  session (opencode is served by production), the crash net then failed
-  every tick on the auth port's deleted `API_KEY` declaration (fixed:
-  the declaration restored, the duplicate elif removed; DRY_RUN
-  verifies the api-key mount + flag on both ranks), the failsafe
-  spark-vllm served opencode meanwhile; the maintenance pause is SET and
-  the user's start + pause-rm completes the flip.
-- **The v1.4.5, v1.4.6 and v1.4.7 bumps are QUALIFIED and await the
-  flip decision** (the user's; 2026-12-20 — one flip lands all three;
+- **The v1.4.7 flip is LIVE on production** ((user), round 203,
+  2026-12-20): the pin `beb7f1f4e` + the re-anchored store + the API-key
+  auth wiring landed in the production repo; the flip's stop cut the
+  session once (the auth port had deleted config.sh's `API_KEY`
+  declaration — the crash net died unbound on every tick until the
+  restore; round 203's entry carries the post-mortem), the user started
+  the failsafe spark-vllm, then completed the restart by hand: engine
+  `1.4.7` at the binary on both ranks, `Auth: key-protected` on 8000
+  (200 with the key, 401 without), the prompt-cache store kept 3 states
+  across the restart, real traffic landing 200s.
+- **The bump arc is CLOSED through v1.4.7: all three bumps are LIVE**
+  (the flip landed 2026-12-20 — see above;
   the v147val battery qualified on the first window: the witness
   identical, the §2 gates all pass, hardmode 94 ×2, the vision 4/4,
   the hostcache value carried over; the #10317 GLM multi-fill rides
