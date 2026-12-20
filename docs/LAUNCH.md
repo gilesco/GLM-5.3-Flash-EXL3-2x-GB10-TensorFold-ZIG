@@ -9296,3 +9296,40 @@ DRY_RUN before window 1; the failure was in the phase BODY's serve
 calls, not the gates — the replay class here is the keyless-curl
 refusal (the bench's own probe printed the 401; the receipt names it).
 Relaunch: `cardbattery summary` after the commit lands.
+
+## (round 204 cont.) THE CARD BATTERY QUALIFIED ON THE RETRY — THE
+## README HEADLINE CARD RE-RENDERED ON THE LIVE V1.4.7 ENGINE
+## (2026-12-20, campaign-20261220-153140, rc=0)
+
+The cardbattery window, after the round-204 key-threading fix:
+
+- **Part 1, the battery (perf long + hardmode, parallel 2)**: exit 0,
+  run `…424591a3` — **Quality 94/100 (204/218)** on tool-eval-bench
+  3.2.1; the long-grid cells: prefill **1,536-1,583 tok/s** flat
+  across depths (the d131072 c1 second pass 88,412 is the cached
+  repeat — the grid prints cold and cached per depth), decode
+  **54.9→51.8 tok/s** at 128K, TTFT cold at 128K **85.2 s / cached
+  1.6 s**.
+- **Part 2, the needle (20 cells, parallel 1, thinking-on)**: exit 0,
+  run `…89d1c5d5` — **retrieval 100.0% (20/20)**, effective context
+  ~522,240 tokens, completion 100%. The engine logged the known
+  max_tokens-while-thinking note on truncated cells (the grader
+  retries at 2048; the receipt carries the engine delta).
+- **The card**: the phase SKIPPED the stitch (the bench wrote no
+  `result.json` side-file for part 2 — the same shape as the 12-08
+  run; the run id was in the bench log only). Rendered DESK-SIDE from
+  the stored sessions — `card --run <battery> --run <needle>`: the
+  card is CLEAN (zero NOT-MEASURED sections) and carries **94/100 ★
+  · prefill 1,536 · TTFT 85.2/1.6 · needle 20/20 at ~510K effective**.
+  `docs/results-card.svg` + the README speed row re-dated (decode
+  54.9 tok/s, prefill 1,536 tok/s, TTFT 85.2 s cold / 1.6 s cached).
+- **The phase fix**: the needle run-id parse now FALLS BACK to the
+  `run_saved` event in the bench log when the json side-file is
+  absent (desk-verified against the actual failed log; the card
+  stitch will not depend on the bench's optional side-file again).
+- Production restored healthy on every exit path; the witness
+  question does not arise (the battery''s greedy arms are the
+  witness carrier and the §2 phase did not run — the card battery
+  measures, it does not gate).
+
+**The standing card is now the LIVE v1.4.7 engine''s numbers.**
