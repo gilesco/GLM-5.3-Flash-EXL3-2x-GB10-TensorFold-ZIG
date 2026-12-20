@@ -9128,3 +9128,38 @@ class) were absent from the release notes a THIRD time.
 v1.4.6 are BOTH qualified and awaiting the user's flip decision
 (the flip lands both releases in one move — the pin `f9e247adf` +
 the unchanged store are already staged).
+
+## (round 202, cont. 52) V147VAL QUALIFIED — THE TWENTY-THIRD BUMP
+## HOLDS EVERY GATE, RC=0 CLEAN (2026-12-20, campaign-20261219-235655)
+
+The v1.4.7 bump qualified on the first window:
+
+- **The witness `80cc3802…` IDENTICAL** — the TWENTY-FOURTH consecutive.
+- **§2 gates g1–g5 ALL PASS**; **hardmode 94 ×2**; **the vision suite
+  4/4** (the authenticated probe steady).
+- **The hostcache value carried over**: turn-2 TTFT **2 s** vs turn-1
+  cold 160 s; the context kept.
+- The window wrapped **rc=0**; production restored healthy.
+- A serve-line note carried: the boot line reads 3,996 pages / "enough
+  for 3" (the pre-load estimate with the drafter resident) while the
+  post-load value-check line reads the familiar 4,100 pages / "enough
+  for 4" — the same pair of lines every window has printed since the
+  hostcache adoption; the funded pool is unchanged.
+
+**The v1.4.7 fold's shape**: the compose three-way merged 1,475 files
+clean with 2 conflicts resolved fork-primary (the engine deinit keeps
+our shared_side guard beside the drain line; the snapshot-host keeps
+our expectSamePrefix8 checker); the round-trip GREEN; two member
+regens (001/003 — the TF_GLM_MULTI_FILL wiring drifted their
+contexts); the compile gate GREEN first try (desk-v147). The
+**GLM multi-fill CUDA support (#10317)** — one pass over several
+streams' pieces — is the release's serving-path item for our line,
+riding the engine beside our members.
+
+**The bump-arc state**: v1.4.4 is live on production; **v1.4.5,
+v1.4.6 and v1.4.7 are ALL qualified** and awaiting the user's flip
+decision (the flip lands all three releases in one move — the pin
+`beb7f1f4e` + the re-anchored store are already staged). Upstream is
+releasing daily (five releases in nine days: v1.4.3→v1.4.7); the
+fold discipline held every time — the arc's window cost per release:
+1, 1, 1(first-try desk), 1(first-try desk).
