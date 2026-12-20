@@ -14,17 +14,17 @@
 the user's flip landed all three qualified releases in one move; the
 engine answers `1.4.7` at the binary, `Auth: key-protected` on 8000,
 the prompt-cache store kept 3 states across the restart)**: the engine is TensorFold
-**v1.4.4** qualified on `ede0ee294d` + the
+**v1.4.7** live on production (`beb7f1f4e`) + the
 **adopted 18-patch store re-anchored** (the round-trip proven byte-exact —
-pristine v1.4.3 + the store = the composed tree; the compile gate GREEN
-after six desk-side catches, zero windows burned). The v143val battery
+pristine v1.4.7 + the store = the composed tree; the 001/003
+regens rode the multi-fill wiring). The v143val battery
 QUALIFIED (campaign-20261215-205344): the witness `80cc3802…` IDENTICAL
-— the TWENTIETH consecutive, the §2 gates ALL PASS, hardmode 94 on the
+— the TWENTY-FOURTH consecutive, the §2 gates ALL PASS, hardmode 94 on the
 v3.2.0 frame, the vision 4/4, and the hostcache giant-resume value
 carried over: the 249,752-token conversation's turn-2 TTFT **2 s** vs
 the 160 s re-prefill (the funded host store rides the new base
-unchanged). Production still runs v1.4.2 (`4781e283`) until the user's
-flip; the v1.4.4 fold (`ede0ee29`) stages next.
+unchanged). Production serves v1.4.7 LIVE — the bump arc is closed
+through v1.4.7.
 
 **The prior state (round 202 cont. 21, 2026-12-10: the eighteenth bump
 v1.4.2 promoted)**: the engine is TensorFold

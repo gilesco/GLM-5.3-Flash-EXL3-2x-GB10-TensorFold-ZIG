@@ -1,5 +1,11 @@
 # Test plan: raise the context to 512K (math first, then a ladder)
 
+> **2026-12-20: the grid re-qualified through v1.4.7** — the v147val
+> battery (campaign-20261219-235655) carried the needle grid and the
+> §2 gates on the v1.4.7 engine, the witness `80cc3802…` identical
+> (the TWENTY-FOURTH consecutive); production serves v1.4.7 live
+> (the flip landed round 203). The 524,288 window stands.
+
 > **2026-12-10: the FULL needle grid — including the 522K column — now reads
 > 20/20 at 100% on the promoted v1.4.2 + the copy-out store** (the sharequal
 > battery, campaign-20261209-104616; the v142val battery

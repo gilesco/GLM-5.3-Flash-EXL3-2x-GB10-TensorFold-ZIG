@@ -3591,7 +3591,7 @@ fi
 
 
 if want v145val && ! phase_done v145val; then
-  log "=== v145val (the twentieth bump: v1.4.4 ede0ee294d — the" \
+  log "=== v145val (the twenty-first bump: v1.4.5 c922e1398 — the" \
     "request-start snapshots + TF_GLM_KEPT_SLOT land; the" \
     "re-anchored store rides; the hostcache value re-check)"
   P="$OUT/33-v145val.md"; : > "$P"
@@ -3763,7 +3763,7 @@ fi
 
 
 if want v146val && ! phase_done v146val; then
-  log "=== v146val (the twentieth bump: v1.4.4 ede0ee294d — the" \
+  log "=== v146val (the twenty-second bump: v1.4.6 f9e247adf — the" \
     "request-start snapshots + TF_GLM_KEPT_SLOT land; the" \
     "re-anchored store rides; the hostcache value re-check)"
   P="$OUT/33-v146val.md"; : > "$P"
@@ -3936,7 +3936,7 @@ fi
 
 
 if want v147val && ! phase_done v147val; then
-  log "=== v147val (the twentieth bump: v1.4.4 ede0ee294d — the" \
+  log "=== v147val (the twenty-third bump: v1.4.7 beb7f1f4e — the" \
     "request-start snapshots + TF_GLM_KEPT_SLOT land; the" \
     "re-anchored store rides; the hostcache value re-check)"
   P="$OUT/33-v147val.md"; : > "$P"

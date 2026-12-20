@@ -1847,6 +1847,12 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
 
 ## Open items — round 202 cont. 22 (2026-12-10)
 
+> **(round 203 reconciliation, 2026-12-20)**: the "awaiting the flip"
+> clauses in the dated entries below are RECEIPTS — the flip landed
+> round 203 (production serves v1.4.7 live; the bump arc closed). The
+> v1.4.5/v1.4.6/v1.4.7 entries stand as qualified receipts, not open
+> work.
+
 - [x] **THE ONE-SYNCVAL A/B CLOSED IN-BAND** (round 202 cont. 22,
   campaign-20261210-150814): the witness `80cc3802…` IDENTICAL on all
   three arms, the §2 gates ALL PASS, the vision 4/4, the value bracket
@@ -1855,8 +1861,9 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   value the v142val battery's own def1 arm read — the arm spread, not
   a lever effect). `TF_GLM_DFLASH2_ONE_SYNC` STAYS UNSET; the
   #5414 wait-reduction is not measurable on our shape.
-- [ ] **THE FOUR v1.4.2 OPT-IN LEVERS — BRIEFED, AWAITING THE USER'S PICKS**
-  (the desk-check at the v1.4.2 tag, no window spent): `TF_GLM_DFLASH2_ONE_SYNC`
+- [x] **THE FOUR v1.4.2 OPT-IN LEVERS — RESOLVED** (two A/B'd in-band
+  and two desk-closed; the v1.4.2 base is retired anyway — production
+  serves v1.4.7): `TF_GLM_DFLASH2_ONE_SYNC`
   engages on our DFlash2 serve (the brief docs/STAGE_BRIEF_one-syncval.md —
   the ITL/steady-state A/B, the round-141 three-arm shape);
   `TF_GLM_REQUEST_STARTS` composes with the copy-out store (the brief

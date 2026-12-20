@@ -7,12 +7,10 @@
 > the prompt-cache store kept 3 states across the restart; the
 > comparisons against the v1.4.4 baseline now run testing-vs-production
 > native-vs-native as before).**
-> The open fronts now: **(a) the production flip decision** (the user's —
-> v1.4.6 is the newest qualified base; the auth wiring and the store carry
-> unchanged), **(b) the #8050 L2 eviction hints' effect on our decode
+> The open fronts now: **(a) the #8050 L2 eviction hints' effect on our decode
 > shape** (carried since v1.4.4; the next battery's decode instruments are
-> the measurement — no separate window while the flip decision is open),
-> and **(c) the EAQ-dense decision fronts the user**
+> the measurement — the cardbattery window running now provides them),
+> and **(b) the EAQ-dense decision fronts the user**
 > (docs/DECISION_EAQ-dense-v3.md — the value bar MISSED, not promoted).
 > No window launches without a stage brief.
 

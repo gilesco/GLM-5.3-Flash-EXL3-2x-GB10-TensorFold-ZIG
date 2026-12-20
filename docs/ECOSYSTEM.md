@@ -989,6 +989,26 @@ re-copy, which is our resume path's cost center after the keep).
 **No bump decision made** — this desk-read is the bump brief's evidence
 base if the (user) asks for the v1.4.3 window.
 
+## v1.4.6 and v1.4.7 released (2026-12-18/19) — the release checks
+
+- **v1.4.6** (`f9e247adf`, 2026-12-18): qualified on the FIRST window
+  (the v146val campaign-20261218-234652 rc=0) — the compose merged
+  1,300 files clean with ZERO conflicts, the round-trip GREEN first
+  try, the desk-gate build GREEN first try; the witness identical
+  (the twenty-third consecutive), the §2 gates all pass, hardmode
+  94 ×2, the vision 4/4, the hostcache value carried. The cheapest
+  fold of the arc.
+- **v1.4.7** (`beb7f1f4e`, 2026-12-19 23:14, 384 commits/93 changelog
+  entries since v1.4.6): qualified on the FIRST window (the v147val
+  campaign-20261219-235655 rc=0) — the multi-fill CUDA support
+  (#10317) rides; the witness identical (the twenty-fourth
+  consecutive), the §2 gates all pass, hardmode 94 ×2, the vision
+  4/4, the hostcache value carried. The three round-141-cont-50
+  headline expectations were absent from the release notes a FOURTH
+  time (the withdrawal stands). The flip LANDED round 203 —
+  production serves v1.4.7 live; the bump arc is closed through
+  v1.4.7.
+
 ## v1.4.5 released (2026-12-17) — the release check + the store-territory desk-read
 
 **The release**: TensorFold v1.4.5 (`c922e1398`, cut from `52cfdec77ec`),

@@ -9211,3 +9211,48 @@ once 8000 answers, `rm /tmp/autonomous-maintenance.pause` to re-arm the
 net (if the start fails, rm the pause and the net retries within 5 min).
 Note: production now ENFORCES the API key (the v1.4.5+ policy) —
 opencode's provider carries it; key-less clients get 401.
+
+## (round 203 cont.) THE FLIP COMPLETED BY THE USER — PRODUCTION SERVES
+## V1.4.7 LIVE; VERIFIED AGAINST THE RUNNING ENGINE (2026-12-20)
+
+The (user) completed the handover steps: the spark-vllm failsafe stopped,
+the production `./scripts/start.sh` ran clean, the maintenance pause
+removed (the crash net re-armed). The live verification, against the
+RUNNING engine (not a desk read):
+
+- **`tensorfold-native 1.4.7`** at the binary; both ranks up
+  (`glm53-native-tf` on the head AND the worker).
+- **`Auth: key-protected on http://0.0.0.0:8000`** — the v1.4.5+
+  policy enforcing on production for the first time: **200 with the
+  key, 401 without**; the container argv carries
+  `--api-key-file /run/tensorfold/api-key` beside
+  `--host 0.0.0.0 --port 8000` (the identity intact).
+- **The prompt-cache store SURVIVED the restart**: the boot line reads
+  `kept 3; 3 states`; the hits counter climbed 92→97 through the
+  session's own traffic. NARROWER FACT: the first post-restart request
+  read `resumed at 0` — the store persists but a CROSS-RESTART HIT is
+  not yet receipted; the cross-restart resume row narrows to the
+  resume, not the store's persistence (the README's Resume row now
+  says exactly that).
+- The boot line's `libtfvideo.so` note dispositioned: it appears in
+  receipts back to campaign-20261115 — the long-standing
+  optional-video-library note (image vision is what every suite
+  tests; the vision suite passed 4/4 on this exact config in the
+  v147val window).
+- The state docs swept post-flip: the README's engine bullet (it
+  still declared v1.4.4), the serving-stack count line, DELTAS's
+  current-state body (the TWENTIETH→TWENTY-FOURTH witness count and
+  the stale "production still runs v1.4.2"), VALIDATION's standing
+  state, the levers item CLOSED (two A/B'd in-band, two desk-closed),
+  the v147val stage brief de-duplicated (seven repeated carry-forward
+  blocks collapsed to one + the verdict), ECOSYSTEM's missing
+  v1.4.6/v1.4.7 release checks, the CONTEXT_512K header re-dated,
+  the anchors' dated note for the five no-move bumps, and the
+  run-qualification banners' wrong bump numbers (the retarget fix
+  promised in cont. 48, never applied until now).
+
+**The bump arc is CLOSED through v1.4.7** — five releases folded in
+nine days, every one through the same compose → round-trip →
+desk-gate → battery discipline. The next fronts: the #8050 L2-hints
+read on the cardbattery window's decode instruments, and the EAQ-dense
+decision (the user's).
