@@ -44,8 +44,12 @@ nothing but docker, ssh and the NVIDIA driver.
   the production repo's own cron path, and the live-8000 value check held
   (turn-2 resume 1.6 s on the 52k shape; the engine lines resumed-at
   51200/52541, hits climbing on real traffic).
-- **The v1.4.5 and v1.4.6 bumps are QUALIFIED and await the flip
-  decision** (the user's; 2026-12-19): the v145val battery passed every
+- **The v1.4.5, v1.4.6 and v1.4.7 bumps are QUALIFIED and await the
+  flip decision** (the user's; 2026-12-20 — one flip lands all three;
+  the v147val battery qualified on the first window: the witness
+  identical, the §2 gates all pass, hardmode 94 ×2, the vision 4/4,
+  the hostcache value carried over; the #10317 GLM multi-fill rides
+  the engine beside our members): the v145val battery passed every
   substantive gate on `c922e1398` (the witness identical — the
   twenty-second consecutive, the §2 gates all pass, hardmode 94 ×2, the
   hostcache value carried over; the v1.4.5 auth policy wired end to end —

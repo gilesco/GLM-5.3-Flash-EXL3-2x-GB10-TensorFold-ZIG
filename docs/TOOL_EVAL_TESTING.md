@@ -1439,6 +1439,14 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.7 BUMP QUALIFIED** (round 202 cont. 52,
+  2026-12-20): the v147val battery passed every gate on the first
+  window (campaign-20261219-235655, rc=0): the witness identical
+  (the twenty-fourth consecutive), the §2 gates all pass, hardmode
+  94 ×2, the vision 4/4, the hostcache value carried over (turn-2
+  2 s vs 160 s). The #10317 multi-fill rides the engine beside our
+  members. v1.4.5/v1.4.6/v1.4.7 are ALL qualified awaiting the user's
+  flip decision (one flip lands all three).
 - [x] **THE V1.4.6 BUMP QUALIFIED** (round 202 cont. 51,
   2026-12-19): the cheapest fold of the arc — the compose three-way
   merged 1,300 files clean with zero conflicts, the round-trip GREEN

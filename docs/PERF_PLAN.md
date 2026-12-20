@@ -1,13 +1,13 @@
 # Performance plan: closing the measured fronts
 
 > **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the
-> history, round 202, 2026-12-19)**: **THE BUMP ARC IS COMPLETE THROUGH
-> v1.4.6 — v1.4.4 is live on production; v1.4.5 and v1.4.6 are both
-> qualified (the v145val campaign-20261218-223757 and the v146val
-> campaign-20261218-234652 rc=0: the witness identical both, the §2 gates
-> all pass, hardmode 94, the vision 4/4, the hostcache value carried);
-> the flip is the user's — it lands both releases in one move (the pin
-> f9e247adf + the unchanged store are already staged).**
+> history, round 202, 2026-12-20)**: **THE BUMP ARC IS COMPLETE THROUGH
+> v1.4.7 — v1.4.4 is live on production; v1.4.5/v1.4.6/v1.4.7 are ALL
+> qualified (the v147val campaign-20261219-235655 rc=0: the witness
+> identical — the twenty-fourth consecutive, the §2 gates all pass,
+> hardmode 94, the vision 4/4, the hostcache value carried); the flip is
+> the user's — it lands all three releases in one move (the pin beb7f1f4e
+> + the re-anchored store are already staged).**
 > The open fronts now: **(a) the production flip decision** (the user's —
 > v1.4.6 is the newest qualified base; the auth wiring and the store carry
 > unchanged), **(b) the #8050 L2 eviction hints' effect on our decode

@@ -10,9 +10,9 @@
 > never cross-compare). The section below the separator is the pre-re-target
 > record, kept for its receipts.
 
-**The current state (round 202 cont. 51, 2026-12-19: v1.4.5 and v1.4.6
-both qualified on top of the live v1.4.4 promotion; the flip is the
-user's — it lands both releases in one move)**: the engine is TensorFold
+**The current state (round 202 cont. 52, 2026-12-20: v1.4.5, v1.4.6
+and v1.4.7 all qualified on top of the live v1.4.4 promotion; the
+flip is the user's — it lands all three releases in one move)**: the engine is TensorFold
 **v1.4.4** qualified on `ede0ee294d` + the
 **adopted 18-patch store re-anchored** (the round-trip proven byte-exact —
 pristine v1.4.3 + the store = the composed tree; the compile gate GREEN
