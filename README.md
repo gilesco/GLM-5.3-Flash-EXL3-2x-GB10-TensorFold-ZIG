@@ -44,6 +44,14 @@ nothing but docker, ssh and the NVIDIA driver.
   the production repo's own cron path, and the live-8000 value check held
   (turn-2 resume 1.6 s on the 52k shape; the engine lines resumed-at
   51200/52541, hits climbing on real traffic).
+- **The v1.4.7 flip is STAGED and verified; production restart is the
+  user's manual action** (round 203, 2026-12-20): the flip's stop cut the
+  session (opencode is served by production), the crash net then failed
+  every tick on the auth port's deleted `API_KEY` declaration (fixed:
+  the declaration restored, the duplicate elif removed; DRY_RUN
+  verifies the api-key mount + flag on both ranks), the failsafe
+  spark-vllm served opencode meanwhile; the maintenance pause is SET and
+  the user's start + pause-rm completes the flip.
 - **The v1.4.5, v1.4.6 and v1.4.7 bumps are QUALIFIED and await the
   flip decision** (the user's; 2026-12-20 — one flip lands all three;
   the v147val battery qualified on the first window: the witness

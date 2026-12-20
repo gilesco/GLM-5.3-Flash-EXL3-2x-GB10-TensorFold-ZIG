@@ -9163,3 +9163,51 @@ decision (the flip lands all three releases in one move — the pin
 releasing daily (five releases in nine days: v1.4.3→v1.4.7); the
 fold discipline held every time — the arc's window cost per release:
 1, 1, 1(first-try desk), 1(first-try desk).
+
+## (round 203) THE FLIP STOPPED PRODUCTION; THE AUTH PORT HAD DELETED A
+## DECLARATION THE CRASH NET DIED ON; FIXED + DRY-RUN VERIFIED; THE START
+## IS THE USER'S MANUAL ACTION (2026-12-20)
+
+The (user) flip call executed: store synced (19 members byte-identical),
+pin `beb7f1f4e`, auth wiring ported, production stopped — and the sitting
+died there: **opencode is served BY production**, so the stop cut the
+session mid-work. The user started the failsafe spark-vllm image and
+re-pointed opencode at it.
+
+**The crash net failed on every tick 13:00–13:40**
+(`~/autonomous-cron.log`): `start.sh: line 88: API_KEY: unbound variable`.
+Root cause: the round-202 auth PORT script replaced config.sh's
+`API_KEY="${API_KEY:-}"` line's whole span with the new `API_KEY_FILE`
+knob — **deleting the declaration** that production start.sh's own
+pre-existing inline-form line (`[[ -z "$API_KEY" ]] || …`) still reads
+under `set -u`. The testing repo kept its declaration (cont. 50's edit
+was additive there — the serves booted); only the production port was
+destructive. A second port defect: the added inline-form `elif`
+duplicated start.sh's own line (a double `--api-key` had API_KEY ever
+been set). The cron log's `rc=0` on every failure was its own bug —
+`$(date)` expands before `$?` in the same echo string and resets it
+(fixed this round: rc captured in an `if !` form).
+
+From 13:45 the guards refused correctly (27 GiB free / port 8000
+listening — spark-vllm holds both; host network), so nothing fought the
+failsafe.
+
+**The fix, verified before reliance**: the declaration restored
+byte-identical to the testing repo's line; the duplicate `elif` removed;
+`bash -n` both; `DRY_RUN=1 scripts/start.sh` prints both ranks' docker
+commands carrying `-v /etc/tensorfold/api-key:/run/tensorfold/api-key:ro`
+and rank 0's `--api-key-file /run/tensorfold/api-key`, `--host 0.0.0.0
+--port 8000` identity intact (the round-146 guard's territory). The
+prepared marker (`~/.local/state/glm53-native/prepared`, written 13:00
+before the first tick's death) already records `tf=commit@beb7f1f4e…`,
+and the `:commit` image IS `tensorfold-native 1.4.7` (built 00:11 by the
+v147val window's prepare — the shared-image-name path; production's
+re-prepare rebuilds the same bytes from layer cache).
+
+**Handover state**: `/tmp/autonomous-maintenance.pause` SET — the crash
+net hands off and cannot race the manual start. The (user) steps: stop
+the spark-vllm failsafe → `./scripts/start.sh` in the production repo →
+once 8000 answers, `rm /tmp/autonomous-maintenance.pause` to re-arm the
+net (if the start fails, rm the pause and the net retries within 5 min).
+Note: production now ENFORCES the API key (the v1.4.5+ policy) —
+opencode's provider carries it; key-less clients get 401.

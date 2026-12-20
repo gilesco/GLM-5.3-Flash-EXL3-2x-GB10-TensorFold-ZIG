@@ -51,6 +51,15 @@ PROD_REPO=GLM-5.3-Flash-EXL3-2x-GB10-TensorFold-production
 # TF_RANK_SECRET_FILE. Unset: no mount, no export (a single-host serve, or a
 # v1.3.7-and-older engine).
 
+# The v1.4.5 auth policy: a NON-loopback --host refuses to bind without an
+# API key (the v145val window's boot refusal is the receipt). Generate one
+# owner-only file on the head (the SERVING host):
+#   sudo sh -c 'openssl rand -hex 32 > /etc/tensorfold/api-key'
+#   sudo chmod 600 /etc/tensorfold/api-key
+# start.sh bind-mounts it read-only into rank 0's container and passes
+# --api-key-file; clients present the key as a Bearer token. Older engines
+# accept the flag too (it is opt-in there). Unset on a loopback-only serve.
+
 # The ConnectX-7 rails: NCCL's bootstrap listens on the head's rail-1 address; NCCL
 # discovers the rest from there. Required on both:
 HEAD_FABRIC_ADDR=192.168.10.1    # the head's rail-1 address
