@@ -514,3 +514,4 @@
 | [round 202 cont. 52] (round 202, cont. 52) V147VAL QUALIFIED — THE TWENTY-THIRD BUMP | docs/LAUNCH.md | — | qualified |
 | [round 203] (round 203) THE FLIP STOPPED PRODUCTION; THE AUTH PORT HAD DELETED A | docs/LAUNCH.md | — | — |
 | [(round 203 cont.) THE FLIP COMPLETED BY ] (round 203 cont.) THE FLIP COMPLETED BY THE USER — PRODUCTION SERVES | docs/LAUNCH.md | — | — |
+| [round 204] (round 204) CARD BATTERY WINDOW 1 VOIDED — THE PRE-AUTH PHASES WERE | docs/LAUNCH.md | — | — |

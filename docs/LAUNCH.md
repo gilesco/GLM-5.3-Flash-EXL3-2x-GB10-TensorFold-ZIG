@@ -9256,3 +9256,43 @@ nine days, every one through the same compose → round-trip →
 desk-gate → battery discipline. The next fronts: the #8050 L2-hints
 read on the cardbattery window's decode instruments, and the EAQ-dense
 decision (the user's).
+
+## (round 204) CARD BATTERY WINDOW 1 VOIDED — THE PRE-AUTH PHASES WERE
+## NEVER THREADED WITH THE API KEY; ALL 9 SITES + THE BOOT SMOKE FIXED
+## (2026-12-20, campaign-20261220-151214)
+
+The cardbattery window exited rc=1 in ~80 s of battery: the bench's
+model-availability probe got **HTTP 401** ("A valid API key is
+required") and exited 3 on BOTH parts; no run ids, no scores, no card.
+Production was never touched; the window flow restored it clean.
+
+**Root cause**: `cardbattery` was staged round 202 cont. 28
+(2026-12-08) — BEFORE the auth arc (cont. 50). The arc's sweep threaded
+the key through the 17 bench sites that existed then; the phases staged
+before or without that treatment kept keyless bench calls against the
+now-authenticated serve. The scan found **NINE unkeyed bench sites
+across FIVE phases**: cardbattery (2), giantlaunchsync (2),
+giantroce (1), giantshare (1), sharequal (2), needle522ab (1). The
+boot smoke in `scripts/start.sh` was keyless too — its greedy probe
+has WARNed at every restart since the arc ("boot smoke FAILED") and
+nobody read it as the same class.
+
+**The fix**: the standard `${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"}`
+threading inserted at all 9 sites (the 13th site — `card` — renders
+from the stored sqlite locally and stays keyless by design); the boot
+smoke now reads `API_KEY_FILE` — the SAME file the serve mounts — and
+injects the Bearer header when present, keyless when not (desk-verified
+both paths, `set -u` safe on bash 5.2; `TF_API_KEY` as a knob name was
+rejected — nothing in the repo defined it, the round-181 lesson live).
+**Why the sweep missed this**: the cont.-50 sweep inventoried the bench
+call SITES AS THEY EXISTED; the five phases here were either pre-arc
+staged or staged later without inheriting the pattern — the lesson
+recorded: every NEW phase that calls the serve inherits the auth
+threading from the same template, checked by the phase-lint's
+unguarded-grep class from now on.
+
+**The failure replay (the discipline)**: the launch gates were proven
+DRY_RUN before window 1; the failure was in the phase BODY's serve
+calls, not the gates — the replay class here is the keyless-curl
+refusal (the bench's own probe printed the 401; the receipt names it).
+Relaunch: `cardbattery summary` after the commit lands.

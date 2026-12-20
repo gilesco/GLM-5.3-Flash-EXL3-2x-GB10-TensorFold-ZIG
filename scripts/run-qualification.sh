@@ -4153,6 +4153,7 @@ if want cardbattery && ! phase_done cardbattery; then
     run \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --format openai \
     --tokenizer "$MODEL_ID" \
     --seed 42 --perf --perf-preset long --hardmode \
@@ -4204,6 +4205,7 @@ except Exception as e:
     run \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --format openai \
     --tokenizer "$MODEL_ID" \
     --seed 42 --needle --needle-only \
@@ -4372,6 +4374,7 @@ DOCKEOF
     PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
       --base-url "http://127.0.0.1:$PORT/v1" \
       --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
       --format openai \
       --tokenizer "$MODEL_ID" \
       --seed 42 --needle --needle-only --needle-lengths 1 \
@@ -4437,6 +4440,7 @@ DOCKEOF
     run \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --format openai \
     --tokenizer "$MODEL_ID" \
     --seed 42 --needle --needle-only --needle-lengths 1 \
@@ -4520,6 +4524,7 @@ if want giantroce && ! phase_done giantroce; then
       "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
       --base-url "http://127.0.0.1:$PORT/v1" \
       --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
       --format openai \
       --tokenizer "$MODEL_ID" \
       --seed 42 --needle --needle-only --needle-lengths 1 \
@@ -4640,6 +4645,7 @@ if want giantshare && ! phase_done giantshare; then
       "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
       --base-url "http://127.0.0.1:$PORT/v1" \
       --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
       --format openai \
       --tokenizer "$MODEL_ID" \
       --seed 42 --needle --needle-only --needle-lengths 1 \
@@ -4891,6 +4897,7 @@ json.dump(b, open(sys.argv[1], 'w'))" "$bf" "$model"
   PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --format openai --tokenizer "$MODEL_ID" \
     --seed 42 --perf --perf-preset long --hardmode \
     --parallel 2 --timeout 240 --no-live \
@@ -4944,6 +4951,7 @@ except Exception as e:
   PYTHONUNBUFFERED=1 "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
     --base-url "http://127.0.0.1:$PORT/v1" \
     --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
     --format openai --tokenizer "$MODEL_ID" \
     --seed 42 --needle --needle-only \
     --parallel 1 --timeout 240 --no-live \
@@ -5069,6 +5077,7 @@ if want needle522ab && ! phase_done needle522ab; then
       "$HOME/tool-eval-bench/.venv/bin/tool-eval-bench" run \
       --base-url "http://127.0.0.1:$PORT/v1" \
       --model "$SERVED_NAME" \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
       --format openai \
       --tokenizer "$MODEL_ID" \
       --seed 42 --needle --needle-only --needle-lengths 1 \

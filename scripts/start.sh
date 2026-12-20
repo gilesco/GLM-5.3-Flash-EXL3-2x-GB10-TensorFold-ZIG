@@ -341,8 +341,14 @@ json.dump({"model": os.environ["SMOKE_MODEL"],
            "max_tokens": 1024, "temperature": 0},
           open(sys.argv[1], "w"))
 SMOKEPY
+SMOKE_AUTH=()
+# The v1.4.5+ auth policy: the serve may be key-protected — the smoke reads
+# the SAME key file the serve mounts (empty when the serve is keyless).
+[[ -n $API_KEY_FILE && -f $API_KEY_FILE ]] && \
+  SMOKE_AUTH=(-H "Authorization: Bearer $(cat "$API_KEY_FILE")")
 SMOKE_SHA=$(curl -s -m 120 "http://127.0.0.1:$PORT/v1/chat/completions" \
-  -H "Content-Type: application/json" --data @"$SMOKE_BODY" \
+  -H "Content-Type: application/json" "${SMOKE_AUTH[@]}" \
+  --data @"$SMOKE_BODY" \
   | python3 -c "
 import hashlib, json, sys
 try:
