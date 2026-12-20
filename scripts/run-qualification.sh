@@ -4219,7 +4219,16 @@ import json
 try:
     print(json.load(open('$OUT/cb2/result.json'))['run_id'])
 except Exception:
-    print('')")
+    # the json side-file is not always written (the 2026-12-20 void):
+    # the run_saved event in the bench log carries the run id —
+    # use it.
+    import re
+    try:
+        log = open('$OUT/cb2/bench.log').read()
+        m = re.search(r'\"run_id\": \"([^\"]+)\"', log)
+        print(m.group(1) if m else '')
+    except Exception:
+        print('')")
   echo "- the needle run id: $NEEDLE_RID" >> "$P"
   python3 -c "
 import json
