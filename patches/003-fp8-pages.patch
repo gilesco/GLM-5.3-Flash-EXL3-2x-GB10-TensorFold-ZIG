@@ -455,18 +455,19 @@ index ce4e0fe..2be413e 100644
      _ = @import("minimax_cuda_records.zig");
      _ = @import("glm_f32w_pending.zig");
 diff --git a/zig/src/core/contract/registry_joins.zig b/zig/src/core/contract/registry_joins.zig
-index 411ce31..448edd7 100644
+index 411ce31..d767bc4 100644
 --- a/zig/src/core/contract/registry_joins.zig
 +++ b/zig/src/core/contract/registry_joins.zig
-@@ -89,6 +89,8 @@ pub const cuda_sets_after = [_]registry.CudaSet{
+@@ -89,7 +89,8 @@ pub const cuda_sets_after = [_]registry.CudaSet{
      .{ .release = .{ .major = 13, .minor = 4 }, .usage = &@import("mhc_cuda_records.zig").cuda_134 },
      .{ .release = .{ .major = 13, .minor = 5 }, .usage = &(@import("dense_rows_cuda_pending.zig").cuda_135 ++ @import("dsv41_release_records.zig").cuda_135) },
  };
-+pub const cuda_pending = @import("nvfp4_prefill_records.zig").records ++
-+    @import("glm_kv_paged_records.zig").cuda ++
- pub const cuda_pending = @import("gemma_moe.zig").records ++ @import("nvfp4_prefill_records.zig").records ++
+-pub const cuda_pending = @import("gemma_moe.zig").records ++ @import("nvfp4_prefill_records.zig").records ++
++pub const cuda_pending = @import("glm_kv_paged_records.zig").cuda ++
++    @import("gemma_moe.zig").records ++ @import("nvfp4_prefill_records.zig").records ++
      @import("qmmf_sk1_pending.zig").records ++
      @import("gemma_exlr8_records.zig").cuda ++ @import("draft_staged_records.zig").records ++ @import("draft_gather_records.zig").records ++ @import("qwen_exlr8_records.zig").cuda ++ @import("exlr8_records.zig").cuda ++ @import("mhc_cuda_records.zig").cuda ++ @import("loop_cuda_records.zig").cuda ++ @import("glm_decode_records.zig").records ++
+     @import("roce_sum_records.zig").records ++
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index bd34c0d..2970243 100644
 --- a/zig/src/families/glm/cuda.zig
