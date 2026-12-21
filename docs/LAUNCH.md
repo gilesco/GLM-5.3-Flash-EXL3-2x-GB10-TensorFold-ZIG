@@ -9333,3 +9333,43 @@ The cardbattery window, after the round-204 key-threading fix:
   measures, it does not gate).
 
 **The standing card is now the LIVE v1.4.7 engine''s numbers.**
+
+## (round 205) THE V1.4.8 RELEASE READ + THE FOLD STAGED — THE DESK
+## GATE'S STALE-STAGING CATCH COST ZERO WINDOWS (2026-12-21)
+
+The release (the fifth automated poke whose pin-claim was stale —
+production serves v1.4.7 live since round 203, NOT v1.4.2; the three
+round-141-cont-50 headline expectations absent from the notes a FIFTH
+time — the withdrawal stands):
+
+- **v1.4.8** (`f72ae86d4`, 2026-12-21 22:45, **461 commits** since
+  v1.4.7 — the largest since v1.4.5). For our line: **the vectorized
+  L2 eviction hints for split-K EXL3 MoE epilogues (#11121)** — the
+  PERF_PLAN's front (a) lands upstream-native on our decode path; the
+  bit-exact lossless RAM/disk KV compression; the pure-Zig
+  `tensorfold bench` CLI; the RoCE endpoint-state persistence; the
+  pruned-GLM MoE expert counts. **The auth module changed for the
+  first time since v1.4.5** — the `--api-key-file` flag and the bind
+  policy verified intact at the tag.
+- **The fold**: compose-v148 from compose-v147's tip — 1,091 files
+  auto-merged clean, 6 conflicts fork-primary/union (the glue files
+  carry our absorb-mma beside upstream's OVN fusemerge + mla_ovn);
+  the D-sweep clean; the 001/003 regens anchored on the chain (13
+  files of v1.4.8 overlap); **the round-trip GREEN first try** —
+  pristine v1.4.8 + the store = the compose tree, zero diffs; the
+  semantic state verified inside the applied tree. The store
+  committed (`b7ea7d4`).
+- **The desk gate's catch** (build 1: 21 errors, every one "patch
+  does not apply" on 001's files): the desk context staged ALL 25
+  on-disk members INCLUDING the retired 019/020/021/022/024, and the
+  Dockerfile's `COPY patches/` (relative to the `image/` context root)
+  read the repo's stale `image/patches/` pre-rebase members instead of
+  my fresh copies one level up — prepare.sh deletes and re-stages
+  image/patches from the NAMED members at every real prepare; the desk
+  gate must mirror that exactly. **The flat-context recipe** (the
+  Dockerfile + build-native.sh + share/ + patches/ at the context
+  root, the default 18 only) fixed the staging; the T18 check proves
+  the 18-member tree differs from the compose in exactly 017's
+  config.zig (the opt-in member — the serving truth).
+- **The staged battery**: v148val (the v147val shape retargeted,
+  `f72ae86d4`), the brief written; DRY_RUN pending the build's rc.
