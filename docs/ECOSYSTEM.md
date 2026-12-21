@@ -989,6 +989,25 @@ re-copy, which is our resume path's cost center after the keep).
 **No bump decision made** — this desk-read is the bump brief's evidence
 base if the (user) asks for the v1.4.3 window.
 
+## v1.4.8 released (2026-12-21) — the release check
+
+- **v1.4.8** (`f72ae86d4`, 2026-12-21 22:45, **461 commits** since
+  v1.4.7 — the largest delta since v1.4.5): the EXL3 MoE L2 eviction
+  hints (#11121) land upstream-native on our decode path (the
+  PERF_PLAN front (a) — our #8050 fork-side candidate retires if the
+  battery holds); the bit-exact lossless KV compression, the pure-Zig
+  bench CLI, the RoCE endpoint persistence, the pruned-GLM MoE support.
+  **The auth module changed for the first time since v1.4.5**
+  (loopback_auth + an AEAD prefill/decode handover) — the
+  `--api-key-file` flag and the non-loopback bind policy survive at
+  the tag (verified). The three round-141-cont-50 headline
+  expectations were absent a FIFTH time (the withdrawal stands). The
+  rebase: compose-v148 (1,091 files auto-merged, 6 conflicts
+  fork-primary/union), the round-trip GREEN first try (the 001/003
+  regens), the desk gate caught the STALE-STAGING class (the first
+  build applied image/patches/ pre-rebase members against the new
+  tree — the flat-context recipe restaged, the lesson recorded).
+
 ## v1.4.6 and v1.4.7 released (2026-12-18/19) — the release checks
 
 - **v1.4.6** (`f9e247adf`, 2026-12-18): qualified on the FIRST window
