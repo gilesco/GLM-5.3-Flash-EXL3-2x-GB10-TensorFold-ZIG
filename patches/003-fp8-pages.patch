@@ -64,16 +64,16 @@ verbatim on v1.2.5; this is the only re-anchored one. The full stack from
 this patch reproduces the verified tree byte-identically (4b8d7c91...);
 the tool-parse host suite 51/51 and compile RC=0 (fatbins + native, sm_121)
 receipted on that tree.
-REGEN-NOTE (2026-12-15, the v1.4.3 rebase): the body regenerated from the
-compose branch compose-v143 — the before-state anchors at the tree the earlier
-members left; the round-trip: pristine v1.4.3 + the store = the compose tree,
+REGEN-NOTE (2026-12-21, the v1.4.8 rebase): the body regenerated from the
+compose branch compose-v148 — the before-state anchors at the tree the earlier
+members leave; the round-trip: pristine v1.4.8 + the store = the compose tree,
 zero diffs.
 
 diff --git a/zig/build/glm_family_host.zig b/zig/build/glm_family_host.zig
-index 0f4215e..1b37ea0 100644
+index 6c02a7b..c9e3766 100644
 --- a/zig/build/glm_family_host.zig
 +++ b/zig/build/glm_family_host.zig
-@@ -210,6 +210,9 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
+@@ -230,6 +230,9 @@ pub fn steps(b: *std.Build, cuda: *std.Build.Module, glm: *std.Build.Module, mod
      step.dependOn(&memory_run.step);
      b.step("test-glm-snapshots-host", "Prompt-sized GLM state copies, page budgets and rank ordering without devices").dependOn(&snapshots_run.step);
      step.dependOn(&snapshots_run.step);
@@ -427,7 +427,7 @@ index 7a6610d..d64bf28 100644
      tf_glm_lat_write_fp8_paged(const __nv_bfloat16* lat, int64_t stride, unsigned char* cache, float* scales,
                                 const int* pos, const int* pt, int64_t ps) {
 diff --git a/zig/src/core/contract/measurements/pending_133.zig b/zig/src/core/contract/measurements/pending_133.zig
-index 4b43c7d..1584c24 100644
+index 217135b..51032b4 100644
 --- a/zig/src/core/contract/measurements/pending_133.zig
 +++ b/zig/src/core/contract/measurements/pending_133.zig
 @@ -70,8 +70,11 @@ pub const records = [_]Override{
@@ -443,10 +443,10 @@ index 4b43c7d..1584c24 100644
      .{ .name = "norms tf_slerp_rows", .usage = .{ .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 }, .{ .regs = 113, .static = 32, .bound = 256 } } },
      .{ .name = "qk_rows tf_qk_rows at dim 128", .usage = .{ .{ .regs = 30, .static = 32, .bound = 256 }, .{ .regs = 36, .static = 32, .bound = 256 }, .{ .regs = 36, .static = 32, .bound = 256 }, .{ .regs = 29, .static = 32, .bound = 256 }, .{ .regs = 29, .static = 32, .bound = 256 } } },
 diff --git a/zig/src/core/contract/registry.zig b/zig/src/core/contract/registry.zig
-index 2c8a6ef..8de17e9 100644
+index ce4e0fe..2be413e 100644
 --- a/zig/src/core/contract/registry.zig
 +++ b/zig/src/core/contract/registry.zig
-@@ -512,6 +512,7 @@ test {
+@@ -515,6 +515,7 @@ test {
      _ = @import("moss_image_cuda_records.zig");
      _ = @import("sparse_attention_records.zig");
      _ = @import("glm_kv_pending.zig");
@@ -455,17 +455,18 @@ index 2c8a6ef..8de17e9 100644
      _ = @import("minimax_cuda_records.zig");
      _ = @import("glm_f32w_pending.zig");
 diff --git a/zig/src/core/contract/registry_joins.zig b/zig/src/core/contract/registry_joins.zig
-index f318d10..df25d9c 100644
+index 411ce31..448edd7 100644
 --- a/zig/src/core/contract/registry_joins.zig
 +++ b/zig/src/core/contract/registry_joins.zig
-@@ -85,6 +85,7 @@ pub const cuda_sets_after = [_]registry.CudaSet{
+@@ -89,6 +89,8 @@ pub const cuda_sets_after = [_]registry.CudaSet{
+     .{ .release = .{ .major = 13, .minor = 4 }, .usage = &@import("mhc_cuda_records.zig").cuda_134 },
      .{ .release = .{ .major = 13, .minor = 5 }, .usage = &(@import("dense_rows_cuda_pending.zig").cuda_135 ++ @import("dsv41_release_records.zig").cuda_135) },
  };
- pub const cuda_pending = @import("nvfp4_prefill_records.zig").records ++
++pub const cuda_pending = @import("nvfp4_prefill_records.zig").records ++
 +    @import("glm_kv_paged_records.zig").cuda ++
+ pub const cuda_pending = @import("gemma_moe.zig").records ++ @import("nvfp4_prefill_records.zig").records ++
      @import("qmmf_sk1_pending.zig").records ++
      @import("gemma_exlr8_records.zig").cuda ++ @import("draft_staged_records.zig").records ++ @import("draft_gather_records.zig").records ++ @import("qwen_exlr8_records.zig").cuda ++ @import("exlr8_records.zig").cuda ++ @import("mhc_cuda_records.zig").cuda ++ @import("loop_cuda_records.zig").cuda ++ @import("glm_decode_records.zig").records ++
-     @import("roce_sum_records.zig").records ++
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index bd34c0d..2970243 100644
 --- a/zig/src/families/glm/cuda.zig
@@ -494,7 +495,7 @@ index 24b896a..72436e7 100644
  
  fn writeKeys(k: Kernels, stream: cuda.Stream, l: Layer, c: Caches, s: Scratch, rows: usize, pos: u64) !void {
 diff --git a/zig/src/families/glm/cuda_kv8_test.zig b/zig/src/families/glm/cuda_kv8_test.zig
-index 419cfb7..61bb87c 100644
+index b598203..0b9102c 100644
 --- a/zig/src/families/glm/cuda_kv8_test.zig
 +++ b/zig/src/families/glm/cuda_kv8_test.zig
 @@ -138,7 +138,42 @@ test "GLM FP8 KV: real launchers preserve BF16 ABI and pass FP8 scale pointers f
@@ -829,7 +830,7 @@ index 9f19dac..b3f8e73 100644
          const st = &p.e.seqs.items[slot].?.st;
          if (p.poison) for (ids[kept..]) |id| for (p.parts()) |r| if (r.bytes > 0) try p.e.d.check(p.e.d.api.cuMemsetD32Async(r.at + id * r.bytes, 0xFFFF_FFFF, r.bytes / 4, p.e.stream.handle), "cuMemsetD32Async");
 diff --git a/zig/src/families/glm/cuda_pages_test.zig b/zig/src/families/glm/cuda_pages_test.zig
-index fe16d32..1e76d41 100644
+index 3e24a48..ac7082a 100644
 --- a/zig/src/families/glm/cuda_pages_test.zig
 +++ b/zig/src/families/glm/cuda_pages_test.zig
 @@ -540,6 +540,42 @@ test "capacity keeps a verify window past the context and a multiple of 64" {
@@ -931,10 +932,10 @@ index 6e43f79..34aa26c 100644
      const v = text orelse "auto";
      if (std.mem.eql(u8, v, "auto")) return world >= 2 and !kv8;
 diff --git a/zig/src/families/glm/cuda_state.zig b/zig/src/families/glm/cuda_state.zig
-index f742f96..0785e7d 100644
+index 5180a6a..195aa26 100644
 --- a/zig/src/families/glm/cuda_state.zig
 +++ b/zig/src/families/glm/cuda_state.zig
-@@ -70,17 +70,40 @@ pub fn latentPageBytesOf(w: *const weights.Weights, kv8: bool, head: bool) u64 {
+@@ -68,17 +68,40 @@ pub fn latentPageBytesOf(w: *const weights.Weights, kv8: bool, head: bool) u64 {
      return shapeOfFormat(w, kv8, head).caches * shapeOfFormat(w, kv8, head).latentBytes();
  }
  /// A page's bytes: every DSA layer's part, then the MTP layer's.
@@ -992,18 +993,19 @@ index f742f96..0785e7d 100644
      pages: []const u32 = &.{}, // on pages: the page ids its table holds, in row order (none while no stream holds it)
  
      pub fn init(gpa: std.mem.Allocator, d: *const cuda.Driver, w: *const weights.Weights, capacity: usize) !State {
-@@ -447,18 +470,22 @@ pub const State = struct {
+@@ -445,17 +468,23 @@ pub const State = struct {
+     pub fn initPaged(gpa: std.mem.Allocator, d: *const cuda.Driver, w: *const weights.Weights, capacity: usize, p: Paged) !State {
          return make(gpa, d, w, capacity, false, p, true);
      }
- 
 -    /// `initPaged` for a cache format (`kv8`) and with or without the target MTP head's page part (`head`).
++
 +    /// `initPaged` for a cache format (`kv8`: E4M3 codes and scales on the pages) and with or without the target MTP
 +    /// head's part (`head`): the pages must be `pageBytesOf(w, kv8, head)` bytes.
      pub fn initPagedFormat(gpa: std.mem.Allocator, d: *const cuda.Driver, w: *const weights.Weights, capacity: usize, p: Paged, kv8: bool, head: bool) !State {
          return make(gpa, d, w, capacity, kv8, p, head);
      }
- 
 -    /// Bytes a sequence on pages allocates at any length (as `arena` rounds them), a table of `pages` (two: `split`).
++
 +    /// Bytes a sequence on pages allocates at any length (its fixed part, as  rounds it), a table of 
 +    /// (two tables when : the latent rows' own), with or without the target MTP head's rings (our fixed
 +    /// part holds no head-conditional rows: the head's cache rows are the pages' part, so the flag does not move
@@ -1021,7 +1023,7 @@ index f742f96..0785e7d 100644
          defer gpa.free(sizes);
          var total: usize = 0;
          for (sizes) |n| total += std.mem.alignForward(usize, n, 256);
-@@ -489,7 +516,7 @@ pub const State = struct {
+@@ -486,7 +515,7 @@ pub const State = struct {
          const rings = try gpa.alloc(u64, 2 * (nd + 1));
          for (0..nd + 1) |j| rings[2 * j ..][0..2].* = .{ p[9 + 4 * j], p[10 + 4 * j] };
          const ring_rows = @min(capacity, shapeOf(w).keys);
@@ -1030,7 +1032,7 @@ index f742f96..0785e7d 100644
          if (paged) |q| {
              st.table = p[14 + 4 * nd];
              if (q.split) st.ltable = p[15 + 4 * nd];
-@@ -501,9 +528,9 @@ pub const State = struct {
+@@ -498,9 +527,9 @@ pub const State = struct {
  
      /// A paged sequence's caches on the pages of `p` (the engine's own, made before its pool, placed when it is made).
      pub fn place(st: *State, w: *const weights.Weights, p: Paged) void {

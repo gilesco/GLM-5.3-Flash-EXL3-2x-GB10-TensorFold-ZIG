@@ -50,23 +50,24 @@ REBASE (2026-11-07, onto v1.2.4 267c5af6a): the Fingerprint is layout 19 now
 numerics field after bits; the Forward constructions carry l2pf and
 prompt_pair.piecesOf now - .absorb_mma re-inserted beside them; the numerics test
 appended at the new EOF (v1.2.4 added the KV_SHARE adapter test after the old one).
-REGEN-NOTE (2026-12-15, the v1.4.3 rebase): the body regenerated from the
-compose branch compose-v143 — the before-state anchors at the tree the earlier
-members left; the round-trip: pristine v1.4.3 + the store = the compose tree,
+REGEN-NOTE (2026-12-21, the v1.4.8 rebase): the body regenerated from the
+compose branch compose-v148 — the before-state anchors at the tree the earlier
+members leave; the round-trip: pristine v1.4.8 + the store = the compose tree,
 zero diffs.
 
 diff --git a/zig/kernels/cuda/glm_glue.cu b/zig/kernels/cuda/glm_glue.cu
-index 27ec32e..b0183d9 100644
+index 617a26d..e87a532 100644
 --- a/zig/kernels/cuda/glm_glue.cu
 +++ b/zig/kernels/cuda/glm_glue.cu
-@@ -8,4 +8,5 @@
+@@ -8,5 +8,6 @@
  #include "glm_glue_index.cuh"
  #include "glm_glue_bmm.cuh"
  #include "glm_glue_attn.cuh"
 +#include "glm_glue_num.cuh"
+ #include "glm_glue_attn_ovn.cuh"
  #include "glm_index_decode.cuh"
 diff --git a/zig/src/families/glm/cuda_engine.zig b/zig/src/families/glm/cuda_engine.zig
-index 8272cbb..b982c88 100644
+index 7ccc25d..9f6812f 100644
 --- a/zig/src/families/glm/cuda_engine.zig
 +++ b/zig/src/families/glm/cuda_engine.zig
 @@ -80,6 +80,7 @@ pub const Engine = struct {
@@ -97,12 +98,12 @@ index 8272cbb..b982c88 100644
          errdefer if (e.m.mul1) |*r| r.deinit();
 @@ -216,6 +217,7 @@ pub const Engine = struct {
          }
-         e.bp = if (joint_experts) try fw.Buffers.initPairExperts(d, &e.w, prompt_solo.bufferRows(o.settings.solo), o.capacity) else try fw.Buffers.init(d, &e.w, prompt_solo.bufferRows(o.settings.solo), true, o.capacity);
+         e.bp = if (joint_experts) try fw.Buffers.initPairExperts(d, &e.w, prompt_solo.bufferRows(o.settings.solo), o.capacity, e.m.mla_ovn) else try fw.Buffers.init(d, &e.w, prompt_solo.bufferRows(o.settings.solo), true, o.capacity, e.m.mla_ovn);
          errdefer e.bp.deinit();
 +        e.initNumerics();
          if (o.settings.solo and rank == 0) std.log.info("glm: prompt passes of {d} rows, {d} while another stream decodes", .{ fw.solo_rows, fw.prefill_rows });
          if (world > 1 and rank == 0) std.log.info("glm: a prompt chunk's exchanges in {d} row pieces", .{o.settings.pieces});
-         if (pair) e.pair = try prompt_pair.Pair.init(d, &e.w, &e.bp, &e.pieces, o.capacity, joint_experts);
+         if (pair) e.pair = try prompt_pair.Pair.init(d, &e.w, &e.bp, &e.pieces, o.capacity, joint_experts, e.m.mla_ovn);
 @@ -244,7 +246,7 @@ pub const Engine = struct {
          errdefer e.shared_buf.free();
          if (o.settings.bi and rank == 0) std.log.info("glm: a split piece's partials relayed along both ring directions (TF_GLM_PREFILL_REDUCE=bi; the fold is ring's)", .{});
@@ -164,10 +165,10 @@ index 4c1641c..3918d06 100644
      if (e.drafter) |dr| for (parts, own[0..parts.len], 0..) |p, g, i| try dr.noteVerify(p.slot, g.row0, g.rows, g.st.pos, i == 0);
      var picks: [shared_rows]u32 = undefined;
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index 3305f60..5d9deef 100644
+index 419a94d..be4f0be 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
-@@ -207,7 +207,10 @@ pub const Forward = struct {
+@@ -210,7 +210,10 @@ pub const Forward = struct {
      pair_experts: bool = false, // TF_GLM_PAIR_EXPERTS=1: paired NVFP4 MoE layers route both chunks together
      taps: ?taps_mod.Taps = null, // DFlash2 (--drafter): the tapped layers' rows, after each such layer
      index_split: bool = false, // TF_GLM_INDEX_SPLIT: this prompt chunk's indexer rows split across the ranks (rank 0's choice)
@@ -179,16 +180,16 @@ index 3305f60..5d9deef 100644
      l2pf: ?*const l2pf_mod.L2pf = null, // TF_GLM_L2PF: a decode window's sites read their next weights into L2
      index_share: bool = false, // TF_GLM_INDEX_SHARE: a shared window's runs over one kept prefix score it once (cuda_index_share)
      /// TF_GLM_L2PF on this forward: a decode window of this process's one rank (a prompt chunk reads at full rate).
-@@ -215,7 +218,7 @@ pub const Forward = struct {
+@@ -218,7 +221,7 @@ pub const Forward = struct {
          return if (f.ranks.len == 1 and !f.ranks[0].b.prefill) f.l2pf else null;
      }
      pub fn set(f: *const Forward) glue.Set {
--        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
-+        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .absorb_mma = f.absorb_mma and f.ranks[0].b.prefill, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
+-        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .mla_ovn = f.m.mla_ovn, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
++        return .{ .glue = &f.m.glue, .index = if (f.m.index) |*x| x else null, .mm = if (f.m.tiled) &f.m.mm else null, .packs = f.m.packs, .prompt = f.ranks[0].b.prefill, .linear = .{ .lane = &f.m.lane }, .copy_rows = f.m.copy_rows, .dsel = f.m.dsel, .dscore = if (f.m.dscore) |*x| x else null, .mla = if (f.m.mla) |*x| x else null, .mla_ovn = f.m.mla_ovn, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .absorb_mma = f.absorb_mma and f.ranks[0].b.prefill, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq5_prefill = f.m.tfq5_prefill, .mul1 = if (f.m.mul1) |*r| r else null };
      }
      /// The layer sums' boundary (cuda_boundary.zig): every rank's fp32 partial into every gathered buffer.
      pub fn resolve(f: *const Forward, rows: usize) !void {
-@@ -310,7 +313,7 @@ pub const Forward = struct {
+@@ -313,7 +316,7 @@ pub const Forward = struct {
      }
  
      pub fn moeKernels(f: *const Forward) moe.Kernels {
@@ -220,18 +221,18 @@ index ec5bd14..9f24ca6 100644
          }
          prepare_b.end();
 diff --git a/zig/src/families/glm/cuda_glue.zig b/zig/src/families/glm/cuda_glue.zig
-index 13ea6a1..0e00448 100644
+index 0775894..834ba6b 100644
 --- a/zig/src/families/glm/cuda_glue.zig
 +++ b/zig/src/families/glm/cuda_glue.zig
-@@ -7,6 +7,7 @@ const mm_mod = @import("cuda_mm.zig");
- const index_mod = @import("cuda_index.zig");
+@@ -31,6 +31,7 @@ pub const Mla = struct {
+ pub const fuse_switch: [:0]const u8 = "TF_GLM_OVN_MLA_FUSEMERGE";
  
  /// What the forward's kernels launch from: our glue's, glm_mm's when tiled, qlinear's lane for FP8 kinds, copy_rows.
 +/// `absorb_mma`: TF_GLM_ABSORB_MMA=1 on a prompt pass (absorb_q and expand_v on tensor cores, cuda_latent).
  pub const Set = struct {
      glue: *const Kernels,
      index: ?*const index_mod.Kernels = null,
-@@ -18,6 +19,7 @@ pub const Set = struct {
+@@ -42,6 +43,7 @@ pub const Set = struct {
      mul1: ?*const @import("cuda_mul1.zig").Runtime = null,
      /// A decode window's DSA select on many CTAs (cuda_sparse.decodeSelect; TF_GLM_DSEL, default on).
      dsel: bool = false,
@@ -239,7 +240,7 @@ index 13ea6a1..0e00448 100644
      /// A decode window's index scores on glm_index_scores (TF_GLM_DSCORES; null keeps tf_glm_scores).
      dscore: ?*const index_mod.Kernels = null,
      /// Full GLM-5.3's roped latent rows (576): cuda.mla's absorb, rope and 16-head chunk tiles; GLM-5.3-Flash: none.
-@@ -61,6 +63,7 @@ pub const Kernels = struct {
+@@ -87,6 +89,7 @@ pub const Kernels = struct {
      swiglu_64: cuda.Function,
      group_sums: cuda.Function,
      topk: cuda.Function,
@@ -247,25 +248,25 @@ index 13ea6a1..0e00448 100644
      router_tile: cuda.Function,
      hc_partial: cuda.Function,
      hc_partial8: cuda.Function,
-@@ -93,6 +96,8 @@ pub const Kernels = struct {
+@@ -119,6 +122,8 @@ pub const Kernels = struct {
      chunks_32_fp8_paged: cuda.Function,
      merge: cuda.Function,
      scores: cuda.Function,
 +    latent_mma_kn: cuda.Function, // TF_GLM_ABSORB_MMA (glm_glue_num.cuh): absorb_q's head-batched GEMM, B as [K][N]
 +    latent_mma_nk: cuda.Function, // and expand_v's, B as [N][K]
- 
-     pub fn load(m: cuda.Module) !Kernels {
-         var k: Kernels = undefined;
-@@ -106,6 +111,8 @@ pub const Kernels = struct {
+     // TF_GLM_OVN_MLA_FUSEMERGE forms (glm_glue_attn_ovn.cuh), looked up only with knob on, else null handles.
+     chunks_16_skip: cuda.Function,
+     chunks_32_skip: cuda.Function,
+@@ -150,6 +155,8 @@ pub const Kernels = struct {
          try k.chunks_32_fp8.allowDynamicShared(chunksSmem(32));
          try k.chunks_16_fp8_paged.allowDynamicShared(chunksSmem(16));
          try k.chunks_32_fp8_paged.allowDynamicShared(chunksSmem(32));
 +        try k.latent_mma_kn.allowDynamicShared(latent_mma_smem[0]);
 +        try k.latent_mma_nk.allowDynamicShared(latent_mma_smem[1]);
-         return k;
-     }
- };
-@@ -225,6 +232,19 @@ pub fn select(set: Set, stream: cuda.Stream, logits: u64, bias: u64, pick: u64,
+         if (!ovn) return k;
+         try k.chunks_16_skip.allowDynamicShared(chunksSmem(16));
+         try k.chunks_32_skip.allowDynamicShared(chunksSmem(32));
+@@ -280,6 +287,19 @@ pub fn select(set: Set, stream: cuda.Stream, logits: u64, bias: u64, pick: u64,
      try cuda_pdl.launch(set.glue.topk, .{ .grid = .{ .x = @intCast(rows) }, .block = .{ .x = 32 } }, stream, &a);
  }
  
@@ -285,7 +286,7 @@ index 13ea6a1..0e00448 100644
  /// glue.combine: out [rows][d] fp32 = sum over slots in order of wts[r][k] y[r][k] (y fp32 in decode, bf16 in prefill).
  pub fn combine(set: Set, stream: cuda.Stream, y: u64, y_f32: bool, wts: u64, out: u64, rows: usize, d: usize, slots: usize) !void {
      var a: cuda.Args = .{};
-@@ -283,6 +303,8 @@ pub fn hcPost(set: Set, stream: cuda.Stream, x: u64, xout: u64, g: u64, post: u6
+@@ -338,6 +358,8 @@ pub fn hcPost(set: Set, stream: cuda.Stream, x: u64, xout: u64, g: u64, post: u6
      try rows8Launch(set.glue.hc_post, stream, &a, rows, d, .{ x, xout, g });
  }
  
@@ -295,7 +296,7 @@ index 13ea6a1..0e00448 100644
  pub fn hcPostOwn(set: Set, stream: cuda.Stream, x: u64, xout: u64, g: u64, post: u64, comb: u64, rows: usize, d: usize, s: usize, world: usize, own: u64, me: usize) !void {
      if (s != 4) return error.StreamsNotFour;
 diff --git a/zig/src/families/glm/cuda_latent.zig b/zig/src/families/glm/cuda_latent.zig
-index 1c9e9fd..d9ade41 100644
+index 47ba13f..1094cbd 100644
 --- a/zig/src/families/glm/cuda_latent.zig
 +++ b/zig/src/families/glm/cuda_latent.zig
 @@ -13,6 +13,10 @@ pub const heads_tile_wide = 32;
@@ -360,7 +361,7 @@ index 1c9e9fd..d9ade41 100644
  pub fn latentWriteFormat(set: glue.Set, stream: cuda.Stream, lat: u64, lat_stride: usize, cache: u64, scales: u64, t: Table, pos: u64, rows: usize, lw: usize) !void {
      if (scales == 0) return latentWrite(set, stream, lat, lat_stride, cache, t, pos, rows, lw);
      if (lw != 512) return error.LatentShape;
-@@ -128,17 +153,18 @@ pub fn attentionFormat(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64,
+@@ -129,17 +154,18 @@ pub fn attentionFormat(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64,
      try merge(set, stream, p, out, dummy, rows, heads, lw, nch, false);
  }
  
@@ -382,8 +383,8 @@ index 1c9e9fd..d9ade41 100644
 +    const paged8 = kv8 and t.pt != 0;
      // a paged sparse list's units are the kernel's: positions for E4M3 (Table.logical), the BF16 rows otherwise
      if (sparse and t.pt != 0 and t.logical != paged8) return error.TokenUnits;
-     const f = switch (hb) {
-@@ -156,7 +182,7 @@ fn chunks(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64, scales: u64,
+     const s = set.mla_ovn.skip; // TF_GLM_OVN_MLA_FUSEMERGE: the same partials from the tiles up to each chunk's last key
+@@ -158,7 +184,7 @@ fn chunks(set: glue.Set, stream: cuda.Stream, qa: u64, cache: u64, scales: u64,
          a.add(@as(i64, @intCast(t.ps)));
      }
      const shared = if (hb == heads_tile_wide) glue.chunksSmem(heads_tile_wide) else glue.chunksSmem(heads_tile);
@@ -574,7 +575,7 @@ index 9cf8431..de51504 100644
      heat_high,
      heat_low,
 diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
-index 8a7cffa..8ec0458 100644
+index d4e0c3e..54b937c 100644
 --- a/zig/src/families/glm/cuda_ranks.zig
 +++ b/zig/src/families/glm/cuda_ranks.zig
 @@ -35,6 +35,7 @@ pub const Settings = struct {
@@ -598,7 +599,7 @@ index 8a7cffa..8ec0458 100644
          s.heat = heat.bandsFrom(get("TF_HEAT_HIGH"), get("TF_HEAT_LOW")) catch {
              problem.* = "TF_HEAT_HIGH and TF_HEAT_LOW: both or neither, in degrees, with low at or under high";
              return error.BadSetting;
-@@ -263,6 +270,17 @@ pub fn keptSlot(get: *const fn ([:0]const u8) ?[]const u8, problem: *[]const u8)
+@@ -268,6 +275,17 @@ pub fn keptSlot(get: *const fn ([:0]const u8) ?[]const u8, problem: *[]const u8)
      problem.* = "TF_GLM_KEPT_SLOT: 0 or 1";
      return error.BadSetting;
  }
@@ -616,7 +617,7 @@ index 8a7cffa..8ec0458 100644
  /// The most ranks a world holds: rank 0's greedy pick gathers every rank's top-1 into one host array of this size.
  pub const max_world = 16;
  
-@@ -329,6 +347,7 @@ pub const Fingerprint = extern struct {
+@@ -334,6 +352,7 @@ pub const Fingerprint = extern struct {
      shared_expert: u32 = 1,
      gather_post: u32 = 1,
      bits: u32 = 16 << 8 | 16, // TF_GLM_DENSE_BITS << 8 | TF_GLM_HEAD_BITS: every rank's matmuls read the same codes
@@ -624,7 +625,7 @@ index 8a7cffa..8ec0458 100644
      capacity: u64, // tokens a sequence holds
      heat_high: f64, // the heat bands in degrees (0 and 0: off): every rank must wait alike
      heat_low: f64,
-@@ -386,6 +405,7 @@ pub const Fingerprint = extern struct {
+@@ -391,6 +410,7 @@ pub const Fingerprint = extern struct {
              .shared_expert = @intFromBool(s.shared_expert),
              .gather_post = @intFromBool(s.gather_post),
              .bits = @as(u32, s.dense_bits) << 8 | s.head_bits,
@@ -632,7 +633,7 @@ index 8a7cffa..8ec0458 100644
              .capacity = capacity,
              .heat_high = if (s.heat) |b| b.high_c else 0,
              .heat_low = if (s.heat) |b| b.low_c else 0,
-@@ -485,7 +505,58 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
+@@ -490,7 +510,58 @@ fn unreachablePeer(rank: usize, peer: usize) error{SplitUnreachable} {
      return error.SplitUnreachable;
  }
  
@@ -692,7 +693,7 @@ index 8a7cffa..8ec0458 100644
  
  pub fn mediaFingerprint(f: *Fingerprint, limits: @import("cuda_images.zig").Limits) void {
      f.vision = limits.image_tokens;
-diff --git a/compose-v145/zig/kernels/cuda/glm_glue_num.cuh b/zig/kernels/cuda/glm_glue_num.cuh
+diff --git a/zig/kernels/cuda/glm_glue_num.cuh b/zig/kernels/cuda/glm_glue_num.cuh
 new file mode 100644
 index 0000000..7378c6e
 --- /dev/null
