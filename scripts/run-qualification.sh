@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -6506,6 +6506,370 @@ fi
 # (PROMPT_CACHE_GIB + TF_GLM_HOST_CACHE exported) — never from this
 # phase alone: the flip is the user's on the receipt.
 # ---------------------------------------------------------------------------
+if want pcs6val && ! phase_done pcs6val; then
+  log "=== pcs6val (the kept-states store size: the qualified 4 GiB" \
+    "vs 6 GiB funded — the (user) round-207 memory-headroom pick)"
+  P="$OUT/51-pcs6val.md"; : > "$P"
+  echo "# pcs6val (the kept-states store SIZE A/B: arm A the qualified" \
+    "PROMPT_CACHE_GIB=4, arm B PROMPT_CACHE_GIB=6 — both funded" \
+    "TF_GLM_HOST_CACHE=1; the value: the turn-2 TTFT value HOLDS at" \
+    "6 GiB and the store HOLDS MORE giant states (the 4-state leg:" \
+    "two planted conversations resident simultaneously, turn-2 on" \
+    "BOTH under ~30 s); the safety: the greedy witness + the §2" \
+    "gates riding the arms)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_pcs6val.md" >> "$P"
+  echo "- the prior instrument: hostcacheval (the round-141 shape) —" \
+    "the same planted conversation builder and the turn-2 value" \
+    "pair; the delta is the store SIZE and the 4-state leg" >> "$P"
+  # ---- the value conversation: ONE builder, byte-identical files for
+  # both arms (the configs are the delta). The planted token sits at
+  # ~50% depth; the engine's own usage.prompt_tokens is the size
+  # witness (the phase refuses an arm whose turn-1 prompt is < 200k —
+  # the size measured by the engine's observable, not assumed).
+  hc_conv() {
+    python3 - "$OUT" <<'PYEOF'
+import json, os, sys
+out = sys.argv[1]
+words = ("harbor lantern gravel meadow tideline quarry bramble "
+         "inkwell thicket ferry cistern gable linden sluice cobble "
+         "rafter minnow heather bracken cellars windlass tarn larch "
+         "furrow beck gantry lintel osier marl culvert").split()
+n = 126_000  # calibrated on the v1.4.2 tokenizer: 62_500 words
+             # measured 123_890 tokens (~1.98 tokens/word) —
+             # 126_000 words ≈ 249.7k tokens
+fill = " ".join(w if i % 11 else f"{w}-{i % 97}"
+                 for i, w in ((i, words[i % len(words)])
+                              for i in range(n)))
+fill = fill[: len(fill) // 2] + \
+    " Somewhere above, a manifest reads WAREHOUSE-74213. " + \
+    fill[len(fill) // 2:]
+turn1 = {"model": "XMODELX", "temperature": 0, "max_tokens": 2048,
+         "messages": [{"role": "user", "content":
+                       fill + "\n\nReply with just the warehouse "
+                       "ID from the manifest above."}]}
+json.dump(turn1, open(f"{out}/hc-turn1.json", "w"))
+PYEOF
+  }
+  hc_conv
+  hc_turn2() {  # $1 dest, $2 turn-1 reply content — the growing history
+    HC_REPLY="$2" python3 - "$1" "$OUT" <<'PYEOF'
+import json, os, sys
+t1 = json.load(open(f"{sys.argv[2]}/hc-turn1.json"))
+msgs = list(t1["messages"])
+msgs.append({"role": "assistant", "content": os.environ["HC_REPLY"]})
+msgs.append({"role": "user", "content": "What warehouse did the "
+             "manifest above carry? Reply with just the ID."})
+json.dump({"model": t1["model"], "temperature": t1["temperature"],
+           "max_tokens": t1["max_tokens"], "messages": msgs},
+          open(sys.argv[1], "w"))
+PYEOF
+  }
+  # ---- the arm runner: $1 label
+  hc_arm() {
+    local arm="$1" HCENV=() T1 T2 S TOKENS MODEL
+    # BOTH arms funded (the round-141 verdict retired the unfunded
+    # arm); the SIZE is the delta: A the qualified 4, B the candidate 6.
+    local pcs_gib=4; [ "$arm" = b ] && pcs_gib=6
+    HCENV=(TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB="$pcs_gib")
+    echo "## arm $arm (load + the value pair)" >> "$P"
+    S=$(date +%s)
+    if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_KV_SHARE= "${HCENV[@]}"; then
+      echo "- load $(( $(date +%s) - S )) s" >> "$P"
+      echo "- the serve line: $(serve_line)" >> "$P"
+    else
+      echo "- REFUSED (the prepare/start log tail):" >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "pcs6val: the arm-$arm serve refused"
+    fi
+    # the arm-distinctness duty: the arms' distinguishing input is the
+    # store SIZE (--prompt-cache-gib 4 vs 6; both funded) — verified in
+    # the rank-0 container's ARGV, not the config file.
+    # The argv parses the container's Cmd AS A JSON ARRAY (the round-202-
+    # cont-44 lesson: tr/grep on the printed slice carries the ']' into
+    # the value token — '4]' != '4' — and died a clean serve).
+    local E0 A0
+    E0=$(docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | { grep -c "TF_GLM_HOST_CACHE=1" || true; })
+    A0=$(docker inspect "$CONTAINER_NAME" \
+      --format "{{json .Config.Cmd}}" | python3 -c "
+import json, sys
+cmd = json.load(sys.stdin)
+flags = dict(zip(cmd, cmd[1:]))
+print(flags.get('--prompt-cache-gib', 'ABSENT'))" \
+      2>/dev/null) || A0=PARSE-FAILED
+    echo "- the arm-$arm env witnesses: TF_GLM_HOST_CACHE=1 on rank-0" \
+      "$E0; the argv --prompt-cache-gib value: '${A0:-absent}'" >> "$P"
+    # both arms funded; the SIZE is the arm-distinctness witness
+    [ "$E0" == 1 ] || die \
+      "pcs6val: arm $arm ran WITHOUT TF_GLM_HOST_CACHE=1"
+    if [ "$arm" = b ]; then
+      [ "$A0" == 6 ] || die \
+        "pcs6val: arm B ran WITHOUT --prompt-cache-gib 6"
+    else
+      [ "$A0" == 4 ] || die \
+        "pcs6val: arm A ran WITHOUT --prompt-cache-gib 4"
+    fi
+    # turn 1 (cold): the full prefill — the model id patched from the
+    # live serve (sharequal's pattern)
+    MODEL=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+      | python3 -c "
+import json, sys
+try: print(json.load(sys.stdin)['data'][0]['id'])
+except Exception: print('')" 2>/dev/null) || MODEL=""
+    [ -n "$MODEL" ] || die "pcs6val: arm $arm could not read the model id"
+    python3 -c "import json,sys
+b = json.load(open(sys.argv[1])); b['model'] = sys.argv[2]
+json.dump(b, open(sys.argv[1], 'w'))" "$OUT/hc-turn1.json" "$MODEL"
+    T1=$(curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H 'Content-Type: application/json' \
+      --data @"$OUT/hc-turn1.json" -o "$OUT/hc-$arm-t1.json" \
+      -w "%{time_starttransfer}" 2>/dev/null || echo 0)
+    TOKENS=$(python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/hc-$arm-t1.json'))
+    print(d.get('usage', {}).get('prompt_tokens', 0))
+except Exception:
+    print(0)")
+    echo "- turn 1 (cold): ttft_wall ${T1}s; the engine's own" \
+      "prompt_tokens: $TOKENS" >> "$P"
+    [ "$TOKENS" -ge 200000 ] || die "pcs6val: arm $arm's turn-1" \
+      "prompt is ${TOKENS} tokens (< 200k — the value cell is void)"
+    # turn 2: the same history + the resume question; the TTFT is the
+    # value number; the answer must still name the token
+    python3 -c "
+import json, sys
+d = json.load(open('$OUT/hc-$arm-t1.json'))
+print(d['choices'][0]['message'].get('content') or '')" \
+      > "$OUT/hc-$arm-reply.txt"
+    hc_turn2 "$OUT/hc-$arm-t2.json" "$(cat "$OUT/hc-$arm-reply.txt")"
+    T2=$(curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H 'Content-Type: application/json' \
+      --data @"$OUT/hc-$arm-t2.json" -o "$OUT/hc-$arm-t2-out.json" \
+      -w "%{time_starttransfer}" 2>/dev/null || echo 0)
+    printf '%s' "$T2" > "$OUT/hc-$arm-t2.wall"
+    echo "- turn 2: ttft_wall ${T2}s <- THE VALUE NUMBER" >> "$P"
+    python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/hc-$arm-t2-out.json'))
+    c = d['choices'][0]['message'].get('content') or ''
+    hit = '74213' in c.replace(' ', '')
+    print('- turn 2 kept the context:', hit,
+          '(answer:', repr(c[:60]), ')')
+except Exception as e:
+    print('- the turn-2 parse failed:', e)" >> "$P"
+    # the greedy same-bits witness
+    req_file "$OUT/hc-$arm-greedy-req.json" "$REF_PROMPT" \
+      '{"max_tokens": 1024}'
+    chat "$OUT/hc-$arm-greedy-req.json" \
+      > "$OUT/hc-$arm-greedy.json" || true
+    echo "- the greedy content sha: $(content_sha \
+      "$OUT/hc-$arm-greedy.json") (the standing: 80cc3802da241e…)" >> "$P"
+    # the engine's own keep/resume lines for the two turns
+    echo "- the engine's cache lines (kept / refused / hits /" \
+      "resumed-at — the mechanism witness):" >> "$P"
+    docker logs "$CONTAINER_NAME" 2>&1 \
+      | grep -iE "prompt cache|kept nothing|refused" | tail -8 \
+      | cut -c1-170 | sed 's/^/  /' >> "$P" || true
+  }
+  # ---- arm A: the standing copy-out (the complaint as a number)
+  hc_arm a
+  # ---- arm B: the funded host store (the candidate)
+  hc_arm b
+  # ---- the value verdict
+  echo "## the value verdict" >> "$P"
+  python3 -c "
+import json
+try:
+    a = open('$OUT/hc-a-t2.wall').read().strip()
+    b = open('$OUT/hc-b-t2.wall').read().strip()
+    fa, fb = float(a), float(b)
+    print('- arm A turn-2 ttft_wall: %s s; arm B: %s s; delta: %.1f s'
+          % (a, b, fa - fb))
+    print('- arm B resume speedup: %.1fx' % (fa / fb) if fb > 0
+          else '- arm B ttft 0: the value cell failed')
+except Exception as e:
+    print('- the value verdict parse failed:', e)
+print('- the verdict bar: arm B must also keep the context'
+      ' (74213) and hold the greedy witness')" >> "$P" \
+    2>&1 || true
+  # ---- THE 4-STATE LEG (the store-size value: the extra 2 GiB holds
+  # more giant states RESIDENT SIMULTANEOUSLY). Arm B's serve is up
+  # (PROMPT_CACHE_GIB=6). Arm B's value pair already put ONE giant
+  # state in the store; now plant a SECOND distinct giant conversation
+  # (a different manifest id), turn-2 it, and require BOTH resumes:
+  # the second's turn-2 must hit (its state kept) — the engine's own
+  # cache lines are the witness for how many giant states sit resident
+  # inside the 6 GiB store. The state-size constant ~7843 bytes/token
+  # (the hostcacheval desk-verify): a ~250k-token state is ~1.9 GiB,
+  # so 6 GiB holds ~3 plus the pool's borrowed pages; the leg proves
+  # the SECOND state survives beside the first.
+  echo "## the 4-state leg (the second giant conversation resident" \
+    "beside the first; its turn-2 resume hits)" >> "$P"
+  pcs_state2() {
+    python3 - "$OUT" <<'PCS2PY'
+import json, sys
+out = sys.argv[1]
+words = ("harbor lantern gravel meadow tideline quarry bramble "
+         "inkwell thicket ferry cistern gable linden sluice cobble "
+         "rafter minnow heather bracken cellars windlass tarn larch "
+         "furrow beck gantry lintel osier marl culvert").split()
+n = 126_000
+fill = " ".join(w if i % 11 else f"{w}-{i % 97}"
+                 for i, w in ((i, words[i % len(words)])
+                              for i in range(n)))
+fill = fill[: len(fill) // 2] + \
+    " Somewhere above, a manifest reads GRANARY-31899. " + \
+    fill[len(fill) // 2:]
+turn1 = {"model": "XMODELX", "temperature": 0, "max_tokens": 2048,
+         "messages": [{"role": "user", "content":
+                       fill + "\n\nReply with just the granary "
+                       "ID from the manifest above."}]}
+json.dump(turn1, open(f"{out}/hc2-turn1.json", "w"))
+PCS2PY
+  }
+  pcs_state2
+  # state 2, turn 1 (the cold fill: it COEXISTS or EVICTS — the
+  # engine's cache lines are the witness, never assumed)
+  S2=$(date +%s)
+  R2=$(curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H "Content-Type: application/json" --data @"$OUT/hc2-turn1.json") \
+    || R2=""
+  W2=$(printf '%s' "$R2" | python3 -c "
+import json, sys
+try:
+    d = json.load(sys.stdin)
+    print(d['choices'][0]['message'].get('content') or '')
+except Exception:
+    print('')" 2>/dev/null)
+  echo "- state-2 turn 1: $(( $(date +%s) - S2 )) s; reply len" \
+    "${#W2}; carries granary: $(printf '%s' "$W2" | grep -c 31899 || true)" \
+    >> "$P"
+  # state 2, turn 2 (the resume under test)
+  HC_REPLY="$W2" python3 - "$OUT/hc2-turn2.json" "$OUT" <<'PCS2PYB'
+import json, os, sys
+t1 = json.load(open(f"{sys.argv[2]}/hc2-turn1.json"))
+msgs = list(t1["messages"])
+msgs.append({"role": "assistant", "content": os.environ["HC_REPLY"]})
+msgs.append({"role": "user", "content": "What granary did the "
+             "manifest above carry? Reply with just the ID."})
+json.dump({"model": t1["model"], "temperature": t1["temperature"],
+           "max_tokens": t1["max_tokens"], "messages": msgs},
+          open(sys.argv[1], "w"))
+PCS2PYB
+  S2=$(date +%s)
+  C2=$(curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H "Content-Type: application/json" --data @"$OUT/hc2-turn2.json") \
+    || C2=""
+  W2b=$(printf '%s' "$C2" | python3 -c "
+import json, sys
+try:
+    d = json.load(sys.stdin)
+    print(d['choices'][0]['message'].get('content') or '')
+except Exception:
+    print('')" 2>/dev/null)
+  W2T=$(($(date +%s) - S2))
+  echo "$W2T" > "$OUT/hc2-t2.wall"
+  echo "- state-2 turn-2 ttft_wall: ${W2T}s (the resume under test;" \
+    "< ~30 s = the store held BOTH giant states)" >> "$P"
+  echo "- state-2 turn-2 answer carries 31899:" \
+    "$(printf '%s' "$W2b" | grep -c 31899 || true)" >> "$P"
+  echo "- the engine's cache lines during the leg (kept/resumed/" \
+    "evicted — the mechanism witness):" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 \
+    | grep -iE "prompt cache|kept|evict|resumed" | tail -10 \
+    | cut -c1-170 | sed 's/^/  /' >> "$P" || true
+
+  # ---- the safety gates on arm B's serve (the cont-16 bar)
+  echo "## the safety gates (the arm-B serve; the cont-16 bar)" >> "$P"
+  echo "### hardmode (the QUALITY bar: >= 94)" >> "$P"
+  mkdir -p "$OUT/hc-hm"
+  model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+    | python3 -c "
+import json, sys
+try: print(json.load(sys.stdin)['data'][0]['id'])
+except Exception: print('')" 2>/dev/null) || model=""
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
+    --base-url "http://127.0.0.1:$PORT" --model "$model" \
+    --format openai --tokenizer "$MODEL_ID" --hardmode \
+    --label "pcs6val" --output-dir "$OUT/hc-hm" --parallel 2 \
+    --json-file "$OUT/hc-hm/hm.json" > "$OUT/hc-hm/hm.log" 2>&1 \
+    || true
+  grep -o "\"final_score\": [0-9]*" "$OUT/hc-hm/hm.json" \
+    >> "$P" 2>/dev/null || true
+  echo "### the needle (the d50/522K column must hold; the 348K" \
+    "gate 15/15)" >> "$P"
+  LOGPOS=$(docker logs "$CONTAINER_NAME" 2>&1 | wc -l)
+  echo "- the engine log line position at the start: $LOGPOS" >> "$P"
+  mkdir -p "$OUT/hc-n"
+  NRC=0
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
+    --base-url "http://127.0.0.1:$PORT/v1" \
+    --model "$SERVED_NAME" \
+    --format openai --tokenizer "$MODEL_ID" \
+    --seed 42 --needle --needle-only \
+    --parallel 1 --timeout 240 --no-live \
+    --label "pcs6val-needle" --output-dir "$OUT/hc-n" \
+    --json-file "$OUT/hc-n/result.json" \
+    > "$OUT/hc-n/bench.log" 2>&1 || NRC=$?
+  echo "- the needle exit: $NRC" >> "$P"
+  # the needle receipt: --json-file writes no result.json on --needle-only
+  # (the denseval receipt's lesson); the dated .md under hc-n carries the
+  # grid — parse it as the fallback
+  NMD=$(find "$OUT/hc-n" -name '*needle.md' -type f 2>/dev/null \
+    | sort | tail -1)
+  python3 - "$NMD" <<'PYNEEDLE' >> "$P" 2>&1 || true
+import json, re, sys
+grid = None
+try:
+    d = json.load(open('$OUT/hc-n/result.json'))
+    n = d.get('needle') or d.get('scores', {})
+    print('- the needle:', n.get('retrieved'), '/', n.get('total'),
+          '| errors:', n.get('errors'),
+          '| incomplete:', n.get('incomplete'))
+except Exception:
+    pass
+try:
+    md = open(sys.argv[1]).read()
+    rows = re.findall(r'\| ~([0-9,]+) \| ([0-9.]+)% \|', md)
+    grid = ', '.join(f'{c}: {p}%' for c, p in rows)
+    print('- the needle grid by depth:', grid or 'PARSE-EMPTY')
+    miss = re.search(r'Missed Needles \((\d+) total\)', md)
+    print('- the missed-needle count:', miss.group(1)
+          if miss else '0 (none listed)')
+except Exception as e:
+    print('- the needle-grid fallback parse failed:', e)
+PYNEEDLE
+  echo "## the engine's lines during the needle cells" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    | grep -viE "GET /metrics|POST /v1/chat|GET /health|GET /v1/models" \
+    | grep -iE "error|warning|kv pool|prompt cache|illegal" | head -20 \
+    | cut -c1-190 | sed 's/^/  /' >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 | tail -n +"$((LOGPOS + 1))" \
+    > "$OUT/hc-n-engine.log"
+  echo "- VERDICT: the fix QUALIFIES if arm B's engine lines show the" \
+    "giant state KEPT and the turn-2 resume served from it" \
+    "(resumed-at far past 0 — the mechanism witness; arm A's window" \
+    "serve may ALSO resume: its store budget is boot-host-free-" \
+    "dependent (2604 MiB observed) unlike production's 294 MiB," \
+    "so the VALUE number is arm B's turn-2 TTFT against" \
+    "production's full re-prefill (~161 s measured on arm A turn 1)," \
+    "not against arm A's own turn-2), arm B's turn-2 answer still" \
+    "carries 74213, the greedy witness holds on BOTH arms," \
+    "hardmode >= 94, and the needle's d50/522K column holds —" \
+    "the production flip is the user's on this receipt; any" \
+    "§-safety miss KILLS the fix path (the cont-16 ruling stands)" \
+    >> "$P"
+  touch "$OUT/.pcs6val.done"
+fi
+
+
 if want hostcacheval && ! phase_done hostcacheval; then
   log "=== hostcacheval (the giant-context resume: the standing" \
     "copy-out vs the funded host store — the user's ASAP priority)"
