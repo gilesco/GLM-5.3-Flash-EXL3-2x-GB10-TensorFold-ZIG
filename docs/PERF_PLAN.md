@@ -12,7 +12,10 @@
 > The open fronts now: **(a) the #11121 L2 eviction hints' measured
 > read** (landed upstream-native in v1.4.8; the next battery's decode
 > instruments are the measurement — the fork-side #8050 member is
-> moot: upstream carries the idea),
+> moot: upstream carries the idea), **(a2) the store-size adoption**
+> (pcs6val QUALIFIED round 207: 6 GiB holds more giant states, the
+> value unchanged — the user's call on production's
+> PROMPT_CACHE_GIB),
 > and **(b) the EAQ-dense decision fronts the user**
 > (docs/DECISION_EAQ-dense-v3.md — the value bar MISSED, not promoted).
 > No window launches without a stage brief.

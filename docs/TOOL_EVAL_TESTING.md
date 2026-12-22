@@ -1439,6 +1439,14 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **PCS6VAL QUALIFIED — THE STORE-SIZE VALUE IS REAL** (round
+  207, 2026-12-22): the kept-states store at 6 GiB holds MORE giant
+  states with the turn-2 value unchanged — the 4-state leg showed 2
+  giant states resident simultaneously (2 s resume), the needle grid
+  packed 25 states at 6004 MiB, the witness identical on both arms,
+  hardmode 94 ×2, the needle 100% at every depth. The arms' only
+  delta: PROMPT_CACHE_GIB 4 vs 6, argv-witnessed. The ADOPTION
+  (production's config 4 → 6, a restart rides it) is the user's.
 - [x] **THE V1.4.8 FLIP LANDED LIVE** (round 206, 2026-12-22): the
   user's restart completed it after the exit-2 class (the THINKING
   declaration was load-bearing — serve_args reads it under set -u;
