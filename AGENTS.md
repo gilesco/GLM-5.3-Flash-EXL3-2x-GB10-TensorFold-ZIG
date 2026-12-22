@@ -64,7 +64,7 @@ Hard boundaries, never crossed:
 
 | Need | The tracker | Not this |
 | --- | --- | --- |
-| **The current status snapshot** | **`README.md` — current status and pointers ONLY; no history** | round references, narratives, duplicated scoreboards |
+| **The current status snapshot** | **`README.md` — current status and pointers ONLY; no history** (a bullet states one current fact in 1–3 lines and points at the receipt doc; flip/qualification narratives, bump-arc chronologies, and "what happened in round N" prose belong in LAUNCH.md and the ledger — the round-207 de-creep is the shape: Checkpoint / Engine / Serving state / Live verification, four bullets) | round references, narratives, duplicated scoreboards |
 | Run receipts, raw outputs | `results/campaign-*/` (one dir per run, on the head's checkout) | ad-hoc scratch dirs or files |
 | **The production-vs-native scoreboard** | **`docs/DELTAS.md`** (+ `docs/perf-anchors.tsv` for the chart's pairs) | second copies in the README or PERF_PLAN |
 | Session log, decisions, incidents | `docs/LAUNCH.md` — **append-only**, one `## (round N)` header each; carries the current week, earlier weeks archived immutable in `docs/log/2026-WNN.md` (navigation across all weeks: the generated `docs/LAUNCH_INDEX.md`) | new log files |
