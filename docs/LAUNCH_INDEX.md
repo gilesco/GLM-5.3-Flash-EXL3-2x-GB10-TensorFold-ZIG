@@ -521,3 +521,4 @@
 | [(round 205 cont. 2) THE OVERNIGHT INCIDE] (round 205 cont. 2) THE OVERNIGHT INCIDENT: THE SYNC BROKE THE PROD | docs/LAUNCH.md | — | — |
 | [(round 206 cont.) THE FLIP COMPLETED — A] (round 206 cont.) THE FLIP COMPLETED — AND THE EXIT-2 CLASS: MY | docs/LAUNCH.md | — | — |
 | [(round 206 cont. 2) THE V1.4.8 FLIP LAND] (round 206 cont. 2) THE V1.4.8 FLIP LANDED LIVE — VERIFIED AGAINST | docs/LAUNCH.md | — | — |
+| [round 207] (round 207) PCS6VAL QUALIFIED — THE KEPT-STATES STORE AT 6 GiB | docs/LAUNCH.md | — | qualified |

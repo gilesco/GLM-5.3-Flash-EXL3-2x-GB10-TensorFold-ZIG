@@ -9538,3 +9538,31 @@ v1.4.8 live on production.
 **The fronts after the flip**: (a) the #11121 L2-hints measured read
 (the next battery's decode instruments); (b) the EAQ-dense decision
 (the user's).
+
+## (round 207) PCS6VAL QUALIFIED — THE KEPT-STATES STORE AT 6 GiB
+## HOLDS MORE GIANT STATES; THE VALUE HOLDS; THE (USER) ADOPTION NEXT
+## (2026-12-22, campaign-20261222-100558, rc=0)
+
+The (user) round-207 memory-headroom pick measured (the brief:
+docs/STAGE_BRIEF_pcs6val.md; the closest prior instrument: hostcacheval,
+the round-141 shape — the delta the store SIZE and the second-state
+leg):
+
+- **The value HOLDS at 6 GiB**: arm A (4 GiB) turn-2 **2.27 s**, arm B
+  (6 GiB) **2.28 s** — no regression; the witness `80cc3802…`
+  IDENTICAL on both arms (the twenty-fifth consecutive).
+- **THE 4-STATE LEG PASSED** — the direct value: the second planted
+  giant conversation resident BESIDE the first (`2 states, 3476 MiB
+  and 2668 MiB spare of 6144 MiB` — the engine's own line), its
+  turn-2 resume **2 s** with the answer correct. The 4 GiB store's
+  observed capacity is ~3 giant states; 6 GiB holds more (the needle
+  grid later packed **25 states at 6004 MiB** into the same store).
+- **The safety legs**: hardmode **94 ×2**, the needle grid **100% at
+  every depth incl. 522,240**; the arm-distinctness held (the argv
+  4-vs-6 witnessed in rank-0 on EACH arm).
+- rc=0; production restored healthy on v1.4.8 throughout.
+
+**The adoption is the (user)'s**: production's `PROMPT_CACHE_GIB` 4 →
+6 (a restart rides it; the flip-rule discipline). The value case: ~5-6
+giant states kept instead of ~3, the turn-2 value unchanged, the
+head's 12 GiB headroom funds it with ~10 GiB still spare.
