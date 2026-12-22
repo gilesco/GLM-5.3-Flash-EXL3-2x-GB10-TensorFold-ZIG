@@ -9373,3 +9373,47 @@ time — the withdrawal stands):
   config.zig (the opt-in member — the serving truth).
 - **The staged battery**: v148val (the v147val shape retargeted,
   `f72ae86d4`), the brief written; DRY_RUN pending the build's rc.
+
+## (round 206) THE V148VAL BATTERY: THREE OF FOUR SAFETY LEGS PASS — THE NEEDLE-GRID LEG NEVER RAN; THE VERDICT IS PENDING, NOT QUALIFIED (2026-12-22)
+
+**Window** (campaign-20261222-001643, `v148val summary`, rc=0, production
+restored healthy after 85 s — the battery ran on the TEST container,
+v1.4.8 `f72ae86d4` + the re-anchored store; the receipt header's
+"v1.4.4 ede0ee294d" prose is a STALE copy-forward — the prepare line and
+the built binary in the same receipt both read v1.4.8; the header
+wording gets fixed with this entry):
+
+- **The §2 gates ALL PASS** (g1–g4 + the g5 note); the same-bits
+  witness `80cc3802…` IDENTICAL.
+- **Hardmode 94 ×2** (the v3.2.0 frame; the brief's bar is ≥ 94 — met).
+- **The vision 4/4**.
+- **The hostcache giant-resume value CARRIED**: the 249,752-token
+  planted conversation, turn 2 in **2 s vs the ~160 s re-prefill**,
+  the context kept — the value number survives the bump.
+- **THE MISSING LEG: the needle grid never ran.** The brief's verdict
+  bar requires "the needle grid 20/20 including the 522K column"; the
+  receipt's own header promises it as a safety leg; the phase code
+  carries no needle leg. The round-204-cont needle run (20/20 at
+  ~522K effective) measured the **v1.4.7** engine
+  (campaign-20261220-153140, commit beb7f1f4e) — NOT v1.4.8. A
+  verdict on a leg that never executed is the dead-measurement class.
+
+**The verdict: PENDING.** Three of four safety legs pass on v1.4.8;
+the fourth needs one window (the needle-grid leg against the v1.4.8
+serve — the cardbattery phase carries it; the phase fix from round
+204-cont makes the run-id parse robust). The pin stays at v1.4.7
+(production live and healthy on it) until the needle leg passes on
+the v1.4.8 serve. The next window: `cardbattery summary` on the
+v1.4.8 engine — its needle part is the missing leg; the same window's
+battery part re-confirms hardmode on the same serve, making the card
+the complete verdict artifact.
+
+**The state-doc corrections owed (this sitting)**:
+- The v148val phase header's stale "v1.4.4" prose (the phase code, not
+  the receipt — the next staging pass).
+- The STAGE_BRIEF's desk-evidence section cites the round-202-cont.52
+  verdict (campaign-20261219-235655) as the qualification — that
+  campaign is the v147val battery on v1.4.4; the cross-reference was
+  wrong. This entry supersedes it.
+- The prod repo's pin stays `beb7f1f4e` (v1.4.7) — correct until the
+  verdict completes.

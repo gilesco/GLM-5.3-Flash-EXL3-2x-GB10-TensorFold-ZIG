@@ -726,3 +726,17 @@ first; its adjudications stand on the code and the receipts:
 The funnel: level 0 desk triage (free — this sitting) → level 1 the
 arm-pair screen (one window, order-matched pairs, the ±5% same-window
 band) → level 2 the value battery on survivors only.
+
+## Round 206 (2026-12-22) — the v148val battery: pending on the needle leg
+
+- [x] **The v148val battery ran on v1.4.8** (campaign-20261222-001643):
+  the §2 gates ALL PASS, the witness IDENTICAL, hardmode 94 x2, the
+  vision 4/4, the hostcache giant-resume CARRIED (turn-2 2 s vs 160 s).
+- [ ] **The needle-grid leg never ran** — the brief's fourth safety
+  leg; the phase code lacks it. The round-204-cont needle 20/20 is
+  v1.4.7 evidence, not v1.4.8. VERDICT PENDING: the next window runs
+  `cardbattery summary` on the v1.4.8 serve; its needle part completes
+  the verdict. The pin stays at v1.4.7 until then.
+- [ ] **The staging corrections owed**: the v148val phase header's
+  stale v1.4.4 prose; the STAGE_BRIEF's wrong campaign cross-reference
+  (the round-202-cont.52 verdict cites the v147val receipt).
