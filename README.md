@@ -23,10 +23,10 @@ nothing but docker, ssh and the NVIDIA driver.
   4 GiB in host-pinned memory** (`TF_GLM_HOST_CACHE=1`, `PROMPT_CACHE_GIB=4`)
   — giant (250k+) sessions are kept and resumed in seconds instead of
   re-prefilling from near-zero.
-- **Engine**: TensorFold **v1.4.7** (commit `beb7f1f4e`) + **the adopted
+- **Engine**: TensorFold **v1.4.8** (commit `f72ae86d4`) + **the adopted
   18-patch store** (`PATCHES` below; each patch's what-and-knob: the table
   below; each patch's full record: [patches/README.md](patches/README.md)).
-  The store replay is proven byte-exact — pristine v1.4.7 + the store = the
+  The store replay is proven byte-exact — pristine v1.4.8 + the store = the
   composed tree (the re-anchored store; the 009 member rides header-only,
   its substance absorbed into the 001 span). The
   fp8-pages marriage is upstream-native on this engine (#6250 landed the paged
@@ -44,7 +44,13 @@ nothing but docker, ssh and the NVIDIA driver.
   the production repo's own cron path, and the live-8000 value check held
   (turn-2 resume 1.6 s on the 52k shape; the engine lines resumed-at
   51200/52541, hits climbing on real traffic).
-- **The v1.4.7 flip is LIVE on production** ((user), round 203,
+- **The v1.4.8 flip is LIVE on production** ((user), round 206,
+  2026-12-22 — the round-trip GREEN twice on the re-anchored store, the
+  desk gate GREEN (desk-v148), the verdict complete (the v148val legs +
+  the cardbattery needle leg: the witness identical — the TWENTY-FIFTH
+  consecutive, the §2 gates all pass, hardmode 94, the needle 20/20);
+  the round-205-cont incident's lessons applied — the (user) record
+  precedes every flip);
   2026-12-20): the pin `beb7f1f4e` + the re-anchored store + the API-key
   auth wiring landed in the production repo; the flip's stop cut the
   session once (the auth port had deleted config.sh's `API_KEY`
@@ -54,15 +60,17 @@ nothing but docker, ssh and the NVIDIA driver.
   `1.4.7` at the binary on both ranks, `Auth: key-protected` on 8000
   (200 with the key, 401 without), the prompt-cache store kept 3 states
   across the restart, real traffic landing 200s.
-- **The v1.4.8 bump is QUALIFIED and awaits the flip decision**
-  (the user's; 2026-12-22 — the v148val battery 3 of 4 legs + the
-  cardbattery window's needle leg on the v1.4.8 serve: the witness
-  identical, the §2 gates all pass, hardmode 94, the needle 20/20 at
-  ~510K effective; the #11121 L2-hints item rides upstream-native;
-  the round-205-cont incident (the sync's missing (user) record) is
-  repaired — production returns on v1.4.7):
-- **The bump arc was CLOSED through v1.4.7: all three bumps are LIVE**
-  (the flip landed 2026-12-20 — see above;
+- **The #11121 L2 eviction hints ride upstream-native** (the v1.4.8
+  fold; the PERF_PLAN front (a) is closed — the measured read rides the
+  next battery's decode instruments).
+- **The v1.4.8 flip verified live** (2026-12-22): the engine `1.4.8` at
+  the binary on both ranks, `Auth: key-protected` on 8000 (200 with the
+  key, 401 without), the serve line complete
+  (`serve <model> --context 524288 --parallel 4 --kv-cache fp8 --vision
+  --tp 2 --rank 0 --port 8000 --api-key-file …`), the identity guard
+  PASS, the crash net re-armed.
+- **The bump arc stands at FIVE bumps folded in EIGHT days, v1.4.8 LIVE**
+  (v1.4.4→v1.4.7 landed 2026-12-20; v1.4.8 landed 2026-12-22 —
   the v147val battery qualified on the first window: the witness
   identical, the §2 gates all pass, hardmode 94 ×2, the vision 4/4,
   the hostcache value carried over; the #10317 GLM multi-fill rides

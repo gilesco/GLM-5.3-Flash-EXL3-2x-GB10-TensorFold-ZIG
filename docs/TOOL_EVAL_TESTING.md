@@ -1439,6 +1439,15 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.8 FLIP LANDED LIVE** (round 206, 2026-12-22): the
+  user's restart completed it after the exit-2 class (the THINKING
+  declaration was load-bearing — serve_args reads it under set -u;
+  the round-206-cont entry carries the post-mortem). Verified live:
+  the engine `1.4.8` at the binary on both ranks, `Auth:
+  key-protected` on 8000 (200/401), the serve line complete, the
+  identity guard PASS, the crash net re-armed. The bump arc stands at
+  five bumps in eight days, v1.4.8 live. The #11121 L2-hints read
+  rides the next battery's decode instruments.
 - [x] **THE V1.4.8 BUMP QUALIFIED** (round 205 cont., 2026-12-22):
   the v148val battery (campaign-20261222-001643: the witness
   identical, g1–g4 PASS, hardmode 94 — the needle leg absent from the

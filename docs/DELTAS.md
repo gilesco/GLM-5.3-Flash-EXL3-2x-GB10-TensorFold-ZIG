@@ -10,12 +10,13 @@
 > never cross-compare). The section below the separator is the pre-re-target
 > record, kept for its receipts.
 
-**The current state (round 205 cont. 2, 2026-12-22: production serves
-v1.4.7 — the round-205-cont incident repaired it back to the last
-user-approved state; the v1.4.8 bump is QUALIFIED (the v148val legs +
-the cardbattery needle leg: the witness identical, the §2 gates all
-pass, hardmode 94, the needle 20/20) and awaits the user's flip)**: the engine is TensorFold
-**v1.4.7** live on production (`beb7f1f4e`) + the
+**The current state (round 206, 2026-12-22: production serves v1.4.8 —
+the user's flip landed; the engine `1.4.8` at the binary on both ranks,
+`Auth: key-protected` on 8000; the verdict was complete before the
+flip: the v148val battery + the cardbattery needle leg — the witness
+identical (the TWENTY-FIFTH consecutive), the §2 gates all pass,
+hardmode 94, the needle 20/20)**: the engine is TensorFold
+**v1.4.8** live on production (`f72ae86d4`) + the
 **adopted 18-patch store re-anchored** (the round-trip proven byte-exact —
 pristine v1.4.7 + the store = the composed tree; the 001/003
 regens rode the multi-fill wiring). The v143val battery

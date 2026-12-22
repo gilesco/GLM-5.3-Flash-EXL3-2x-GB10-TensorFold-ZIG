@@ -2,14 +2,17 @@
 
 > **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the
 > history, round 203, 2026-12-20)**: **THE BUMP ARC IS CLOSED THROUGH
-> v1.4.7 — production serves v1.4.7 LIVE (the user's flip landed: the
-> engine 1.4.7 at the binary on both ranks, Auth: key-protected on 8000,
-> the prompt-cache store kept 3 states across the restart; the
-> comparisons against the v1.4.4 baseline now run testing-vs-production
-> native-vs-native as before).**
-> The open fronts now: **(a) the #8050 L2 eviction hints' effect on our decode
-> shape** (carried since v1.4.4; the next battery's decode instruments are
-> the measurement — the cardbattery window running now provides them),
+> v1.4.8 — production serves v1.4.8 LIVE (the user's flip landed
+> round 206, 2026-12-22: the engine 1.4.8 at the binary on both ranks,
+> Auth: key-protected on 8000; the verdict complete before the flip —
+> the v148val battery + the cardbattery needle leg, the witness
+> identical — the twenty-fifth consecutive, hardmode 94, the needle
+> 20/20; the comparisons run testing-vs-production native-vs-native as
+> before).**
+> The open fronts now: **(a) the #11121 L2 eviction hints' measured
+> read** (landed upstream-native in v1.4.8; the next battery's decode
+> instruments are the measurement — the fork-side #8050 member is
+> moot: upstream carries the idea),
 > and **(b) the EAQ-dense decision fronts the user**
 > (docs/DECISION_EAQ-dense-v3.md — the value bar MISSED, not promoted).
 > No window launches without a stage brief.

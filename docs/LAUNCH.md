@@ -9510,3 +9510,31 @@ prepare rebuilds glm53-native-tf:commit; the desk-v148 layer cache
 should answer), and once 8000 answers: `rm
 /tmp/autonomous-maintenance.pause` to re-arm the net. The engine to
 expect: `tensorfold-native 1.4.8`, `Auth: key-protected` on 8000.
+
+## (round 206 cont. 2) THE V1.4.8 FLIP LANDED LIVE — VERIFIED AGAINST
+## THE RUNNING ENGINE; THE STATE DOCS FLIPPED (2026-12-22)
+
+The (user) completed the restart; the verification, against the
+RUNNING engine:
+
+- **`tensorfold-native 1.4.8`** at the binary; both ranks up.
+- **`Auth: key-protected on http://0.0.0.0:8000`** — 200 with the
+  key, 401 without; the container argv carries the complete serve
+  line (`serve <model> --context 524288 --parallel 4 --kv-cache fp8
+  --vision --tp 2 --rank 0 --port 8000 --api-key-file …`).
+- The crash net RE-ARMED (the pause removed once production verified).
+- The boot log's `libtfvideo` note: the standing optional-video-
+  library line (receipted back to November; image vision is what the
+  suites test — 4/4 on this exact config in both overnight windows).
+
+**The state docs flipped to the live v1.4.8 state**: the README's
+engine bullet + the flip bullet (the TWENTY-FIFTH consecutive
+witness), the DELTAS header, the VALIDATION standing state, the
+PERF_PLAN pointer (front (a) re-scoped: the #11121 hints landed
+upstream-native — the fork-side #8050 member is moot), the ledger's
+close-out. The bump arc stands at FIVE bumps folded in EIGHT days,
+v1.4.8 live on production.
+
+**The fronts after the flip**: (a) the #11121 L2-hints measured read
+(the next battery's decode instruments); (b) the EAQ-dense decision
+(the user's).
