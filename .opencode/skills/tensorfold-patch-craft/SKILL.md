@@ -248,6 +248,28 @@ differently:
 A release bump is a special cross-tree port: the whole store re-anchors onto the
 new tag. The road has three traps that each cost a window before they were
 named:
+0. **The desk-gate context is a MIRROR of prepare.sh's staging, not just of
+   the compile** (2026-12-21, the v1.4.8 desk build): prepare.sh DELETES and
+   re-stages `image/patches/` from the NAMED members at every real prepare —
+   the committed `image/patches/` copies are never the re-anchored ones, and
+   a desk context that copies `image/` wholesale applies the stale members
+   against the new tree (21 "patch does not apply" errors on a round-trip-
+   GREEN store). Stage the FLAT context: the Dockerfile + build-native.sh +
+   share/ + `patches/` at the context root (matching every Dockerfile COPY
+   path), the DEFAULT member list only (the retired on-disk members excluded),
+   every member md5-verified against the store before the build. When an
+   opt-in member's files are in play, verify the 18-member tree against the
+   compose in a scratch tree (`T<ver>`): the gate's verdict covers the tree
+   the serve actually builds.
+   A UNION-merge of a conflict must detect SAME-declaration conflicts:
+   when both sides edited the same declaration (each at a different
+   end), concatenation leaves a duplicate declaration and a dangling
+   operator — count the `pub const`/`pub fn` anchors after the merge
+   (one per declaration) and resolve every import against the tree
+   BEFORE spending the build. The round-trip CANNOT catch this class:
+   the applied tree equals the compose tree, and both carry the same
+   defect (2026-12-21, the v1.4.8 cuda_pending declaration — the
+   compile gate was the only witness).
 
 1. **Compose in a scratch branch, merge the tag INTO the composed tree** — the
    composed tree (every member's end-state on the new pristine tag) is the

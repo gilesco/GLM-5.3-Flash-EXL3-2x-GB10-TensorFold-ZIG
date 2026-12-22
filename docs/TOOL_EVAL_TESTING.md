@@ -1439,6 +1439,14 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.8 BUMP QUALIFIED** (round 205 cont., 2026-12-22):
+  the v148val battery (campaign-20261222-001643: the witness
+  identical, g1–g4 PASS, hardmode 94 — the needle leg absent from the
+  phase) + the cardbattery window (campaign-20261222-012330: battery
+  94, the needle 20/20 at ~510K effective on the v1.4.8 serve, the
+  card stitched) — the verdict COMPLETE. The flip decision is the
+  user's; production returns on v1.4.7 (the round-205-cont incident
+  repair). The round-205-cont entry carries the incident record.
 - [x] **THE V1.4.7 FLIP LANDED** (round 203, 2026-12-20): the user
   completed the restart by hand after the flip's stop cut the session
   and the auth port's deleted `API_KEY` declaration killed the crash

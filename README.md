@@ -54,7 +54,14 @@ nothing but docker, ssh and the NVIDIA driver.
   `1.4.7` at the binary on both ranks, `Auth: key-protected` on 8000
   (200 with the key, 401 without), the prompt-cache store kept 3 states
   across the restart, real traffic landing 200s.
-- **The bump arc is CLOSED through v1.4.7: all three bumps are LIVE**
+- **The v1.4.8 bump is QUALIFIED and awaits the flip decision**
+  (the user's; 2026-12-22 — the v148val battery 3 of 4 legs + the
+  cardbattery window's needle leg on the v1.4.8 serve: the witness
+  identical, the §2 gates all pass, hardmode 94, the needle 20/20 at
+  ~510K effective; the #11121 L2-hints item rides upstream-native;
+  the round-205-cont incident (the sync's missing (user) record) is
+  repaired — production returns on v1.4.7):
+- **The bump arc was CLOSED through v1.4.7: all three bumps are LIVE**
   (the flip landed 2026-12-20 — see above;
   the v147val battery qualified on the first window: the witness
   identical, the §2 gates all pass, hardmode 94 ×2, the vision 4/4,
