@@ -9475,3 +9475,38 @@ alone (the round-146 lesson, now twice-paid); (c) a sitting that
 stops production must not end before the restart is verified — the
 window flow's exit-trap discipline applies to the manual restart
 path too.
+
+## (round 206 cont.) THE FLIP COMPLETED — AND THE EXIT-2 CLASS: MY
+## "PASSENGER" REMOVAL BROKE serve_args; FIXED + DRY-RUN VERIFIED
+## (2026-12-22)
+
+**The flip is LIVE-pending-the-restart**: the (user) decision landed
+("let's flip to v1.4.8"); the production repo carries the pin
+`f72ae86d4` + the v1.4.8-anchored store byte-identical with the
+qualified testing store (`15aed0f`), the sync damage fully repaired
+(the identity lines, IMAGE_NAME/STATE_DIR back to production's own,
+PROMPT_CACHE_GIB=4), and the fresh `glm53-native-tf:commit` image
+(built 00:38 by the overnight windows' prepare — the v1.4.8 engine,
+verified at the binary).
+
+**The exit-2 class (this sitting's own bug, caught and fixed)**: the
+crash-net start at 09:20 brought the container up and it EXITED 2 with
+the engine's usage text — the Cmd had NO `serve <model>` prefix.
+Root cause: THIS MORNING'S repair removed the `THINKING` declaration
+as a "silent passenger" — but the sync'd config's serve_args()
+READS it (`if [[ "$THINKING" == 0 ]]`); under `set -u` the function
+died inside the command substitution, `read -r -a ARGS <<< "$(serve_args)"`
+swallowed the empty output, and the engine got argv with no subcommand.
+The declaration was load-bearing; "passenger" was wrong — a variable
+referenced downstream is never a passenger. The fix: the declaration
+restored (`ede962b`), DRY_RUN verifies the full serve line
+(`serve <model> --context 524288 --parallel 4 --kv-cache fp8 --vision
+--tp 2 --rank 0 --port 8000 --api-key-file …`).
+
+**The handover**: the maintenance pause is SET; the (user) stops the
+spark-vllm fallback (both hosts), runs the production
+`./scripts/start.sh` (the fingerprint moved with the flip — the
+prepare rebuilds glm53-native-tf:commit; the desk-v148 layer cache
+should answer), and once 8000 answers: `rm
+/tmp/autonomous-maintenance.pause` to re-arm the net. The engine to
+expect: `tensorfold-native 1.4.8`, `Auth: key-protected` on 8000.
