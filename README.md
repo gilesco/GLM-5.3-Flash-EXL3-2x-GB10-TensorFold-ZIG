@@ -16,86 +16,26 @@ tensor-parallel over two GB10 hosts (one rank each, the ConnectX-7 rails carry t
 gather), serving **opencode on port 8000**. Everything is Docker; the hosts need
 nothing but docker, ssh and the NVIDIA driver.
 
-- **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`,
-  resharded locally to 55 shards) with the **DFlash2 drafter**; **vision on** as the
-  standing default; **524,288-token window, 4 concurrent streams, fp8
-  paged KV, the copy-out kept-state store** (`TF_KV_SHARE` empty) **funded at
-  4 GiB in host-pinned memory** (`TF_GLM_HOST_CACHE=1`, `PROMPT_CACHE_GIB=4`)
-  — giant (250k+) sessions are kept and resumed in seconds instead of
-  re-prefilling from near-zero.
-- **Engine**: TensorFold **v1.4.8** (commit `f72ae86d4`) + **the adopted
-  18-patch store** (`PATCHES` below; each patch's what-and-knob: the table
-  below; each patch's full record: [patches/README.md](patches/README.md)).
-  The store replay is proven byte-exact — pristine v1.4.8 + the store = the
-  composed tree (the re-anchored store; the 009 member rides header-only,
-  its substance absorbed into the 001 span). The
-  fp8-pages marriage is upstream-native on this engine (#6250 landed the paged
-  E4M3 path mainline). The v1.3.8 shared-expert overlap defect is held off by the
-  **#5679 restore knobs** (`TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0` in
-  local.sh). The served config's coherence markers: the boot witness probe
-  `80cc3802…` (every qualified serve on this line carries it), 18 patches staged,
-  `TF_KV_SHARE=` empty, the KV pool whole at 4100 pages.
-- **The v1.4.4 flip is LIVE on production** ((user), 2026-12-16): both
-  bumps qualified the day before (the v143val campaign-20261215-205344
-  and the v144val campaign-20261215-224304 rc=0 — the witness identical,
-  the §2 gates all pass, hardmode 94, the vision 4/4, the hostcache value
-  carried over), and the user moved production: the pin `ede0ee294d` + the
-  re-anchored store landed in the production repo, the restart ran through
-  the production repo's own cron path, and the live-8000 value check held
-  (turn-2 resume 1.6 s on the 52k shape; the engine lines resumed-at
-  51200/52541, hits climbing on real traffic).
-- **The v1.4.8 flip is LIVE on production** ((user), round 206,
-  2026-12-22 — the round-trip GREEN twice on the re-anchored store, the
-  desk gate GREEN (desk-v148), the verdict complete (the v148val legs +
-  the cardbattery needle leg: the witness identical — the TWENTY-FIFTH
-  consecutive, the §2 gates all pass, hardmode 94, the needle 20/20);
-  the round-205-cont incident's lessons applied — the (user) record
-  precedes every flip);
-  2026-12-20): the pin `beb7f1f4e` + the re-anchored store + the API-key
-  auth wiring landed in the production repo; the flip's stop cut the
-  session once (the auth port had deleted config.sh's `API_KEY`
-  declaration — the crash net died unbound on every tick until the
-  restore; round 203's entry carries the post-mortem), the user started
-  the failsafe spark-vllm, then completed the restart by hand: engine
-  `1.4.7` at the binary on both ranks, `Auth: key-protected` on 8000
-  (200 with the key, 401 without), the prompt-cache store kept 3 states
-  across the restart, real traffic landing 200s.
-- **The #11121 L2 eviction hints ride upstream-native** (the v1.4.8
-  fold; the PERF_PLAN front (a) is closed — the measured read rides the
-  next battery's decode instruments).
-- **The v1.4.8 flip verified live** (2026-12-22): the engine `1.4.8` at
-  the binary on both ranks, `Auth: key-protected` on 8000 (200 with the
-  key, 401 without), the serve line complete
-  (`serve <model> --context 524288 --parallel 4 --kv-cache fp8 --vision
-  --tp 2 --rank 0 --port 8000 --api-key-file …`), the identity guard
-  PASS, the crash net re-armed.
-- **The bump arc stands at FIVE bumps folded in EIGHT days, v1.4.8 LIVE**
-  (v1.4.4→v1.4.7 landed 2026-12-20; v1.4.8 landed 2026-12-22 —
-  the v147val battery qualified on the first window: the witness
-  identical, the §2 gates all pass, hardmode 94 ×2, the vision 4/4,
-  the hostcache value carried over; the #10317 GLM multi-fill rides
-  the engine beside our members): the v145val battery passed every
-  substantive gate on `c922e1398` (the witness identical — the
-  twenty-second consecutive, the §2 gates all pass, hardmode 94 ×2, the
-  hostcache value carried over; the v1.4.5 auth policy wired end to end —
-  `API_KEY_FILE` + the authenticated probes), and the v146val battery
-  qualified on the FIRST window (campaign-20261218-234652 rc=0: the
-  witness identical — the twenty-third consecutive, the §2 gates all
-  pass, hardmode 94 ×2, the vision 4/4 on the authenticated probe, the
-  hostcache value carried over: turn-2 2 s vs 162 s). The v1.4.6 fold
-  was the arc's cheapest: zero member-file overlap, zero conflicts, the
-  round-trip GREEN first try. The flip lands both releases in one move.
-- **Testing runs from this same repo**: a start FOR OPENCODE serves 8000; a
-  start FOR TESTING serves 8001 (intent-keyed ports). Opencode never touches
-  8001; the quality gates never touch 8000. The lifecycle is autonomous —
-  see *The autonomous loop*.
-- **Comparisons are native-vs-native**: the duel's baseline arm is this repo's own
-  promoted config on 8001; a candidate arm carries the window's `PATCHES`. The old
-  Python-based recipe is retired ([its repo](https://github.com/gilesco/GLM-5.3-Flash-EXL3-2x-DGX-Sparks-TensorFold)
-  points here).
-- This line is **EXL3 only**; the NVFP4 route has its own repo
-  ([GLM-5.3-Flash-NVFP4-2x-GB10-TensorFold-v1-testing](https://github.com/gilesco/GLM-5.3-Flash-NVFP4-2x-GB10-TensorFold-v1-testing)) —
-  the two are not interchangeable (different checkpoint, memory model, receipts).
+- **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant
+  (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`, resharded locally to 55 shards)
+  with the **DFlash2 drafter**; **vision on** as the standing default.
+- **Engine**: TensorFold **v1.4.8** (`f72ae86d4`) + **the adopted 18-patch
+  store** (`PATCHES` below; each patch's full record:
+  [patches/README.md](patches/README.md)). The store replay is proven
+  byte-exact — pristine v1.4.8 + the store = the composed tree. The
+  fp8-pages marriage is upstream-native (#6250); the #5679 restore knobs
+  hold the v1.3.8 shared-expert overlap off (`TF_GLM_GATHER_POST=0
+  TF_GLM_SHARED_EXPERT=0` in local.sh). The boot witness `80cc3802…` is
+  every qualified serve's coherence marker.
+- **Serving state**: **524,288-token window, 4 concurrent streams, fp8
+  paged KV, the copy-out kept-state store funded at 4 GiB**
+  (`TF_GLM_HOST_CACHE=1`, `PROMPT_CACHE_GIB=4`) — giant (250k+) sessions
+  resume turn-2 in ~2 s instead of re-prefilling (~160 s).
+- **Live verification**: the engine `1.4.8` at the binary on both ranks,
+  `Auth: key-protected` on 8000 (200 with the key, 401 without), the
+  §2 gates + hardmode 94 + the needle 20/20 qualified before the flip
+  (the receipts: [docs/TOOL_EVAL_TESTING.md](docs/TOOL_EVAL_TESTING.md);
+  the bump-by-bump history: [docs/LAUNCH.md](docs/LAUNCH.md)).
 
 <p align="center">
   <img src="docs/architecture.svg" alt="Two GB10 hosts serving one GLM-5.3-Flash instance: rank 0 on the head (engine + API; production on port 8000, testing windows on 8001), rank 1 on the worker, tensor-parallel over two ConnectX-7 RoCE rails" width="740">
@@ -243,7 +183,7 @@ site's). The ones that matter:
 
 ### The serving stack (`PATCHES`)
 
-The adopted store is **18 patches on the v1.4.7 engine** (the `PATCHES` default in
+The adopted store is **18 patches on the v1.4.8 engine** (the `PATCHES` default in
 `config.sh`).
 
 The image applies the patches **in filename order — the three-digit prefix IS the
