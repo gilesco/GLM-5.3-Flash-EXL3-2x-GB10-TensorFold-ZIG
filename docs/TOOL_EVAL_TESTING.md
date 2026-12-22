@@ -1445,8 +1445,11 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
   giant states resident simultaneously (2 s resume), the needle grid
   packed 25 states at 6004 MiB, the witness identical on both arms,
   hardmode 94 ×2, the needle 100% at every depth. The arms' only
-  delta: PROMPT_CACHE_GIB 4 vs 6, argv-witnessed. The ADOPTION
-  (production's config 4 → 6, a restart rides it) is the user's.
+  delta: PROMPT_CACHE_GIB 4 vs 6, argv-witnessed. **ADOPTED** (the
+  user's call, round 207 cont.): production's config flipped 4 → 6;
+  the detached flip verified live (`--prompt-cache-gib 6` in the
+  running argv, the engine 1.4.8, auth 200/401, the pool re-funded to
+  4,059 pages, the net re-armed).
 - [x] **THE V1.4.8 FLIP LANDED LIVE** (round 206, 2026-12-22): the
   user's restart completed it after the exit-2 class (the THINKING
   declaration was load-bearing — serve_args reads it under set -u;

@@ -28,10 +28,11 @@ nothing but docker, ssh and the NVIDIA driver.
   TF_GLM_SHARED_EXPERT=0` in local.sh). The boot witness `80cc3802…` is
   every qualified serve's coherence marker.
 - **Serving state**: **524,288-token window, 4 concurrent streams, fp8
-  paged KV, the copy-out kept-state store** (`TF_GLM_HOST_CACHE=1`,
-  `PROMPT_CACHE_GIB=4`; **6 GiB qualified** — the pcs6val receipt:
-  more giant states kept, the turn-2 value unchanged) — giant (250k+)
-  sessions resume turn-2 in ~2 s instead of re-prefilling (~160 s).
+  paged KV, the copy-out kept-state store funded at 6 GiB**
+  (`TF_GLM_HOST_CACHE=1`, `PROMPT_CACHE_GIB=6`; the pcs6val receipt:
+  more giant states kept — 2 resident in the leg, 25 after the needle
+  grid — the turn-2 value unchanged) — giant (250k+) sessions resume
+  turn-2 in ~2 s instead of re-prefilling (~160 s).
 - **Live verification**: the engine `1.4.8` at the binary on both ranks,
   `Auth: key-protected` on 8000 (200 with the key, 401 without), the
   §2 gates + hardmode 94 + the needle 20/20 qualified before the flip
