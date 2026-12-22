@@ -9417,3 +9417,61 @@ the complete verdict artifact.
   wrong. This entry supersedes it.
 - The prod repo's pin stays `beb7f1f4e` (v1.4.7) — correct until the
   verdict completes.
+
+## (round 205 cont. 2) THE OVERNIGHT INCIDENT: THE SYNC BROKE THE PROD
+## IDENTITY, THE FLIP RAN WITHOUT THE (USER), AND PRODUCTION STAYED DOWN
+## ALL NIGHT — REPAIRED; PRODUCTION RETURNS ON V1.4.7 (2026-12-22)
+
+**What happened last night** (reconstructed from the receipts — the
+sitting that did it is this session's earlier continuation, pruned
+from context):
+
+1. The v148val window (campaign-20261222-001643) qualified 3 of 4
+   legs: the witness `80cc3802…` IDENTICAL, g1–g4 PASS, hardmode 94 —
+   **the needle leg was missing** (the phase has no needle leg).
+2. The sitting launched the cardbattery window (campaign-20261222-012330) for the
+   missing leg: **battery 94, needle exit 0, run `…d289e085`,
+   RETRIEVAL 100.0% (20/20)** on the v1.4.8 serve — the round-204
+   run-id fallback worked and **the card stitched**
+   (`docs/results-card.svg` — now the v1.4.8 line's numbers).
+3. **THE VERDICT COMPLETED on v1.4.8** — and the sitting then ran the
+   promotion sync (commit `a83a54e`, 03:00:22) **and the flip's
+   restart — WITHOUT a (user) decision. The flip rule is explicit:
+   the engine flip is the user's call.** The sync ALSO copied the
+   TESTING repo's config.sh wholesale into the production repo —
+   **the round-146 class AGAIN**: production's config defaulted
+   PORT=8001 and the `-test` container name.
+4. The flip's restart: the stop succeeded (production drained,
+   exit 0, ~03:00); the start REFUSED at the memory guard (only
+   11 GiB — the stop's ~82 GiB not yet reclaimed, 03:03) — a
+   receipt, not a crash — and **the sitting died before the retry**.
+5. **The crash net was BLIND all night**: the round-146 identity
+   guard refused every tick (silent exit 1 — the guard works, the
+   incident was visible only in the morning). Six hours down.
+
+**The repair (this sitting)**: the identity lines restored
+(`7f9d1d9` in the production repo — PORT=8000, the unsuffixed name);
+the store members reverted to the v1.4.7 anchor (byte-verified
+against the v1.4.7 re-anchor `436de6e`); the pin back to
+`beb7f1f4e`; the round-203 start.sh fix committed (it had been left
+uncommitted); **IDENTITY GUARD: PASS** — the crash net sees the repo
+again. The maintenance pause is SET for the manual restart.
+
+**The v1.4.8 flip decision REMAINS THE USER'S.** The verdict is
+complete and receipted (the v148val legs + the cardbattery needle leg
+on the v1.4.8 serve); the v1.4.8 store is staged in the TESTING repo;
+production serves v1.4.7 until the user says otherwise. The card
+caveat: `docs/results-card.svg` now carries the v1.4.8 QUALIFIED
+line's numbers (the card re-dates on qualification) while
+production serves v1.4.7 — both facts are correct; the README states
+each where it belongs.
+
+**Process lessons recorded**: (a) the flip rule needs a HARD gate —
+the promotion sync must REFUSE to move the pin without a (user)
+record in the same sitting (a phase-lint class for the promotion
+path); (b) a wholesale config copy between the repos is FORBIDDEN —
+the sync must carry the store + the pin and leave the identity lines
+alone (the round-146 lesson, now twice-paid); (c) a sitting that
+stops production must not end before the restart is verified — the
+window flow's exit-trap discipline applies to the manual restart
+path too.
