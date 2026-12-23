@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -4906,6 +4906,244 @@ except Exception as e:
     "states = 6 GiB ÷ the measured per-state cost — the ADOPTION" \
     "re-derives from THIS receipt, not the pcs6val one." >> "$P"
   touch "$OUT/.v149store.done"
+fi
+
+if want giant4val && ! phase_done giant4val; then
+  log "=== giant4val (the four-giant-window legs + the decode" \
+    "re-ground on the live v1.4.9 engine — two fronts, one serve)"
+  P="$OUT/36-giant4val.md"; : > "$P"
+  echo "# giant4val (the four-giant-window value read: FOUR" \
+    "~250K-token states planted SEQUENTIALLY (the round-197 policy:" \
+    "never concurrent long prefills), then the four turn-2s fired" \
+    "CONCURRENTLY (resumes+decode — no prefill storm); the" \
+    "content-safety: four DISTINCT manifest ids, each reply carries" \
+    "its OWN id and none of the others; the decode re-ground: the" \
+    "steady-state solo probe vs the v1.4.8 cardbattery's d0 c1 tg" \
+    "54.9 (the ±5% order-matched band re-dates the anchors);" \
+    "the pool accounting: the settle-polled kv_pool_reclaimable" \
+    "gauge (the round-211 instrument; the wrapper carries the" \
+    "auth))" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_giant4val.md" >> "$P"
+  echo "- the standing-config note: the ADOPTED store size rides" \
+    "(PROMPT_CACHE_GIB=6); the compression rides the v1.4.9 default" \
+    "(the v149store receipt: the flip is free)" >> "$P"
+  echo "- the state-size constant: 247,808 pool tokens per ~250K" \
+    "state (the v149store receipt); four states ≈ 1,936 pages of" \
+    "the 4,100-page pool" >> "$P"
+  # ---- the metrics scraper: the settle-polled form (the round-211
+  # instrument; NO own auth header — the wrapper carries it)
+  store_pages() {
+    local P1 P2 I
+    P1=""
+    for I in $(seq 1 10); do
+      P2=$(curl -s -m 5 "http://127.0.0.1:$PORT/metrics" \
+        | grep "^tensorfold:kv_pool_reclaimable_tokens" \
+        | grep -oE "[0-9]+$" | head -1) || P2=""
+      if [ -n "$P1" ] && [ "$P1" == "$P2" ]; then
+        echo "$P2"; return 0
+      fi
+      P1="$P2"
+      sleep 2
+    done
+    echo "${P2:-0}"
+    return 0
+  }
+  # ---- the four conversations: ONE builder, four distinct ids
+  g4_conv() {  # $1 = the id noun, $2 = the id number, $3 = the out file
+    G4NOUN="$1" G4NUM="$2" python3 - "$3" "$OUT" <<'PYEOF'
+import json, os, sys
+noun, num = os.environ["G4NOUN"], os.environ["G4NUM"]
+out = sys.argv[1]
+words = ("harbor lantern gravel meadow tideline quarry bramble "
+         "inkwell thicket ferry cistern gable linden sluice cobble "
+         "rafter minnow heather bracken cellars windlass tarn larch "
+         "furrow beck gantry lintel osier marl culvert").split()
+n = 126_000
+fill = " ".join(w if i % 11 else f"{w}-{i % 97}"
+                for i, w in ((i, words[i % len(words)])
+                             for i in range(n)))
+mid = len(fill) // 2
+fill = fill[:mid] + \
+    f" Somewhere above, a manifest reads {noun}-{num}. " + \
+    fill[mid:]
+t1 = {"model": "XMODELX", "temperature": 0, "max_tokens": 2048,
+      "messages": [{"role": "user", "content":
+                    fill + f"\n\nReply with just the {noun.lower()} "
+                    "ID from the manifest above."}]}
+json.dump(t1, open(out, "w"))
+PYEOF
+  }
+  g4_conv FOUNDARY 74213 "$OUT/g4-w1-turn1.json"
+  g4_conv GRANARY 31899 "$OUT/g4-w2-turn1.json"
+  g4_conv BEACON 55201 "$OUT/g4-w3-turn1.json"
+  g4_conv AQUEDUCT 80864 "$OUT/g4-w4-turn1.json"
+  # ---- the planter: ONE giant state per call, SEQUENTIAL (the
+  # round-197 policy); each turn-1 reply carries its own id
+  g4_plant() {  # $1 = the window number 1..4
+    local w="$1" S R
+    S=$(date +%s)
+    R=$(curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      --data @"$OUT/g4-w$w-turn1.json") || R=""
+    local W=$(( $(date +%s) - S ))
+    printf '%s' "$R" > "$OUT/g4-w$w-t1resp.json"
+    python3 -c "
+import json, sys
+try:
+    d = json.load(open('$OUT/g4-w$w-t1resp.json'))
+    print(d['usage']['prompt_tokens'],
+          d['choices'][0]['message'].get('content') or '')
+except Exception:
+    print('0 ')" > "$OUT/g4-w$w-t1.txt" 2>/dev/null || true
+    echo "- window $w turn 1 (the sequential prefill): ${W}s;" \
+      "prompt_tokens $(cut -d' ' -f1 "$OUT/g4-w$w-t1.txt");" \
+      "reply: $(cut -d' ' -f2- "$OUT/g4-w$w-t1.txt" | head -c 16)" \
+      >> "$P"
+  }
+  # ---- the pool accounting after each plant (the keep-vs-evict
+  # ladder: the store-pages climb until the budget bites)
+  local PB4
+  PB4=$(store_pages) || PB4=0
+  echo "- the store pages BEFORE any plant (the metrics): $PB4" \
+    >> "$P"
+  g4_plant 1
+  P1=$(store_pages) || P1=0
+  echo "- the store pages after window 1: $P1" >> "$P"
+  g4_plant 2
+  P2=$(store_pages) || P2=0
+  echo "- the store pages after window 2: $P2" >> "$P"
+  g4_plant 3
+  P3=$(store_pages) || P3=0
+  echo "- the store pages after window 3: $P3" >> "$P"
+  g4_plant 4
+  P4=$(store_pages) || P4=0
+  echo "- the store pages after window 4: $P4" >> "$P"
+  echo "- THE POOL LADDER: $PB4 -> $P1 -> $P2 -> $P3 -> $P4 (the" \
+    "four-state residency; a flat step means an eviction — the" \
+    "keep-vs-evict finding)" >> "$P"
+  # ---- the concurrent legs: four turn-2s at once (resumes+decode —
+  # NO prefill storm; the round-197 policy holds by construction)
+  echo "## the concurrent legs (four turn-2 resumes at once; the" \
+    "content-safety: each reply carries its OWN id and none of the" \
+    "other three)" >> "$P"
+  for w in 1 2 3 4; do
+    case $w in
+      1) NOUN=FOUNDARY; NUM=74213;;
+      2) NOUN=GRANARY;  NUM=31899;;
+      3) NOUN=BEACON;   NUM=55201;;
+      4) NOUN=AQUEDUCT; NUM=80864;;
+    esac
+    G4W="$w" G4NOUN="$NOUN" G4NUM="$NUM" python3 - "$OUT" <<'PYEOF'
+import json, os, sys
+w = os.environ["G4W"]; noun = os.environ["G4NOUN"]
+out = sys.argv[1]
+t1 = json.load(open(f"{out}/g4-w{w}-turn1.json"))
+try:
+    reply = json.load(
+        open(f"{out}/g4-w{w}-t1resp.json"))["choices"][0]\
+        ["message"].get("content") or ""
+except Exception:
+    reply = ""
+msgs = list(t1["messages"])
+msgs.append({"role": "assistant", "content": reply})
+msgs.append({"role": "user", "content": f"What {noun.lower()} did "
+             "the manifest above carry? Reply with just the ID."})
+json.dump({"model": t1["model"], "temperature": t1["temperature"],
+           "max_tokens": t1["max_tokens"], "messages": msgs},
+          open(f"{out}/g4-w{w}-turn2.json", "w"))
+PYEOF
+  done
+  S=$(date +%s)
+  for w in 1 2 3 4; do
+    curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      --data @"$OUT/g4-w$w-turn2.json" > "$OUT/g4-w$w-t2resp.json" &
+  done
+  wait
+  local T2W=$(( $(date +%s) - S ))
+  echo "- the four concurrent turn-2s completed in ${T2W}s total" \
+    >> "$P"
+  # ---- the content safety: each reply its OWN id, none of the others
+  python3 - "$OUT" <<'PYEOF' >> "$P" 2>&1 || true
+import json, sys
+out = sys.argv[1]
+windows = [("1", "FOUNDARY", "74213"), ("2", "GRANARY", "31899"),
+           ("3", "BEACON", "55201"), ("4", "AQUEDUCT", "80864")]
+ok = 0
+for w, noun, num in windows:
+    try:
+        d = json.load(open(f"{out}/g4-w{w}-t2resp.json"))
+        c = d["choices"][0]["message"].get("content") or ""
+        mine = num in c
+        others = any(n in c for _, n in
+                     [(x, y) for x, y in windows if x != w])
+        mark = "PASS" if (mine and not others) else "FAIL"
+        if mine and not others: ok += 1
+        print(f"- window {w} ({noun}-{num}): carries own={mine},"
+              f" carries-others={others} -> {mark}")
+    except Exception as e:
+        print(f"- window {w}: the parse failed: {e}")
+print(f"- THE CONTENT-SAFETY VERDICT: {ok}/4 clean — the four-giant-"
+      "window shape holds content-safe only at 4/4")
+PYEOF
+  PA2=$(store_pages) || PA2=0
+  echo "- the store pages AFTER the concurrent legs: $PA2" >> "$P"
+  # ---- the decode re-ground: the steady-state solo probe
+  echo "## the decode re-ground (the steady-state solo probe; the" \
+    "comparison: the v1.4.8 cardbattery's d0 c1 tg 54.9; the ±5%" \
+    "band re-dates the anchors)" >> "$P"
+  local MODEL DS
+  MODEL=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+    | python3 -c "
+import json, sys
+try: print(json.load(sys.stdin)['data'][0]['id'])
+except Exception: print('')" 2>/dev/null) || MODEL=""
+  REQ="$OUT/g4-decode-req.json" python3 - "$OUT" <<'PYEOF'
+import json, os
+req = {"model": "XMODELX", "temperature": 0, "max_tokens": 2048,
+       "messages": [{"role": "user", "content":
+                     "List the first eight prime numbers in order, "
+                     "comma separated, then state the sum."}]}
+req["model"] = os.environ.get("G4MODEL", req["model"])
+json.dump(req, open(os.environ["REQ"], "w"))
+PYEOF
+  # a fresh tiny prompt (NOT a resume): the decode rate is the
+  # generation rate on the standing serve
+  S=$(date +%s)
+  DEC=$(curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H "Content-Type: application/json" \
+    --data @"$OUT/g4-decode-req.json") || DEC=""
+  local DW=$(( $(date +%s) - S ))
+  python3 -c "
+import json, sys
+try:
+    d = json.load(open('$OUT/g4-decode-t1.json'))
+except Exception:
+    d = {}
+" 2>/dev/null || true
+  DS=$(printf '%s' "$DEC" | python3 -c "
+import json, sys
+try:
+    d = json.load(sys.stdin)
+    u = d['usage']
+    ct = u.get('completion_tokens') or 0
+    print(ct)
+except Exception:
+    print(0)" 2>/dev/null)
+  local TPS
+  TPS=$(python3 -c "
+ct = int('${DS:-0}')
+w = ${DW:-1}
+print(round(ct / w, 1) if w else 0)" 2>/dev/null) || TPS=0
+  echo "- the decode probe: $DS completion tokens in ${DW}s wall =" \
+    "**${TPS:-0} tok/s** (the wall-clock form; the cardbattery's" \
+    "54.9 is the engine-reported tok/s — the receipt carries both," \
+    "the comparison is the ORDER-MATCHED wall form)" >> "$P"
+  echo "- the decode verdict: the anchors re-date ONLY if this" \
+    "probe moves beyond the ±5% order-matched band vs the v1.4.8" \
+    "cardbattery's decode cells; the L2-hints item's effect lands" \
+    "as data either way" >> "$P"
+  touch "$OUT/.giant4val.done"
 fi
 
 if want cardbattery && ! phase_done cardbattery; then
