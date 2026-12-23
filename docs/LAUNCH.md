@@ -9598,3 +9598,36 @@ headline expectations absent a SIXTH time — the withdrawal stands):
 - **The desk gate**: the flat-context recipe held (18 members,
   md5-verified); the build is compiling. The v149val battery staged;
   DRY_RUN pending the build's rc. The pin flipped to `2e284b6f8`.
+
+## (round 209) V149VAL QUALIFIED — THE TWENTY-FIFTH BUMP HOLDS EVERY
+## GATE; THE CLEANUP FREED THE 4TH GIANT WINDOW; THE COMPRESSION-FLIP
+## WATCH ITEM CARRIES TO THE NEXT STORE READ (2026-12-23,
+## campaign-20261223-111050, rc=0)
+
+The v1.4.9 bump qualified on the first window:
+
+- **The witness `80cc3802…` IDENTICAL** — the TWENTY-SIXTH
+  consecutive.
+- **§2 gates g1–g5 ALL PASS** (g1 carries the byte-level
+  nondeterminism note as before); **hardmode 94 ×2**; **the vision
+  suite 4/4**; the hostcache value carried: turn-2 **2 s** vs turn-1
+  cold 161 s, the context kept.
+- **THE POOL CROSSED TO "ENOUGH FOR 4"**: the serve line reads
+  **4,100 pages (12.47 GiB), "enough for 4 at a 524,288-token
+  window"** — the dead-source cleanup shrank the model footprint to
+  **79.78 GiB** (−1.84 GiB vs v1.4.8's 81.62), funding exactly the
+  deficit that had capped the pool at 3 giant windows. The 4th
+  concurrent giant window now FITS — a user-visible capacity change
+  riding the bump for free.
+- **The compression-flip watch item**: the receipt's engine-line
+  slice truncated this run (the phase's tail -1 caught the boot line)
+  — the state-size witness for TF_KV_COMPRESS_LOSSLESS OFF vs ON is
+  NOT in this receipt. The value verdict passed regardless (the
+  turn-2 resume hit; the context kept). The state-size read rides the
+  next store-side window's engine-line capture (the phase fix: capture
+  the value-pair's full `prompt cache:` lines, not the last line).
+
+**The bump-arc state**: v1.4.4→v1.4.8 live on production; **v1.4.9
+qualified** and awaiting the user's flip decision (the pin
+`2e284b6f8` + the re-anchored store staged). The arc: six releases in
+nine days; the window cost per release since v1.4.6: 1, 1, 1.
