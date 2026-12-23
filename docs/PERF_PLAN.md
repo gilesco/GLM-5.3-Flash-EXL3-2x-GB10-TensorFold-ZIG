@@ -17,9 +17,10 @@
 > production serves PROMPT_CACHE_GIB=6, the pool 4,059 pages),
 > **(a3) the 4th giant window's value read** (the v1.4.9 cleanup
 > funded the pool to "enough for 4" — the next battery's concurrency
-> legs measure it), **(a4) the compression-flip state-size read**
-> (TF_KV_COMPRESS_LOSSLESS ON->OFF in v1.4.9; the store-page capture
-> fix rides the next store-side window), and **(b) the EAQ-dense
+> legs measure it), **(a4) the compression-flip state-size read
+> CLOSED** (v149store, round 211 cont. 3: the state-size is IDENTICAL
+> OFF vs ON — 247,808 pool tokens per giant state both arms; the
+> flip is free; the 6 GiB adoption stands), and **(b) the EAQ-dense
 > decision fronts the user**
 > (docs/DECISION_EAQ-dense-v3.md — the value bar MISSED, not promoted).
 > No window launches without a stage brief.
