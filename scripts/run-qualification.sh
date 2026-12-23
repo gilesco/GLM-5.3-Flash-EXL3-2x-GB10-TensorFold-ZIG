@@ -4723,14 +4723,29 @@ if want v149store && ! phase_done v149store; then
   echo "- the ON anchor: the pcs6val receipt's state-1 (249,752 tok" \
     "= 1,738 MiB, compression ON, v1.4.8) = 7.13 KiB/token — the" \
     "arm-B comparison target" >> "$P"
-  # ---- the metrics scraper: the store-held pages before/after
-  store_pages() {  # the kv_pool_reclaimable gauge, one sample
-    local K
+  # ---- the metrics scraper: the store-held pages before/after.
+  # The copy-out is ASYNC (the round-211-cont lesson: the window's
+  # immediate post-reply samples read 0 on BOTH arms while the state
+  # landed a beat later) — sample until two consecutive reads agree,
+  # bounded at ~20 s.
+  store_pages() {  # the kv_pool_reclaimable gauge, settle-polled
+    local K P1 P2 I
     K=$(cat /etc/tensorfold/api-key 2>/dev/null || echo "")
-    curl -s -m 5 -H "Authorization: Bearer $K" \
-      "http://127.0.0.1:$PORT/metrics" \
-      | grep "^tensorfold:kv_pool_reclaimable_tokens" \
-      | grep -oE "[0-9]+$" | head -1
+    P1=""
+    for I in $(seq 1 10); do
+      P2=$(curl -s -m 5 -H "Authorization: Bearer $K" \
+        "http://127.0.0.1:$PORT/metrics" \
+        | grep "^tensorfold:kv_pool_reclaimable_tokens" \
+        | grep -oE "[0-9]+$" | head -1) || P2=""
+      if [ -n "$P1" ] && [ "$P1" == "$P2" ]; then
+        echo "$P2"; return 0
+      fi
+      P1="$P2"
+      sleep 2
+    done
+    echo "${P2:-0}"  # the last sample; never a silent 0 — the
+                     # receipt carries WHICH settle state this was
+    return 0
   }
   # ---- the value conversation: the hostcacheval builder (the same
   # ~249,752-token state on both arms — the engine's usage
@@ -4828,9 +4843,21 @@ except Exception:
       >> "$P"
     # the metrics AFTER the fill: the store now holds the state
     PA=$(store_pages) || PA=0
-    echo "- the store pages AFTER the fill (the metrics): $PA" >> "$P"
+    # the cross-check gauge: the kept-tokens counter must show the
+    # state too (the two gauges disagreeing is a finding, not silence)
+    local CT
+    CT=$(curl -s -m 5 -H "Authorization: Bearer $K" \
+      "http://127.0.0.1:$PORT/metrics" \
+      | grep "^tensorfold:prompt_tokens_cached_total" \
+      | grep -oE "[0-9]+$" | head -1) || CT=0
+    echo "- the store pages AFTER the fill (the metrics): $PA; the" \
+      "kept-tokens gauge: $CT" >> "$P"
     echo "- THE STATE-SIZE NUMBER: $((PA - PB)) pool tokens held by" \
       "ONE giant state ($TOK tokens) — arm $arm" >> "$P"
+    [ "$PA" -gt 0 ] || echo "- WARNING: the store-page sample read 0" \
+      "after the fill — the copy-out may still be in flight (the" \
+      "settle loop exhausted); the state-size number for this arm is" \
+      "NOT measured" >> "$P"
     # turn 2: the resume value rides both arms
     HC_REPLY=$(printf '%s' "$R" | cut -d' ' -f2-) \
       python3 - "$OUT/vs-turn2.json" "$OUT" <<'PYEOF'
