@@ -3410,9 +3410,17 @@ try:
           '(answer:', repr(c[:20]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | grep -iE 'prompt cache|kept nothing|resumed' \
-    | tail -4 | sed 's/^/  /' >> "$P" || true
+    | tail -16 | sed 's/^/  /' >> "$P" || true
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
@@ -3580,9 +3588,17 @@ try:
           '(answer:', repr(c[:20]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | grep -iE 'prompt cache|kept nothing|resumed' \
-    | tail -4 | sed 's/^/  /' >> "$P" || true
+    | tail -16 | sed 's/^/  /' >> "$P" || true
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
@@ -3751,9 +3767,17 @@ try:
           '(answer:', repr(c[:20]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | grep -iE 'prompt cache|kept nothing|resumed' \
-    | tail -4 | sed 's/^/  /' >> "$P" || true
+    | tail -16 | sed 's/^/  /' >> "$P" || true
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
@@ -3923,9 +3947,17 @@ try:
           '(answer:', repr(c[:20]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | grep -iE 'prompt cache|kept nothing|resumed' \
-    | tail -4 | sed 's/^/  /' >> "$P" || true
+    | tail -16 | sed 's/^/  /' >> "$P" || true
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
@@ -4096,9 +4128,17 @@ try:
           '(answer:', repr(c[:20]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | grep -iE 'prompt cache|kept nothing|resumed' \
-    | tail -4 | sed 's/^/  /' >> "$P" || true
+    | tail -16 | sed 's/^/  /' >> "$P" || true
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
@@ -4270,9 +4310,17 @@ try:
           '(answer:', repr(c[:20]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | grep -iE 'prompt cache|kept nothing|resumed' \
-    | tail -4 | sed 's/^/  /' >> "$P" || true
+    | tail -16 | sed 's/^/  /' >> "$P" || true
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
@@ -4445,9 +4493,17 @@ try:
           '(answer:', repr(c[:20]), ')')
 except Exception as e:
     print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
     | grep -iE 'prompt cache|kept nothing|resumed' \
-    | tail -4 | sed 's/^/  /' >> "$P" || true
+    | tail -16 | sed 's/^/  /' >> "$P" || true
   echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
