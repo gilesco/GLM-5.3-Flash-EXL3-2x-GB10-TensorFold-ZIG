@@ -261,6 +261,14 @@ named:
    opt-in member's files are in play, verify the 18-member tree against the
    compose in a scratch tree (`T<ver>`): the gate's verdict covers the tree
    the serve actually builds.
+   A CALL whose function's signature DIFFERS across the merge sides
+   must be re-derived from the MERGED signature, not taken from either
+   side: resolve the signature ownership first (which members own
+   which params), then rewrite every call site against it — taking a
+   call verbatim from a side whose signature lost compiles as an
+   arity error the round-trip cannot see (both trees carry the same
+   text; 2026-12-23, the v1.4.9 pagedBytesOf kv8 param — the desk
+   gate was the only witness).
    A UNION-merge of a conflict must detect SAME-declaration conflicts:
    when both sides edited the same declaration (each at a different
    end), concatenation leaves a duplicate declaration and a dangling

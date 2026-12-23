@@ -1439,6 +1439,18 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.9 BUMP QUALIFIED** (round 209, 2026-12-23): the
+  v149val battery passed every gate on the first window
+  (campaign-20261223-111050, rc=0): the witness identical (the
+  twenty-sixth consecutive), the §2 gates all pass, hardmode 94 ×2,
+  the vision 4/4, the hostcache value carried. **The pool crossed to
+  "enough for 4"** at the 524,288 window — the dead-source cleanup
+  freed 1.84 GiB of footprint and funded the 4th concurrent giant
+  window. The #11355 request-starts work rides. The
+  compression-flip state-size witness truncated in this receipt's
+  engine-line capture — it rides the next store-side window (the
+  phase's capture fix owed). The flip decision is the user's;
+  production serves v1.4.8.
 - [x] **PCS6VAL QUALIFIED — THE STORE-SIZE VALUE IS REAL** (round
   207, 2026-12-22): the kept-states store at 6 GiB holds MORE giant
   states with the turn-2 value unchanged — the 4-state leg showed 2
