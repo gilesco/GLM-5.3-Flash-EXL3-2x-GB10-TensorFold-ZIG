@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -4701,6 +4701,170 @@ fi
 
 
 
+
+if want v149store && ! phase_done v149store; then
+  log "=== v149store (the compression-flip state-size A/B on the" \
+    "v1.4.9 serve: the store-page delta per giant state, ON vs OFF" \
+    "— the metrics-scraping instrument)"
+  P="$OUT/35-v149store.md"; : > "$P"
+  echo "# v149store (the compression-flip state-size A/B: arm A the" \
+    "v1.4.9 default OFF, arm B TF_KV_COMPRESS_LOSSLESS=1 — the" \
+    "same planted giant conversation on both arms; the value: the" \
+    "store-page delta per state read from the METRICS" \
+    "(kv_pool_reclaimable_tokens before/after — the v1.4.9 log" \
+    "lines are gone; the round-209 lesson: the metrics are the" \
+    "instrument now); the safety: the turn-2 value on both arms" \
+    "and the arm-env witnesses)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_v149store.md" >> "$P"
+  echo "- the standing-config note: the ADOPTED store size rides" \
+    "(PROMPT_CACHE_GIB=6 — the pcs6val adoption, round 207); the" \
+    "image is the LIVE v1.4.9 (the pin matches the marker — the" \
+    "pin gate passes without a rebuild)" >> "$P"
+  echo "- the ON anchor: the pcs6val receipt's state-1 (249,752 tok" \
+    "= 1,738 MiB, compression ON, v1.4.8) = 7.13 KiB/token — the" \
+    "arm-B comparison target" >> "$P"
+  # ---- the metrics scraper: the store-held pages before/after
+  store_pages() {  # the kv_pool_reclaimable gauge, one sample
+    local K
+    K=$(cat /etc/tensorfold/api-key 2>/dev/null || echo "")
+    curl -s -m 5 -H "Authorization: Bearer $K" \
+      "http://127.0.0.1:$PORT/metrics" \
+      | grep "^tensorfold:kv_pool_reclaimable_tokens" \
+      | grep -oE "[0-9]+$" | head -1
+  }
+  # ---- the value conversation: the hostcacheval builder (the same
+  # ~249,752-token state on both arms — the engine's usage
+  # .prompt_tokens is the size witness; the phase refuses an arm
+  # whose turn-1 prompt is < 200k)
+  hc2_conv() {
+    python3 - "$OUT" <<'PYEOF'
+import json, os, sys
+out = sys.argv[1]
+words = ("harbor lantern gravel meadow tideline quarry bramble "
+         "inkwell thicket ferry cistern gable linden sluice cobble "
+         "rafter minnow heather bracken cellars windlass tarn larch "
+         "furrow beck gantry lintel osier marl culvert").split()
+n = 126_000
+fill = " ".join(w if i % 11 else f"{w}-{i % 97}"
+                for i, w in ((i, words[i % len(words)])
+                             for i in range(n)))
+mid = len(fill) // 2
+fill = fill[:mid] + \
+    " Somewhere above, a manifest reads WAREHOUSE-74213. " + \
+    fill[mid:]
+t1 = {"model": "XMODELX", "temperature": 0, "max_tokens": 2048,
+      "messages": [{"role": "user", "content":
+                    fill + "\n\nReply with just the warehouse "
+                    "ID from the manifest above."}]}
+json.dump(t1, open(f"{out}/vs-turn1.json", "w"))
+PYEOF
+  }
+  hc2_conv
+  # ---- the arm runner: $1 = a|b
+  vs_arm() {
+    local arm="$1" HCENV=() S T1R T2 T2S
+    # BOTH arms funded at the ADOPTED 6 GiB; the COMPRESSION is the
+    # delta: A the v1.4.9 default (OFF), B the v1.4.8 behavior (=1).
+    HCENV=(TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6)
+    [ "$arm" = a ] && HCENV+=(TF_KV_COMPRESS_LOSSLESS=0)
+    [ "$arm" = b ] && HCENV+=(TF_KV_COMPRESS_LOSSLESS=1)
+    echo "## arm $arm (load + the state-size pair)" >> "$P"
+    S=$(date +%s)
+    if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        "${HCENV[@]}"; then
+      echo "- load $(( $(date +%s) - S )) s" >> "$P"
+      echo "- the serve line: $(serve_line)" >> "$P"
+    else
+      echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "v149store: the arm-$arm serve refused"
+    fi
+    # the arm-distinctness duty: the env must reach rank-0's container
+    local E0 WANTV
+    WANTV=0; [ "$arm" = b ] && WANTV=1
+    E0=$(docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | { grep -c "TF_KV_COMPRESS_LOSSLESS=$WANTV$" || true; })
+    [ "$E0" == "$WANT" ] || die \
+      "v149store: arm $arm ran WITHOUT the expected compression env" \
+      "(rank-0 env saw $E0, wanted $WANT)"
+    echo "- the arm-$arm env witness: compression env lines on rank-0" \
+      "$E0 (wanted $WANT; A unset/empty, B =1)" >> "$P"
+    # the metrics BEFORE the fill (the store is empty at boot; the
+    # sample is the baseline)
+    local PB PA
+    PB=$(store_pages) || PB=0
+    echo "- the store pages BEFORE the fill (the metrics): $PB" >> "$P"
+    # turn 1 (cold): the fill — the model keeps the state
+    S=$(date +%s)
+    T1R=$(curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      --data @"$OUT/vs-turn1.json") || T1R=""
+    local T1W=$(( $(date +%s) - S ))
+    local TOK R
+    R=$(printf '%s' "$T1R" | python3 -c "
+import json, sys
+try:
+    d = json.load(sys.stdin)
+    print(d['usage']['prompt_tokens'],
+          d['choices'][0]['message'].get('content') or '')
+except Exception:
+    print('0 ')") 2>/dev/null
+    TOK=${R%% *}
+    [ "$TOK" -ge 200000 ] || die \
+      "v149store: arm $arm's turn-1 prompt is $TOK tokens (< 200k" \
+      " — the size witness failed)"
+    echo "- turn 1 (cold): ${T1W}s; the engine's own prompt_tokens:" \
+      "$TOK; reply: $(printf '%s' "$R" | cut -d' ' -f2- | head -c 12)" \
+      >> "$P"
+    # the metrics AFTER the fill: the store now holds the state
+    PA=$(store_pages) || PA=0
+    echo "- the store pages AFTER the fill (the metrics): $PA" >> "$P"
+    echo "- THE STATE-SIZE NUMBER: $((PA - PB)) pool tokens held by" \
+      "ONE giant state ($TOK tokens) — arm $arm" >> "$P"
+    # turn 2: the resume value rides both arms
+    HC_REPLY=$(printf '%s' "$R" | cut -d' ' -f2-) \
+      python3 - "$OUT/vs-turn2.json" "$OUT" <<'PYEOF'
+import json, os, sys
+t1 = json.load(open(f"{sys.argv[2]}/vs-turn1.json"))
+msgs = list(t1["messages"])
+msgs.append({"role": "assistant", "content": os.environ["HC_REPLY"]})
+msgs.append({"role": "user", "content": "What warehouse did the "
+             "manifest above carry? Reply with just the ID."})
+json.dump({"model": t1["model"], "temperature": t1["temperature"],
+           "max_tokens": t1["max_tokens"], "messages": msgs},
+          open(sys.argv[1], "w"))
+PYEOF
+    T2S=$(date +%s)
+    curl -s -m 900 "http://127.0.0.1:$PORT/v1/chat/completions" \
+      -H "Content-Type: application/json" \
+      --data @"$OUT/vs-turn2.json" > "$OUT/vs-$arm-t2.json" || true
+    T2=$(( $(date +%s) - T2S ))
+    echo "$T2" > "$OUT/vs-$arm-t2.wall"
+    echo "- turn 2: ${T2}s <- THE VALUE NUMBER (arm $arm)" >> "$P"
+  }
+  # ---- arm A: the v1.4.9 default (compression OFF)
+  vs_arm a
+  # ---- arm B: the v1.4.8 behavior (compression ON)
+  vs_arm b
+  # ---- the verdict
+  echo "## the verdict" >> "$P"
+  python3 -c "
+try:
+    a = open('$OUT/vs-a-t2.wall').read().strip()
+    b = open('$OUT/vs-b-t2.wall').read().strip()
+    print('- arm A (OFF) turn-2: %s s; arm B (ON): %s s' % (a, b))
+except Exception as e:
+    print('- the value parse failed:', e)" >> "$P" || true
+  echo "- the state-size verdict: the receipt's TWO 'THE STATE-SIZE" \
+    "NUMBER' lines (arm A OFF vs arm B ON) ARE the compression" \
+    "effect on the store; the pcs6val ON anchor is 7.13 KiB/token" \
+    "(249,752 tok = 1,738 MiB). The 6 GiB funding holds N giant" \
+    "states = 6 GiB ÷ the measured per-state cost — the ADOPTION" \
+    "re-derives from THIS receipt, not the pcs6val one." >> "$P"
+  touch "$OUT/.v149store.done"
+fi
 
 if want cardbattery && ! phase_done cardbattery; then
   log "=== cardbattery (the standing full-performance-card battery:"
