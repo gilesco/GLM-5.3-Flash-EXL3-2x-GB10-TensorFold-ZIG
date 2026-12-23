@@ -9685,3 +9685,33 @@ measured — never a silent zero masquerading as a fact).
 
 **The witness fix from window 1 held**: both arms' env witnesses
 passed this run (the count==1 form).
+
+## (round 211 cont. 2) V149STORE WINDOW 3: THE METRICS SCRAPE 401'D —
+## THE DOUBLE-AUTH-HEADER CLASS; THE WRAPPER CARRIES THE KEY; FIXED
+## (2026-12-23, campaign-20261223-141151, rc=0 but the measurement
+## VOID again)
+
+Window 3's state-size instrument read ZERO on both arms again — but
+the test container's log carried the real story: **`GET /metrics →
+401 key=unauthenticated`, repeated** on every settle-poll sample. The
+root cause: the campaign's **curl wrapper** (the round-204 form —
+`curl() { command curl "$@" "${AUTH_HEADER[@] }"; }`) injects the
+Bearer header into EVERY curl call, and the store_pages scraper added
+its OWN `-H "Authorization: Bearer …"` on top — **two Authorization
+headers**, and the serve read the scrape as unauthenticated.
+
+**The fix**: the scraper passes NO auth header of its own — the
+wrapper carries the key once, the way every other instrument in the
+campaign does. The settle-poll and the kept-tokens cross-check stay
+(the async copy-out lesson from window 2 holds).
+
+**The class note**: the round-204 wrapper is the campaign's ONE auth
+path — any instrument that hand-rolls its own header against it
+double-authenticates and reads as keyless. The scraper now inherits
+the wrapper's header by construction. The settle-poll fix (window 2's
+lesson) was correct and stays; this void was purely the duplicate
+header.
+
+**The value legs held a third time**: turn-2 **2 s on BOTH arms** —
+the compression flip does not hurt the resume (three independent
+windows agree).

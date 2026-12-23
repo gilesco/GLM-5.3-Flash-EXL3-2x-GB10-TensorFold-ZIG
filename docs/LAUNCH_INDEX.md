@@ -526,3 +526,4 @@
 | [round 209] (round 209) V149VAL QUALIFIED — THE TWENTY-FIFTH BUMP HOLDS EVERY | docs/LAUNCH.md | — | qualified |
 | [round 211] (round 211) V149STORE WINDOW 1 VOIDED — THE INVERTED WITNESS DIED | docs/LAUNCH.md | — | — |
 | [(round 211 cont.) V149STORE WINDOW 2: TH] (round 211 cont.) V149STORE WINDOW 2: THE VALUE LEGS LANDED BUT THE | docs/LAUNCH.md | — | — |
+| [(round 211 cont. 2) V149STORE WINDOW 3: ] (round 211 cont. 2) V149STORE WINDOW 3: THE METRICS SCRAPE 401'D — | docs/LAUNCH.md | — | — |

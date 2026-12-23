@@ -4728,13 +4728,16 @@ if want v149store && ! phase_done v149store; then
   # immediate post-reply samples read 0 on BOTH arms while the state
   # landed a beat later) — sample until two consecutive reads agree,
   # bounded at ~20 s.
-  store_pages() {  # the kv_pool_reclaimable gauge, settle-polled
-    local K P1 P2 I
-    K=$(cat /etc/tensorfold/api-key 2>/dev/null || echo "")
+  store_pages() {  # the kv_pool_reclaimable gauge, settle-polled.
+    # NO own auth header: the campaign's curl wrapper (the round-204
+    # form) injects the Bearer header on EVERY curl call — a second
+    # -H here produced TWO Authorization headers and the serve read
+    # the scrape as unauthenticated (the 401s in the voided window's
+    # log; the round-211-cont lesson).
+    local P1 P2 I
     P1=""
     for I in $(seq 1 10); do
-      P2=$(curl -s -m 5 -H "Authorization: Bearer $K" \
-        "http://127.0.0.1:$PORT/metrics" \
+      P2=$(curl -s -m 5 "http://127.0.0.1:$PORT/metrics" \
         | grep "^tensorfold:kv_pool_reclaimable_tokens" \
         | grep -oE "[0-9]+$" | head -1) || P2=""
       if [ -n "$P1" ] && [ "$P1" == "$P2" ]; then
@@ -4846,8 +4849,7 @@ except Exception:
     # the cross-check gauge: the kept-tokens counter must show the
     # state too (the two gauges disagreeing is a finding, not silence)
     local CT
-    CT=$(curl -s -m 5 -H "Authorization: Bearer $K" \
-      "http://127.0.0.1:$PORT/metrics" \
+    CT=$(curl -s -m 5 "http://127.0.0.1:$PORT/metrics" \
       | grep "^tensorfold:prompt_tokens_cached_total" \
       | grep -oE "[0-9]+$" | head -1) || CT=0
     echo "- the store pages AFTER the fill (the metrics): $PA; the" \
