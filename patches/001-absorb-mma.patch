@@ -52,7 +52,7 @@ prompt_pair.piecesOf now - .absorb_mma re-inserted beside them; the numerics tes
 appended at the new EOF (v1.2.4 added the KV_SHARE adapter test after the old one).
 REGEN-NOTE (2026-12-21, the v1.4.8 rebase): the body regenerated from the
 compose branch compose-v148 — the before-state anchors at the tree the earlier
-members leave; the round-trip: pristine v1.4.8 + the store = the compose tree,
+members leave; the round-trip: pristine v1.4.9 + the store = the compose tree,
 zero diffs.
 
 diff --git a/zig/kernels/cuda/glm_glue.cu b/zig/kernels/cuda/glm_glue.cu
@@ -67,7 +67,7 @@ index 617a26d..e87a532 100644
  #include "glm_glue_attn_ovn.cuh"
  #include "glm_index_decode.cuh"
 diff --git a/zig/src/families/glm/cuda_engine.zig b/zig/src/families/glm/cuda_engine.zig
-index 7ccc25d..9f6812f 100644
+index c09c857..d892fb6 100644
 --- a/zig/src/families/glm/cuda_engine.zig
 +++ b/zig/src/families/glm/cuda_engine.zig
 @@ -80,6 +80,7 @@ pub const Engine = struct {
@@ -78,7 +78,7 @@ index 7ccc25d..9f6812f 100644
      w: weights.Weights,
      bp: fw.Buffers, // prompt chunks
      pair: ?prompt_pair.Pair = null, // TF_GLM_PROMPT_PAIR: a paired prompt step's second chunk
-@@ -119,7 +120,7 @@ pub const Engine = struct {
+@@ -120,7 +121,7 @@ pub const Engine = struct {
      share_pages: bool = false, // TF_KV_SHARE: a kept state leaves its prefix's pages to the shared store that holds them
      keep_seqs: bool = false, // TF_GLM_KEEP_SEQS: a released slot keeps its sequence for its next request
      shared_side: ?@import("cuda_shared_side.zig").Side = null,
@@ -87,16 +87,7 @@ index 7ccc25d..9f6812f 100644
      pass_len: usize = 0, // the prompt pass's ids (prefillChunk): DFlash2 taps only its last WIN rows
      l2pf: ?l2pf_mod.L2pf = null, // TF_GLM_L2PF: the prefetch's side stream, kernels and table, made after the weights tile
      local: []held_shares.Local = &.{}, // full GLM-5.3 at TP=1: the other shares this process runs (cuda_engine_shares)
-@@ -186,7 +187,7 @@ pub const Engine = struct {
-         if (o.settings.layers > c.layers) return error.BadLayers;
-         const layers = try a.alloc(u32, if (o.settings.layers > 0) o.settings.layers else c.layers);
-         for (layers, 0..) |*l, i| l.* = @intCast(i);
--        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .group = null, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp, .graphs = if (o.settings.graphs) .{} else null, .snap_drafter = @import("cuda_drafter_snap.zig").enabled(rank, world, @import("cuda_env.zig").requestStarts()) };
-+        e.* = .{ .gpa = gpa, .io = io, .heat_gate = .{ .bands = o.settings.heat, .root = @import("cuda_engine_prof.zig").heatRoot() }, .shared_buf = undefined, .d = d, .c = c, .share = share, .spans = spans, .lib = lib, .comm = comm, .group = null, .mesh = place, .backend = backend, .collective = backend.collective(), .checkpoint_digest = checkpoint_digest, .settings = o.settings, .m = m, .stream = stream, .pieces = pieces, .moe_fuse = envOn("TF_GLM_MOE_FUSE"), .w = undefined, .capacity = o.capacity, .bp = undefined, .bd = undefined, .bm = undefined, .pairs = undefined, .smp = undefined, .prompt_out = undefined, .mtp = o.mtp, .graphs = if (o.settings.graphs) .{} else null };
-         // The engine copy owns mutable mul1 scratch before weights.load can reserve or grow it.
-         m.mul1 = null;
-         errdefer if (e.m.mul1) |*r| r.deinit();
-@@ -216,6 +217,7 @@ pub const Engine = struct {
+@@ -227,6 +228,7 @@ pub const Engine = struct {
          }
          e.bp = if (joint_experts) try fw.Buffers.initPairExperts(d, &e.w, prompt_solo.bufferRows(o.settings.solo), o.capacity, e.m.mla_ovn) else try fw.Buffers.init(d, &e.w, prompt_solo.bufferRows(o.settings.solo), true, o.capacity, e.m.mla_ovn);
          errdefer e.bp.deinit();
@@ -104,7 +95,7 @@ index 7ccc25d..9f6812f 100644
          if (o.settings.solo and rank == 0) std.log.info("glm: prompt passes of {d} rows, {d} while another stream decodes", .{ fw.solo_rows, fw.prefill_rows });
          if (world > 1 and rank == 0) std.log.info("glm: a prompt chunk's exchanges in {d} row pieces", .{o.settings.pieces});
          if (pair) e.pair = try prompt_pair.Pair.init(d, &e.w, &e.bp, &e.pieces, o.capacity, joint_experts, e.m.mla_ovn);
-@@ -244,7 +246,7 @@ pub const Engine = struct {
+@@ -255,7 +257,7 @@ pub const Engine = struct {
          errdefer e.shared_buf.free();
          if (o.settings.bi and rank == 0) std.log.info("glm: a split piece's partials relayed along both ring directions (TF_GLM_PREFILL_REDUCE=bi; the fold is ring's)", .{});
          e.resident_snaps = o.settings.kept_slot;
@@ -113,7 +104,7 @@ index 7ccc25d..9f6812f 100644
          try e.stream.synchronize();
          try @import("cuda_engine_prof.zig").ledger(e);
          return e;
-@@ -252,6 +254,7 @@ pub const Engine = struct {
+@@ -263,6 +265,7 @@ pub const Engine = struct {
  
      pub fn deinit(e: *Engine) void {
          cuda.completion.drain(e.d, e.stream, "GLM engine did not drain before its graphs and buffers were freed");
@@ -121,7 +112,7 @@ index 7ccc25d..9f6812f 100644
          if (e.shared_side) |*side| side.deinit();
          held_shares.deinit(e);
          e.processor_rows.deinit();
-@@ -298,6 +301,20 @@ pub const Engine = struct {
+@@ -309,6 +312,20 @@ pub const Engine = struct {
          std.log.info("[tensorfold] glm: rank {d} of {d} ({s}) sums through the {t} collective (RoCE gathers {s})", .{ g.rank, g.world, from, e.collective.kind(), if (g.fast != null or g.multi != null) "on" else "off" });
      }
  
@@ -142,7 +133,7 @@ index 7ccc25d..9f6812f 100644
      pub fn exchange(e: *const Engine) fw.Exchange {
          if (e.local.len > 0) return .local; // the held shares meet in this process
          return .{ .nccl = .{ .lib = e.lib, .comm = e.comm, .collective = e.collective, .gather_post = if (e.group) |g| (if (e.settings.gather_post) g.fast else null) else null } };
-@@ -306,7 +323,7 @@ pub const Engine = struct {
+@@ -317,7 +334,7 @@ pub const Engine = struct {
      pub fn view(e: *Engine, b: *fw.Buffers, out: *[1]fw.Rank) fw.Forward {
          out.* = .{.{ .w = &e.w, .st = &e.cur.st, .b = b }};
          const im: ?fw.ImageRows = if (e.images) |v| .{ .v = v, .slot = e.slot } else null;
@@ -541,7 +532,7 @@ index ae02e23..a025736 100644
  
  /// Shared last, with the original routed stride and exact slot-FMA order; the shared projection made no copy.
 diff --git a/zig/src/families/glm/cuda_prompts.zig b/zig/src/families/glm/cuda_prompts.zig
-index 6c6c565..3e4873b 100644
+index e59258d..ba310b6 100644
 --- a/zig/src/families/glm/cuda_prompts.zig
 +++ b/zig/src/families/glm/cuda_prompts.zig
 @@ -49,7 +49,7 @@ pub fn pass(e: anytype, parts: []const engine.Prompt, firsts: []u32, comptime Fo
@@ -553,15 +544,6 @@ index 6c6c565..3e4873b 100644
      try f.run(@ptrCast(ids[0..rows]));
      if (e.drafter) |dr| for (parts, segs[0..parts.len]) |p, g|
          try dr.promptSegment(e, p.slot, 0, g.rows, p.ids.len, g.row0);
-@@ -64,7 +64,7 @@ pub fn pass(e: anytype, parts: []const engine.Prompt, firsts: []u32, comptime Fo
-     for (parts, segs[0..parts.len]) |p, g| {
-         one[0] = .{ .w = &e.w, .st = g.st, .b = &e.bp };
-         // decode._absorb_rows; the head's pass writes final-norm row 0, which the hold rows above already copied
--        if (e.mtp and e.drafter == null and g.rows > 1) {
-+        if (e.mtp and e.drafter == null and g.rows > 1) { // with a drafter the target MTP caches are never read (cuda_engine)
-             try f.mtpMode(@ptrCast(p.ids[1..]), &.{e.bp.fnormed + g.row0 * D * 2}, false);
-             try g.st.setMtpLen(e.stream, g.st.mtp_len + g.rows - 1);
-         }
 diff --git a/zig/src/families/glm/cuda_rank_fields.zig b/zig/src/families/glm/cuda_rank_fields.zig
 index 9cf8431..de51504 100644
 --- a/zig/src/families/glm/cuda_rank_fields.zig
