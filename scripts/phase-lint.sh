@@ -196,5 +196,41 @@ else
   say "PASS: no trivially-equal A/B arm staging found"
 fi
 
+# (e) the no-serve class (the giant4val void, campaign-20261223-150125):
+# a phase that talks to the serve (its curls reference /v1/ or /metrics)
+# but never starts one (no restart call in its own body) — it measures
+# against whatever stack state the PREVIOUS phase left, and a stopped
+# port reads as silent zeros inside || guards. The established pattern
+# is the prefill phase's health-gate fallback (`restart_fb`) or the
+# phase's own `restart` (the v149store form). A phase with NEITHER is
+# a void waiting for a window.
+lint_noserve() {
+  python3 - "$TARGET" <<'PYL'
+import re, sys
+src = open(sys.argv[1], encoding="utf-8").read()
+marks = [(m.start(), m.group(1)) for m in
+         re.finditer(r'if want (\w+) &&', src)]
+marks.append((len(src), 'END'))
+for (s, name), (e, _) in zip(marks, marks[1:]):
+    body = src[s:e]
+    talks = ('/v1/chat/completions' in body or
+             '/v1/models' in body or '/metrics' in body)
+    starts = re.search(r'\brestart \w|restart_fb', body)
+    if talks and not starts:
+        print(f"FIND (a phase that talks to the serve but never "
+              f"starts one — it measures the previous phase's "
+              f"stack state; a stopped port reads as silent zeros) "
+              f"phase {name}: add a restart/restart_fb gate (the "
+              f"prefill health-gate form)")
+sys.exit(0)
+PYL
+}
+lint_noserveout=$(lint_noserve)
+if [ -n "$lint_noserveout" ]; then
+  say "$lint_noserveout"; fails=$((fails + 1))
+else
+  say "PASS: every serve-talking phase starts or gates its serve"
+fi
+
 say "== phase-lint: $fails failing class(es) =="
 exit "$fails"

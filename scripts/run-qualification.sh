@@ -4930,6 +4930,24 @@ if want giant4val && ! phase_done giant4val; then
   echo "- the state-size constant: 247,808 pool tokens per ~250K" \
     "state (the v149store receipt); four states ≈ 1,936 pages of" \
     "the 4,100-page pool" >> "$P"
+  # ---- THE SERVE BOOTSTRAP (the void fix: the window's first
+  # run measured against NO serve — the phase never called
+  # restart; the curls died on the stopped port and the guards
+  # swallowed every zero, campaign-20261223-150125). ONE serve
+  # for the whole phase: the four windows share it (the
+  # fewer-bigger-windows rule); the v149store restart form,
+  # the adopted config, the compression at the v1.4.9 default.
+  S4=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6; then
+    echo "- load $(( $(date +%s) - S4 )) s" >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "giant4val: the serve refused"
+  fi
   # ---- the metrics scraper: the settle-polled form (the round-211
   # instrument; NO own auth header — the wrapper carries it)
   store_pages() {
@@ -4998,6 +5016,13 @@ except Exception:
       "prompt_tokens $(cut -d' ' -f1 "$OUT/g4-w$w-t1.txt");" \
       "reply: $(cut -d' ' -f2- "$OUT/g4-w$w-t1.txt" | head -c 16)" \
       >> "$P"
+    local GOT
+    GOT=$(cut -d' ' -f1 "$OUT/g4-w$w-t1.txt")
+    [ "$GOT" -ge 200000 ] 2>/dev/null || die \
+      "giant4val: window $w's turn-1 prompt is $GOT tokens" \
+      "(< 200k — the fill witness failed; the serve may be" \
+      "down: an empty reply is a DIE, never a zero printed" \
+      "and carried past — the void's silent-zero class)"
   }
   # ---- the pool accounting after each plant (the keep-vs-evict
   # ladder: the store-pages climb until the budget bites)
@@ -5127,6 +5152,10 @@ try:
     print(ct)
 except Exception:
     print(0)" 2>/dev/null)
+  [ "${DS:-0}" -ge 100 ] 2>/dev/null || die \
+    "giant4val: the decode probe returned $DS completion tokens" \
+    "(< 100 — the rate is not measurable; an empty reply is a" \
+    "DIE, never a 0 tok/s printed into the receipt)"
   TPS=$(python3 -c "
 ct = int('${DS:-0}')
 w = ${DW:-1}
