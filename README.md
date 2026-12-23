@@ -33,6 +33,13 @@ nothing but docker, ssh and the NVIDIA driver.
   more giant states kept — 2 resident in the leg, 25 after the needle
   grid — the turn-2 value unchanged) — giant (250k+) sessions resume
   turn-2 in ~2 s instead of re-prefilling (~160 s).
+- **The v1.4.9 bump is QUALIFIED and awaits the flip decision**
+  (the user's; 2026-12-23 — the v149val battery: the witness identical
+  (the twenty-sixth consecutive), the §2 gates all pass, hardmode 94,
+  the vision 4/4, the hostcache value carried; **the pool crossed to
+  "enough for 4"** at the 524,288 window — the dead-source cleanup
+  shrank the footprint 1.84 GiB and funded the 4th concurrent giant
+  window; the #11355 request-starts work rides).
 - **Live verification**: the engine `1.4.8` at the binary on both ranks,
   `Auth: key-protected` on 8000 (200 with the key, 401 without), the
   §2 gates + hardmode 94 + the needle 20/20 qualified before the flip
