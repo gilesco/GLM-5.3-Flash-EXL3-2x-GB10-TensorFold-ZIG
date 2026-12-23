@@ -4852,6 +4852,11 @@ except Exception:
     CT=$(curl -s -m 5 "http://127.0.0.1:$PORT/metrics" \
       | grep "^tensorfold:prompt_tokens_cached_total" \
       | grep -oE "[0-9]+$" | head -1) || CT=0
+    # the kept-tokens counter updates with the SAME async copy-out —
+    # one immediate sample read 0 in window 4 while the pool gauge
+    # (settle-polled) carried the state; a later live check shows the
+    # counter live. The cross-gauge is secondary; the primary number
+    # is the settle-polled pool gauge.
     echo "- the store pages AFTER the fill (the metrics): $PA; the" \
       "kept-tokens gauge: $CT" >> "$P"
     echo "- THE STATE-SIZE NUMBER: $((PA - PB)) pool tokens held by" \
