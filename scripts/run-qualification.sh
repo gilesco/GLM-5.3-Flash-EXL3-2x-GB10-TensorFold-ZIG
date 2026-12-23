@@ -4933,7 +4933,6 @@ if want giant4val && ! phase_done giant4val; then
   # ---- the metrics scraper: the settle-polled form (the round-211
   # instrument; NO own auth header — the wrapper carries it)
   store_pages() {
-    local P1 P2 I
     P1=""
     for I in $(seq 1 10); do
       P2=$(curl -s -m 5 "http://127.0.0.1:$PORT/metrics" \
@@ -5002,7 +5001,6 @@ except Exception:
   }
   # ---- the pool accounting after each plant (the keep-vs-evict
   # ladder: the store-pages climb until the budget bites)
-  local PB4
   PB4=$(store_pages) || PB4=0
   echo "- the store pages BEFORE any plant (the metrics): $PB4" \
     >> "$P"
@@ -5060,7 +5058,7 @@ PYEOF
       --data @"$OUT/g4-w$w-turn2.json" > "$OUT/g4-w$w-t2resp.json" &
   done
   wait
-  local T2W=$(( $(date +%s) - S ))
+  T2W=$(( $(date +%s) - S ))
   echo "- the four concurrent turn-2s completed in ${T2W}s total" \
     >> "$P"
   # ---- the content safety: each reply its OWN id, none of the others
