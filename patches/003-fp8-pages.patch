@@ -774,10 +774,10 @@ index 916af4b..aa1f3f8 100644
      }
      for ([_]anyerror{ error.Fp8OnPages, error.PoolTooSmall, error.GlmKvHostNeedsPages, error.KvSplitShare }) |e| try std.testing.expect(explain(null, e) != null);
 diff --git a/zig/src/families/glm/cuda_pages.zig b/zig/src/families/glm/cuda_pages.zig
-index d0f5a51..e776fc9 100644
+index d0f5a51..a4fb69b 100644
 --- a/zig/src/families/glm/cuda_pages.zig
 +++ b/zig/src/families/glm/cuda_pages.zig
-@@ -14,7 +14,8 @@ pub fn tableLen(capacity: usize) usize {
+@@ -14,9 +14,10 @@ pub fn tableLen(capacity: usize) usize {
      return (capacity + state.page_rows - 1) / state.page_rows;
  }
  
@@ -785,8 +785,11 @@ index d0f5a51..e776fc9 100644
 +/// What a stream of engine `e` holds: its fixed part and table (and `extra`, its other buffers), and a token's bytes
 +/// on the pages: 13,056 in bf16 with the target MTP head, 6,380 in E4M3 beside DFlash2 (no head part).
  pub fn layout(gpa: std.mem.Allocator, e: *const Engine, extra: u64) !kv.Layout {
-     const fixed = try state.State.pagedBytesOf(gpa, &e.w, e.capacity, tableLen(e.capacity), e.settings.kv_split, e.mtpHead());
+-    const fixed = try state.State.pagedBytesOf(gpa, &e.w, e.capacity, tableLen(e.capacity), e.settings.kv_split, e.mtpHead());
++    const fixed = try state.State.pagedBytesOf(gpa, &e.w, e.capacity, tableLen(e.capacity), e.settings.kv8, e.mtpHead(), e.settings.kv_split);
      // TF_GLM_KV_HOST: a page costs the device only its pooled keys (the pages themselves are in host memory)
+     const page = if (kv_host.onHost()) pkPageBytes(e) else pageBytes(e);
+     if (page == 0) return error.NoPagedCaches;
 @@ -28,6 +29,7 @@ pub fn layout(gpa: std.mem.Allocator, e: *const Engine, extra: u64) !kv.Layout {
  pub fn pageBytes(e: *const Engine) u64 {
      return state.pageBytesOf(&e.w, e.settings.kv8, e.mtpHead());
