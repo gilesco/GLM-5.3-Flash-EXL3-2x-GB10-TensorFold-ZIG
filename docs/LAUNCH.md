@@ -9657,3 +9657,31 @@ absence of everything else — the same lesson as the round-204
 key-threading void (a fix sweep's inventory misses the sites staged
 later), inverted: here the witness invented a constraint the arms
 never had.
+
+## (round 211 cont.) V149STORE WINDOW 2: THE VALUE LEGS LANDED BUT THE
+## STATE-SIZE INSTRUMENT READ ZERO ON BOTH ARMS — THE COPY-OUT IS
+## ASYNC; THE SETTLE-POLL FIX; RELAUNCHED (2026-12-23,
+## campaign-20261223-135351, rc=0 but the measurement VOID)
+
+Window 2 completed rc=0 but its state-size instrument was BLIND: both
+arms' `kv_pool_reclaimable_tokens` samples read **0 immediately after
+the fill** while the turn-2 resumes hit at 2-3 s (the state WAS kept —
+the resume value rode). The root cause: **the copy-out is ASYNC** —
+the state's page registration lands a beat after the reply returns,
+and the instrument sampled within milliseconds. Live production
+confirms both gauges carry the state (`kv_pool_reclaimable` 385,024 /
+`prompt_tokens_cached` 385,024, stable across samples — my own
+session's state is IN them).
+
+**The one value fact the void DID deliver**: the turn-2 resume value
+holds on BOTH arms — **3 s OFF / 2 s ON** — the compression flip does
+not hurt the resume. The state-SIZE comparison awaits window 3.
+
+**The instrument fix** (`f97bcfe`): the store-pages sample
+settle-polls until two consecutive reads agree (bounded ~20 s); the
+kept-tokens gauge cross-checks each arm's AFTER sample; a WARNING
+prints when a sample stays 0 (the state-size number is then NOT
+measured — never a silent zero masquerading as a fact).
+
+**The witness fix from window 1 held**: both arms' env witnesses
+passed this run (the count==1 form).
