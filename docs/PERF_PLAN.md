@@ -15,10 +15,12 @@
 > moot: upstream carries the idea), **(a2) the store-size adoption
 > CLOSED** (pcs6val QUALIFIED round 207; ADOPTED live the same day —
 > production serves PROMPT_CACHE_GIB=6, the pool 4,059 pages),
-> **(a3) the 4th giant window's value read** (the v1.4.9 cleanup
-> funded the pool to "enough for 4" — the next battery's concurrency
-> legs measure it), **(a4) the compression-flip state-size read
-> CLOSED** (v149store, round 211 cont. 3: the state-size is IDENTICAL
+> **(a3) the 4th giant window's value read CLOSED** (giant4val,
+> round 212: four ~250K states resident, no eviction — the pool
+> ladder 0 -> 247,808 -> 371,200 -> 494,592 -> 617,984 with the
+> dedup dividend (states 2-4 each half a state); the four
+> concurrent turn-2s content-safe 4/4 in 8 s), **(a4) the
+> compression-flip state-size read CLOSED** (v149store, round 211 cont. 3: the state-size is IDENTICAL
 > OFF vs ON — 247,808 pool tokens per giant state both arms; the
 > flip is free; the 6 GiB adoption stands), and **(b) the EAQ-dense
 > decision fronts the user**

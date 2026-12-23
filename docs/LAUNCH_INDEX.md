@@ -529,3 +529,4 @@
 | [(round 211 cont. 2) V149STORE WINDOW 3: ] (round 211 cont. 2) V149STORE WINDOW 3: THE METRICS SCRAPE 401'D — | docs/LAUNCH.md | — | — |
 | [(round 211 cont. 3) V149STORE QUALIFIED ] (round 211 cont. 3) V149STORE QUALIFIED — THE COMPRESSION FLIP | docs/LAUNCH.md | — | qualified |
 | [(round 211 cont. 4) GIANT4VAL WINDOW 1 V] (round 211 cont. 4) GIANT4VAL WINDOW 1 VOIDED — THE PHASE MEASURED | docs/LAUNCH.md | — | — |
+| [round 212] (round 212) GIANT4VAL QUALIFIED — THE FOUR-GIANT-WINDOW SHAPE HOLDS: | docs/LAUNCH.md | — | qualified |

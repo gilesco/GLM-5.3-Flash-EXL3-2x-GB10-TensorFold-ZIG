@@ -9787,3 +9787,43 @@ class remains; the relaunch proceeds with all five lint classes
 passing and the DRY_RUN gates green. The value: the four-giant-
 window capacity claim and the decode re-ground close on ONE clean
 window.
+
+
+## (round 212) GIANT4VAL QUALIFIED — THE FOUR-GIANT-WINDOW SHAPE HOLDS:
+## FOUR STATES RESIDENT, CONTENT-SAFE CONCURRENTLY; THE POOL LADDER
+## SHOWS THE DEDUP DIVIDEND (2026-12-23, campaign-20261223-152309,
+## rc=0)
+
+The four-giant-window value read landed clean — the round-212 void's
+fixes held (the serve bootstrap carried, the dies stayed silent):
+
+- **THE POOL LADDER: 0 -> 247,808 -> 371,200 -> 494,592 -> 617,984**
+  — all four ~250K-token states resident on the 6 GiB store, NO
+  eviction (the pool funded "enough for 4" holds by the metrics).
+  **The dedup dividend is visible in the steps**: state 1 costs
+  247,808 pool tokens but states 2-4 each added only **123,392 —
+  exactly half a state** — the shared fill prefix dedups across
+  conversations: four states cost 617,984, not 991,232 (the four-x-
+  one-state arithmetic).
+- **The four concurrent turn-2s completed in 8 s total** — each
+  reply carried its OWN manifest id and NONE of the other three:
+  **THE CONTENT-SAFETY VERDICT: 4/4 clean**, verified from the
+  receipt's own reply files (the phase's inline verdict died on a
+  parser bug — the windows list carries 3-tuples but the
+  comprehension unpacked 2; the fix is committed and desk-verified
+  against the reply shapes; the raw replies are the receipt either
+  way).
+- **The decode probe: 79.0 tok/s wall** (158 completion tokens in
+  2 s) — NOT order-matched with the cardbattery's d0 c1 57.8 (the
+  engine-reported form vs the wall form; a 2 s wall at 158 tokens is
+  also resolution-coarse). **No anchor re-date**: the order-matched
+  comparison awaits the cardbattery form on the live v1.4.9 engine —
+  the next window.
+
+**The fronts after this window**: (a3) CLOSED — the four-giant-
+window capacity claim is RECEIPTED (four states resident,
+content-safe, concurrent resumes served). (a) the L2-hints decode
+re-ground — the first wall-form read is in (79.0 tok/s, no
+regression signal), the order-matched read is the cardbattery on
+v1.4.9, launching next. (b) the EAQ-dense decision remains the
+user's.

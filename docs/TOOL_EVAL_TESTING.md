@@ -1439,6 +1439,20 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE FOUR-GIANT-WINDOW SHAPE HOLDS — (a3) CLOSED**
+  (round 212, 2026-12-23): the giant4val window
+  (campaign-20261223-152309) planted four ~250K-token states
+  SEQUENTIALLY and read the pool ladder from the metrics:
+  **0 -> 247,808 -> 371,200 -> 494,592 -> 617,984** — all four
+  resident, no eviction, and the shared fill prefix DEDUPS across
+  conversations (states 2-4 each added 123,392 pool tokens, half a
+  state — four states cost 617,984, not 991,232). The four
+  concurrent turn-2s served in 8 s total, the content-safety
+  **4/4 clean** (each reply its own manifest id, none of the
+  others; verified from the receipt's reply files). The decode
+  probe: 79.0 tok/s wall (the order-matched re-ground is the
+  cardbattery on v1.4.9 — front (a) stays open for it).
+
 - [x] **THE COMPRESSION-FLIP STATE-SIZE READ CLOSED — THE FLIP IS
   FREE** (round 211 cont. 3, 2026-12-23): the v149store A/B
   (campaign-20261223-143118 after three instrument voids) measured

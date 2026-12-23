@@ -5098,8 +5098,8 @@ for w, noun, num in windows:
         d = json.load(open(f"{out}/g4-w{w}-t2resp.json"))
         c = d["choices"][0]["message"].get("content") or ""
         mine = num in c
-        others = any(n in c for _, n in
-                     [(x, y) for x, y in windows if x != w])
+        others = any(num2 in c for w2, noun2, num2
+                     in windows if w2 != w)
         mark = "PASS" if (mine and not others) else "FAIL"
         if mine and not others: ok += 1
         print(f"- window {w} ({noun}-{num}): carries own={mine},"
