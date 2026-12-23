@@ -5092,7 +5092,6 @@ PYEOF
   echo "## the decode re-ground (the steady-state solo probe; the" \
     "comparison: the v1.4.8 cardbattery's d0 c1 tg 54.9; the ±5%" \
     "band re-dates the anchors)" >> "$P"
-  local MODEL DS
   MODEL=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
     | python3 -c "
 import json, sys
@@ -5113,7 +5112,7 @@ PYEOF
   DEC=$(curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
     -H "Content-Type: application/json" \
     --data @"$OUT/g4-decode-req.json") || DEC=""
-  local DW=$(( $(date +%s) - S ))
+  DW=$(( $(date +%s) - S ))
   python3 -c "
 import json, sys
 try:
@@ -5130,7 +5129,6 @@ try:
     print(ct)
 except Exception:
     print(0)" 2>/dev/null)
-  local TPS
   TPS=$(python3 -c "
 ct = int('${DS:-0}')
 w = ${DW:-1}
