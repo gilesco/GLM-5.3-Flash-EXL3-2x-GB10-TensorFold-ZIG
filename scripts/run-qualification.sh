@@ -4782,15 +4782,23 @@ PYEOF
     fi
     # the arm-distinctness duty: the env must reach rank-0's container
     local E0 WANTV
+    # the arm-distinctness duty: rank-0's env carries the arm's value
+    # (A the explicit 0, B the explicit 1) — the grep pattern IS the
+    # expected value; the count must be exactly 1 (the first staging's
+    # inverted witness — want-ZERO matches — died on arm A's own
+    # legitimate =0 line; the void, campaign-20261223-133034).
+    local E0 WANTV
     WANTV=0; [ "$arm" = b ] && WANTV=1
     E0=$(docker inspect "$CONTAINER_NAME" \
       --format "{{range .Config.Env}}{{println .}}{{end}}" \
       | { grep -c "TF_KV_COMPRESS_LOSSLESS=$WANTV$" || true; })
-    [ "$E0" == "$WANT" ] || die \
+    [ "$E0" == 1 ] || die \
       "v149store: arm $arm ran WITHOUT the expected compression env" \
-      "(rank-0 env saw $E0, wanted $WANT)"
-    echo "- the arm-$arm env witness: compression env lines on rank-0" \
-      "$E0 (wanted $WANT; A unset/empty, B =1)" >> "$P"
+      "(rank-0 env saw $E0 matching lines, wanted 1 x" \
+      "TF_KV_COMPRESS_LOSSLESS=$WANTV)"
+    echo "- the arm-$arm env witness: rank-0 carries" \
+      "TF_KV_COMPRESS_LOSSLESS=$WANTV (the arm's value, exactly once)" \
+      >> "$P"
     # the metrics BEFORE the fill (the store is empty at boot; the
     # sample is the baseline)
     local PB PA

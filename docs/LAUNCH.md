@@ -9631,3 +9631,29 @@ The v1.4.9 bump qualified on the first window:
 qualified** and awaiting the user's flip decision (the pin
 `2e284b6f8` + the re-anchored store staged). The arc: six releases in
 nine days; the window cost per release since v1.4.6: 1, 1, 1.
+
+## (round 211) V149STORE WINDOW 1 VOIDED — THE INVERTED WITNESS DIED
+## ON ARM A'S OWN LEGITIMATE LINE; FIXED + DESK-VERIFIED BOTH ARMS
+## (2026-12-23, campaign-20261223-133034, rc=1 in ~60 s)
+
+The compression-flip state-size A/B voided before its first
+measurement: the arm-distinctness witness was INVERTED — it demanded
+ZERO env lines matching the arm's value, but arm A legitimately
+carries `TF_KV_COMPRESS_LOSSLESS=0` (the explicit-OFF form; the
+engine's flag rule parses blank as unset, so the explicit 0 is the
+honest arm form — desk-verified against the tag's
+`blank_default=true` Rule). The `[ "$E0" == "$WANT" ]` test with
+`WANT=0` then died on rank-0's own line: `E0=1, wanted 0`.
+
+**The fix**: the grep pattern IS the expected value; the count must
+be exactly 1 (both arms desk-verified: the `=0` line matches arm A's
+pattern once, the `=1` line matches arm B's once). The boot smoke
+PASSED this window (the round-204 key-threading fix working); the
+arm-A serve was healthy; only the witness's own logic was wrong.
+
+**The class note**: an arm-distinctness witness that counts matches
+must demand the EXPECTED value's presence (count == 1), never the
+absence of everything else — the same lesson as the round-204
+key-threading void (a fix sweep's inventory misses the sites staged
+later), inverted: here the witness invented a constraint the arms
+never had.
