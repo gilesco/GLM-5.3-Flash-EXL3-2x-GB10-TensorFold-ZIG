@@ -9715,3 +9715,33 @@ header.
 **The value legs held a third time**: turn-2 **2 s on BOTH arms** —
 the compression flip does not hurt the resume (three independent
 windows agree).
+
+## (round 211 cont. 3) V149STORE QUALIFIED — THE COMPRESSION FLIP
+## COSTS THE STORE NOTHING: THE STATE-SIZE IS IDENTICAL OFF VS ON
+## (2026-12-23, campaign-20261223-143118, rc=0)
+
+Window 4 landed the measurement — three voids, then the clean read:
+
+- **THE STATE-SIZE NUMBER: 247,808 pool tokens per giant state on
+  BOTH arms** — arm A (compression OFF, the v1.4.9 default) and
+  arm B (TF_KV_COMPRESS_LOSSLESS=1, the v1.4.8 behavior) held the
+  SAME ~250K-token state at the SAME page cost. **The compression
+  flip costs the store NOTHING measurable on our serving shape.**
+- **The 6 GiB adoption re-derives UNCHANGED**: the arm-B ON number
+  matches the pcs6val ON anchor's arithmetic (247,808 pool tokens ≈
+  the 1,738 MiB state-1's page cost — the same state, the same
+  pages); the OFF arm is identical, so v1.4.9's default carries the
+  same store economics the pcs6val qualification measured. **The
+  user's 6 GiB adoption stands as-is; no re-derivation needed.**
+- **The value legs held a FOURTH time**: turn-2 **2 s on BOTH
+  arms**; the turn-1 cold 162 s both arms; the witness-machines
+  (the env witnesses, the serve lines) all carried.
+- The instrument's road here: window 1 the inverted witness; window
+  2 the async copy-out; window 3 the double auth header; window 4
+  clean. Three instrument voids, zero production impact, the
+  metrics-scraping form now proven end to end (the round-209 lesson
+  generalised: the gauges ARE the state witness on v1.4.9).
+- The cross-gauge note: the kept-tokens counter updates with the
+  same async copy-out — the window-4 cross read 0 on its immediate
+  sample while the settle-polled pool gauge carried the state; the
+  primary number is the pool gauge (the phase note records it).

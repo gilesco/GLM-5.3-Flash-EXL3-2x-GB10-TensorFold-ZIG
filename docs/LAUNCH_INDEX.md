@@ -527,3 +527,4 @@
 | [round 211] (round 211) V149STORE WINDOW 1 VOIDED — THE INVERTED WITNESS DIED | docs/LAUNCH.md | — | — |
 | [(round 211 cont.) V149STORE WINDOW 2: TH] (round 211 cont.) V149STORE WINDOW 2: THE VALUE LEGS LANDED BUT THE | docs/LAUNCH.md | — | — |
 | [(round 211 cont. 2) V149STORE WINDOW 3: ] (round 211 cont. 2) V149STORE WINDOW 3: THE METRICS SCRAPE 401'D — | docs/LAUNCH.md | — | — |
+| [(round 211 cont. 3) V149STORE QUALIFIED ] (round 211 cont. 3) V149STORE QUALIFIED — THE COMPRESSION FLIP | docs/LAUNCH.md | — | qualified |
