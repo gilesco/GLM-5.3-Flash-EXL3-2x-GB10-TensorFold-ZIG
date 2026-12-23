@@ -1439,6 +1439,17 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE COMPRESSION-FLIP STATE-SIZE READ CLOSED — THE FLIP IS
+  FREE** (round 211 cont. 3, 2026-12-23): the v149store A/B
+  (campaign-20261223-143118 after three instrument voids) measured
+  the SAME ~250K-token state at **247,808 pool tokens on BOTH arms**
+  — compression OFF (the v1.4.9 default) and ON (the v1.4.8
+  behavior) cost the store identically. **The 6 GiB adoption
+  re-derives UNCHANGED** — v1.4.9's default carries the pcs6val
+  store economics; the user's decision stands. The value held a
+  fourth time (turn-2 2 s both arms). The metrics-scraping form is
+  the store witness on v1.4.9 (the log lines are gone; the gauges
+  carry the state).
 - [x] **THE V1.4.9 FLIP LANDED LIVE** (round 210, 2026-12-23): the
   user's call; the first attempt served the STALE v1.4.8 image (the
   pin gate — the round-163 lesson — was missing from production's
