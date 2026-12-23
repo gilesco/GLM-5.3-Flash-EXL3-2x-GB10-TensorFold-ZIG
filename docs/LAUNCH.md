@@ -9745,3 +9745,45 @@ Window 4 landed the measurement — three voids, then the clean read:
   same async copy-out — the window-4 cross read 0 on its immediate
   sample while the settle-polled pool gauge carried the state; the
   primary number is the pool gauge (the phase note records it).
+
+## (round 211 cont. 4) GIANT4VAL WINDOW 1 VOIDED — THE PHASE MEASURED
+## AGAINST NO SERVE: THE NO-SERVE BOOTSTRAP CLASS; FIXED + LINTED
+## (2026-12-23, campaign-20261223-150125, rc=0 but ALL measurements
+## zero in ~2 min)
+
+The giant4val phase ran its four plants against a port NOTHING was
+listening on: the phase never called `restart` (the v149store phase
+starts its serve inside each arm; giant4val assumed one was standing
+— but the window flow stops production and the campaign starts with
+the testing stack DOWN), the curls died instantly, and the
+`|| R=""` guards swallowed every zero into a "clean" rc=0. The
+campaign log carries no serve output at all between 15:01:25 and the
+summary — the void's signature.
+
+**The fixes** (both desk-verified before the relaunch):
+- **The serve bootstrap** copied from the v149store arm form: ONE
+  `restart` with the adopted config (the four windows share the
+  serve — the fewer-bigger-windows rule), the refused path printing
+  the prepare/start log's tail into the receipt, die on refusal.
+- **The loud dies**: an undersized turn-1 (< 200k prompt tokens —
+  the v149store form) and a decode probe under 100 completion tokens
+  now DIE with the reason; an empty reply is a die, never a zero
+  printed and carried past.
+- **The mechanical catch**: phase-lint class (e) — a phase that
+  talks to the serve but never starts one is REFUSED at launch. The
+  self-test: pointing the lint at the pre-fix shape flags exactly
+  this phase; the fixed shape passes all five classes.
+
+**The hit-rate watch fires — the round's review**: four voids in
+five windows this round (the inverted arm witness; the async
+copy-out; the double auth header; the no-serve bootstrap). The
+review of the process itself: every one of the four was an
+instrument-staging class, and each now carries a mechanical or
+desk-verified gate BEFORE the relaunch — the witness counts
+presence not absence (desk-verified both arms), the gauges
+settle-poll (construction), the auth rides the campaign wrapper
+(construction), the serve gate is linted (class e). No un-reviewed
+class remains; the relaunch proceeds with all five lint classes
+passing and the DRY_RUN gates green. The value: the four-giant-
+window capacity claim and the decode re-ground close on ONE clean
+window.
