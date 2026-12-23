@@ -1439,6 +1439,19 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE CARD RE-RENDERED ON LIVE V1.4.9 — FRONT (a) CLOSED,
+  ALL AGENT-DRIVEN FRONTS SHUT** (round 213, 2026-12-23): the
+  cardbattery (campaign-20261223-154724) — hardmode **94 (204/218)**,
+  the needle **100.0% (20/20)** at every depth including ~522K, the
+  order-matched decode grid vs v1.4.8 INSIDE the ±5% band (the mean
+  54.1 -> 52.2 tok/s, -3.5%; d0 c1 identical 57.8; cold prefill
+  -0.7%) — **no anchor re-dates**; the L2-hints ride costs nothing
+  measurable. The "needle parse failed" receipt line was an old
+  wart (the needle never writes result.json — the verdict lives in
+  the run md; the phase now parses the md). The fronts: (a2)(a3)(a4)
+  closed rounds 207/212/211; (b) the EAQ-dense decision remains the
+  user's.
+
 - [x] **THE FOUR-GIANT-WINDOW SHAPE HOLDS — (a3) CLOSED**
   (round 212, 2026-12-23): the giant4val window
   (campaign-20261223-152309) planted four ~250K-token states

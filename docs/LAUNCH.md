@@ -9827,3 +9827,44 @@ re-ground — the first wall-form read is in (79.0 tok/s, no
 regression signal), the order-matched read is the cardbattery on
 v1.4.9, launching next. (b) the EAQ-dense decision remains the
 user's.
+
+
+## (round 213) CARDBATTERY ON LIVE V1.4.9 QUALIFIED — HARDMODE 94,
+## NEEDLE 20/20 AT EVERY DEPTH; THE ORDER-MATCHED DECODE GRID IS
+## INSIDE THE BAND: FRONT (a) CLOSED, ALL AGENT-DRIVEN FRONTS SHUT
+## (2026-12-23, campaign-20261223-154724, rc=0)
+
+The standing card re-rendered on the live v1.4.9 engine — the full
+battery end to end:
+
+- **Hardmode: 94 (204/218) — the quality holds on the live engine**
+  (the same score as the v149val qualification; the witness
+  `80cc3802…` — the twenty-seventh consecutive).
+- **The needle: 100.0% (20/20), every depth including ~522K** — the
+  retrieval at the full 524,288 context is flawless on v1.4.9. (The
+  receipt's "needle parse failed" line is an OLD WART, not a
+  failure: the needle run type has never written result.json in
+  either campaign — the verdict lives in the run's own md, which
+  shows every cell ✅; the phase's parse step is rewritten to read
+  the md's summary for future runs.)
+- **FRONT (a) CLOSED — the L2-hints decode re-ground**: the
+  order-matched grid vs the v1.4.8 cardbattery
+  (campaign-20261222-012330) sits INSIDE the ±5% band everywhere:
+  the decode mean across the 11 cells 54.1 -> 52.2 tok/s (-3.5%),
+  the d0 c1 headline identical (57.8 vs 57.8), the cold prefill
+  -0.7%. **No anchor re-dates.** The warm prefill cells moved
+  (d65536 -3.7%, d131072 -12.0%) — the store's cache-hit residency
+  varies between runs; not order-matched anchors.
+- **The card** re-rendered with today's date
+  (docs/results-card.svg, the README embed path unchanged).
+- The cache-hit prefill acceleration carried from the round-212
+  finding: the warm d65536 cell reads 174,335 tok/s (~113x the cold
+  1,570) — the store dedup is the live engine's behavior.
+
+**The perf plan state after this window**: (a) CLOSED (the
+L2-hints decode read: inside the band, no cost), (a2) CLOSED
+(pcs6val, round 207), (a3) CLOSED (giant4val, round 212), (a4)
+CLOSED (v149store, round 211 cont. 3). **(b) the EAQ-dense decision
+remains the user's** (docs/DECISION_EAQ-dense-v3.md — the value bar
+MISSED, not promoted). No agent-driven front remains; no window
+launches from this sitting.

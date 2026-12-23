@@ -10,9 +10,10 @@
 > 20/20; the comparisons run testing-vs-production native-vs-native as
 > before).**
 > The open fronts now: **(a) the #11121 L2 eviction hints' measured
-> read** (landed upstream-native in v1.4.8; the next battery's decode
-> instruments are the measurement — the fork-side #8050 member is
-> moot: upstream carries the idea), **(a2) the store-size adoption
+> read CLOSED** (cardbattery on live v1.4.9, round 213: the
+> order-matched decode grid vs v1.4.8 is INSIDE the ±5% band — the
+> mean 54.1 -> 52.2 tok/s, d0 c1 identical 57.8, no anchor
+> re-dates; the hints cost nothing measurable), **(a2) the store-size adoption
 > CLOSED** (pcs6val QUALIFIED round 207; ADOPTED live the same day —
 > production serves PROMPT_CACHE_GIB=6, the pool 4,059 pages),
 > **(a3) the 4th giant window's value read CLOSED** (giant4val,
