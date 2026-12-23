@@ -9566,3 +9566,35 @@ leg):
 6 (a restart rides it; the flip-rule discipline). The value case: ~5-6
 giant states kept instead of ~3, the turn-2 value unchanged, the
 head's 12 GiB headroom funds it with ~10 GiB still spare.
+
+## (round 208) THE V1.4.9 RELEASE READ + THE FOLD STAGED — THE
+## COMPRESSION DEFAULT FLIP IS THE WATCH ITEM (2026-12-23)
+
+The release (the sixth poke whose pin-claim was stale — production
+serves v1.4.8 live since round 206; the three round-141-cont-50
+headline expectations absent a SIXTH time — the withdrawal stands):
+
+- **v1.4.9** (`2e284b6f8`, 2026-12-23 08:49, **330 commits** since
+  v1.4.8; 3,204 files deleted — the dead-source cleanup, -33,863
+  lines). For our line: **the #11355 GLM CUDA request-starts work**
+  (`--learn-conversations`, kept-state cut digests through disk
+  images, disk snapshots at any admitted position — the kept-states
+  store's territory, the cross-restart resume's territory); **the
+  TF_KV_COMPRESS_LOSSLESS default flipped ON → OFF** — the ONE watch
+  item: our 6 GiB store adoption's state-size facts were measured on
+  v1.4.8 with compression ON; the v149val battery's store legs
+  measure the flip's effect on the same store; the NemoChonk SM12.1
+  EXL3 runtime lands natively on our sm_121; the auth-loopback
+  refactor keeps `--api-key-file` intact (verified at the tag).
+- **The fold**: compose-v149 from compose-v148's tip — 857 files
+  auto-merged, 4 conflicts theirs-primary (the #7868 head-aware
+  state plumbing: `head: bool` threaded through the state-size
+  machinery; the mtpHead() form; the page==0 guard — our compose
+  carries no competing delta in these hunks); the D-sweep clean;
+  the 001/003 regens; **the round-trip GREEN first try** — pristine
+  v1.4.9 + the store = the compose tree, zero diffs; the semantic
+  state verified inside the applied tree. The store committed
+  (`1ee901d`).
+- **The desk gate**: the flat-context recipe held (18 members,
+  md5-verified); the build is compiling. The v149val battery staged;
+  DRY_RUN pending the build's rc. The pin flipped to `2e284b6f8`.

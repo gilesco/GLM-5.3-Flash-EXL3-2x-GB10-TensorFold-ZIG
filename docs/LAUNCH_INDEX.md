@@ -522,3 +522,4 @@
 | [(round 206 cont.) THE FLIP COMPLETED — A] (round 206 cont.) THE FLIP COMPLETED — AND THE EXIT-2 CLASS: MY | docs/LAUNCH.md | — | — |
 | [(round 206 cont. 2) THE V1.4.8 FLIP LAND] (round 206 cont. 2) THE V1.4.8 FLIP LANDED LIVE — VERIFIED AGAINST | docs/LAUNCH.md | — | — |
 | [round 207] (round 207) PCS6VAL QUALIFIED — THE KEPT-STATES STORE AT 6 GiB | docs/LAUNCH.md | — | qualified |
+| [round 208] (round 208) THE V1.4.9 RELEASE READ + THE FOLD STAGED — THE | docs/LAUNCH.md | — | — |
