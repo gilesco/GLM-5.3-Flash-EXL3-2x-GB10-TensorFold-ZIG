@@ -989,6 +989,25 @@ re-copy, which is our resume path's cost center after the keep).
 **No bump decision made** — this desk-read is the bump brief's evidence
 base if the (user) asks for the v1.4.3 window.
 
+## v1.4.9 released (2026-12-23) — the release check
+
+- **v1.4.9** (`2e284b6f8`, 2026-12-23 08:49, **330 commits** since
+  v1.4.8 — 3,204 files deleted: the dead-source cleanup removed
+  134 orphan sources and 13 unwired islands, -33,863 lines): the
+  **#11355 GLM CUDA request-starts work** rides (`--learn-conversations`,
+  kept-state cut digests through disk images, disk snapshots at any
+  admitted position) — our kept-states territory; the
+  **TF_KV_COMPRESS_LOSSLESS default flipped ON -> OFF** (opt-in now —
+  the v149val battery measures the store-page effect on the 6 GiB
+  adoption); the NemoChonk SM12.1 EXL3 runtime lands natively on our
+  sm_121 (#11352); the auth-loopback refactor (-97 lines) keeps the
+  `--api-key-file` flag intact (verified at the tag). The three
+  round-141-cont-50 headline expectations were absent a SIXTH time
+  (the withdrawal stands). The rebase: compose-v149 (857 files
+  auto-merged, 4 conflicts theirs-primary — the #7868 head-aware
+  state plumbing), the round-trip GREEN first try (the 001/003
+  regens, the flat desk-context recipe held).
+
 ## v1.4.8 released (2026-12-21) — the release check
 
 - **v1.4.8** (`f72ae86d4`, 2026-12-21 22:45, **461 commits** since
