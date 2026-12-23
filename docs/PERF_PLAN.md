@@ -2,8 +2,8 @@
 
 > **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the
 > history, round 203, 2026-12-20)**: **THE BUMP ARC IS CLOSED THROUGH
-> v1.4.8 — production serves v1.4.8 LIVE (the user's flip landed
-> round 206, 2026-12-22: the engine 1.4.8 at the binary on both ranks,
+> v1.4.9 — production serves v1.4.9 LIVE (the user's flip landed
+> round 210, 2026-12-23: the engine 1.4.9 at the binary on both ranks,
 > Auth: key-protected on 8000; the verdict complete before the flip —
 > the v148val battery + the cardbattery needle leg, the witness
 > identical — the twenty-fifth consecutive, hardmode 94, the needle

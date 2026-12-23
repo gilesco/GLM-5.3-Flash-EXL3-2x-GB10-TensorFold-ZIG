@@ -1439,6 +1439,15 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.9 FLIP LANDED LIVE** (round 210, 2026-12-23): the
+  user's call; the first attempt served the STALE v1.4.8 image (the
+  pin gate — the round-163 lesson — was missing from production's
+  start.sh; the flip script's ENGINE-MISMATCH guard caught it); the
+  gate ported (`870cd96`), the re-flip verified: the engine `1.4.9`
+  at the binary on both ranks, auth 200/401, the 6 GiB store intact,
+  **the pool crossed to enough-for-4**. The bump arc stands at SIX
+  releases in NINE days, v1.4.9 live. The compression-flip
+  state-size read rides the next store-side window.
 - [x] **THE V1.4.9 BUMP QUALIFIED** (round 209, 2026-12-23): the
   v149val battery passed every gate on the first window
   (campaign-20261223-111050, rc=0): the witness identical (the
