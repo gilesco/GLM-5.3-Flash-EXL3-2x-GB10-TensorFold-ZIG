@@ -1109,3 +1109,29 @@ against pristine `c922e1398`, the desk-gate build, the v145val battery
 re-check + the two new-behavior watches: the auth policy vs our rank
 traffic and the `--parallel` replacement vs our serve line's memory
 arithmetic). The window launches last.
+
+### The post-v1.4.10 option scan (round 215, 2026-12-25) — the perf
+### pull-in inventory, two read-only scans + the desk verification
+
+Scanned: the v1.4.10 environment docs (952 lines), main-since-tag
+(70 patches), 153 open PRs, 32 open GLM issues, the checkpoint
+ecosystem (HF), the community recipes (sfxnz V6-m4, Mia 1104/1210,
+Bizuayeu BIZ, jayleaton W20, the Tobiasris vLLM A/B), and the
+platform layer (DGX OS/R580, CUDA 13.3). Desk-verified against the
+composed tree: every headline flag below is consumed in real engine
+paths (not dead usage-text registrations) and defaults OFF in our
+byte-identical engine.
+
+**Already in hand (do not re-recommend)**: `TF_KV_SHARE=16` (the
+round-133 store marriage), `TF_KV_PAGES=on` (the fp8-KV marriage),
+ABSORB_MMA (store member 001), `TF_GLM_INDEX_CUDA=1`, `TF_GLM_PDL`/
+`TF_GLM_MULTI_FILL`/`TF_GLM_SHARED`/`TF_GLM_DSEL`/`TF_GLM_DSCORES`/
+`TF_GLM_PROMPT_STEPS`/`TF_GLM_KEPT_SLOT`/`TF_GLM_INDEX_SPLIT=2048`
+(all v1.4.10 defaults ON for our shape). The NVFP4-only levers
+(PAIR_EXPERTS, WIDE_EXPERT_TILE, TFQ3_GROUPED_MOE) stay N/A by
+construction (the round-160 receipt: `m.exl3 != null` refuses them).
+
+**The option list (the value case + the cost)**: see the round-215
+sitting's summary; the stage briefs precede any window. The
+knobs-qual battery is the standing instrument for the env-flip
+tier; the checkpoint/port tier needs its own briefs.
