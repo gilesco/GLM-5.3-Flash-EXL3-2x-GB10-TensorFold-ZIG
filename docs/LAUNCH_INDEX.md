@@ -537,3 +537,4 @@
 | [round 216] (round 216) KNOBS2 WINDOW 1 VOIDED — THE WITNESS GREP SAMPLED THE | docs/LAUNCH.md | — | — |
 | [(round 216 cont.) KNOBS2 QUALIFIED — GRA] (round 216 cont.) KNOBS2 QUALIFIED — GRAPHS IS THE ONE MOVER | docs/LAUNCH.md | — | qualified |
 | [(round 216 cont. 2) GRAPHSQUAL QUALIFIED] (round 216 cont. 2) GRAPHSQUAL QUALIFIED — THE ADOPTION LANDS: | docs/LAUNCH.md | — | qualified |
+| [(round 216 cont. 3) THE V2QUAL BRIEF STA] (round 216 cont. 3) THE V2QUAL BRIEF STAGED — THE B1 CHECKPOINT ARM | docs/LAUNCH.md | — | — |

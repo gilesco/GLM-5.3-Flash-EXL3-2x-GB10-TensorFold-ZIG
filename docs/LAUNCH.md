@@ -10093,3 +10093,15 @@ unchanged — v1.4.10 live).
 (GRAPHS), four clean negatives (MOE_DIRECT −6.0% despite bit-equal
 content; OVERLAP/DSA_COLUMNS/HOST_WFE flat). The B1 brief (the Mia
 v2-4bpw mul1 checkpoint arm) is the next staging work.
+
+## (round 216 cont. 3) THE V2QUAL BRIEF STAGED — THE B1 CHECKPOINT ARM
+## (2026-12-25, no window this sitting — the download first)
+
+The B1 brief (docs/STAGE_BRIEF_v2qual.md) is written: the
+Mia-AiLab GLM-5.3-Flash-EXL3-v2-4bpw mul1 checkpoint against our
+standing TR3 pack, the same battery, one window. The brief's desk
+check FIRST: whether our v1.4.10 + the store loads the mul1
+codebook's native 5/6-bit dense format at all — a clean load
+refusal is a receipt, not a failure. The ~150 GiB download starts
+this sitting's tail (721 GiB free); the window stages next sitting
+on the download's completion.
