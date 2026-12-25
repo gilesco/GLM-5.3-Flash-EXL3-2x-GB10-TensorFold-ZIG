@@ -9967,3 +9967,32 @@ store IS the v1.4.9 store); the detached flip script follows the
 v149-reflip pattern (the pin gate fires the prepare; the engine
 1.4.10 + auth + the 6 GiB store argv + the pool line verified
 before the net re-arms).
+
+
+## (round 214 cont. 2) THE V1.4.10 FLIP LANDED LIVE — VERIFIED AGAINST
+## THE RUNNING ENGINE; SEVEN RELEASES IN TWELVE DAYS (2026-12-25)
+
+The (user) call ("Flip") executed through the proven detached pattern
+(the v149-reflip shape: the pin gate fires the prepare, the verify
+gate chain before the net re-arms):
+
+- **`tensorfold-native 1.4.10` at the binary on BOTH ranks**
+  (the flip script's engine gate matched before anything else).
+- **`Auth: key-protected`** — 401 without the key, 200 with.
+- **`--prompt-cache-gib 6`** in the running argv — the pcs6val
+  adoption intact.
+- **The pool "enough for 4"**: 4,173 pages (12.70 GiB), 286 MiB
+  fixed each — the page accounting moved +73 pages vs v1.4.9's
+  4,100 (the #11733 COW forks' accounting; still 4 giant windows).
+- **The pin gate fired the prepare correctly** (the round-163
+  lesson's port held — the marker/pin diff triggered the rebuild).
+- The flip commit: `00ea073` on the production repo; the crash net
+  re-armed after the full gate chain passed.
+- The state docs flipped to the live v1.4.10 state: the README's
+  engine/flip/verification bullets, the DELTAS header, the
+  PERF_PLAN pointer.
+
+**The bump arc: SEVEN releases folded in TWELVE days**
+(v1.4.4 → v1.4.5 → v1.4.6 → v1.4.7 → v1.4.8 → v1.4.9 → v1.4.10);
+this one — the zero-conflict fold, the round-trip GREEN first try,
+the store carried UNCHANGED, the qualification on the first window.

@@ -2,11 +2,11 @@
 
 > **THE CURRENT NEXT STEP (one pointer — kept current; the trail below is the
 > history, round 203, 2026-12-20)**: **THE BUMP ARC IS CLOSED THROUGH
-> v1.4.9 — production serves v1.4.9 LIVE (the user's flip landed
+> v1.4.9 — production serves v1.4.10 LIVE (the user's flip landed
 > round 210, 2026-12-23: the engine 1.4.9 at the binary on both ranks,
 > Auth: key-protected on 8000; the verdict complete before the flip —
 > the v148val battery + the cardbattery needle leg, the witness
-> identical — the twenty-fifth consecutive, hardmode 94, the needle
+> identical — the twenty-eighth consecutive, hardmode 94, the needle
 > 20/20; the comparisons run testing-vs-production native-vs-native as
 > before).**
 > The open fronts now: **(a) the #11121 L2 eviction hints' measured

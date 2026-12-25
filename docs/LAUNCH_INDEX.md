@@ -533,3 +533,4 @@
 | [round 213] (round 213) CARDBATTERY ON LIVE V1.4.9 QUALIFIED — HARDMODE 94, | docs/LAUNCH.md | — | qualified |
 | [round 214] (round 214) THE V1.4.10 RELEASE READ + THE FOLD STAGED — THE | docs/LAUNCH.md | — | — |
 | [(round 214 cont.) V150VAL QUALIFIED — EV] (round 214 cont.) V150VAL QUALIFIED — EVERY GATE HOLDS ON V1.4.10; | docs/LAUNCH.md | — | qualified |
+| [(round 214 cont. 2) THE V1.4.10 FLIP LAN] (round 214 cont. 2) THE V1.4.10 FLIP LANDED LIVE — VERIFIED AGAINST | docs/LAUNCH.md | — | — |
