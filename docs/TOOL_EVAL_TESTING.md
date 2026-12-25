@@ -1448,7 +1448,10 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
   -0.7%) — **no anchor re-dates**; the L2-hints ride costs nothing
   measurable. The "needle parse failed" receipt line was an old
   wart (the needle never writes result.json — the verdict lives in
-  the run md; the phase now parses the md). The fronts: (a2)(a3)(a4)
+  the run md; CORRECTION round 214: the round-213 entry's "the phase
+  now parses the md" was a dead claim — the rewrite lands NOW, with
+  the fallback desk-verified against the round-213 run md
+  (20/20 = 100.0% extracted). The fronts: (a2)(a3)(a4)
   closed rounds 207/212/211; (b) the EAQ-dense decision remains the
   user's.
 

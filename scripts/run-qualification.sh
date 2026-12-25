@@ -5470,17 +5470,34 @@ except Exception:
     except Exception:
         print('')")
   echo "- the needle run id: $NEEDLE_RID" >> "$P"
+  # the needle's verdict: the bench writes the run's own md (the
+  # round-213 lesson: the needle run type has NEVER written
+  # result.json in either campaign — the md is the verdict carrier).
+  # The result.json path stays first; the md summary is the fallback
+  # that ALWAYS exists when the run completed.
   python3 -c "
-import json
+import glob, json, re
 try:
     d = json.load(open('$OUT/cb2/result.json'))
     n = d.get('scores', {})
     print('- the needle:', n.get('retrieved'), '/', n.get('total'),
           '| errors:', n.get('errors'),
           '| incomplete:', n.get('incomplete'))
-    print('- by_length:', n.get('by_length'))
-except Exception as e:
-    print('- the needle parse failed:', e)
+except Exception:
+    mds = glob.glob('$OUT/cb2/2026/*/*' + '$NEEDLE_RID' + '*.md') or \
+          glob.glob('$OUT/cb2/2026/*/*.md')
+    if not mds:
+        print('- the needle: NO VERDICT CARRIER FOUND (no result.json,'
+              ' no run md) — the leg is NOT measured')
+        raise SystemExit
+    md = open(mds[0]).read()
+    m = re.search(r'\*\*Retrieval Accuracy:\*\* ([0-9.]+%) \((\d+)/(\d+)\)', md)
+    if m:
+        print('- the needle (the run md):', m.group(2), '/',
+              m.group(3), '=', m.group(1), '-', mds[0].split(chr(47))[-1])
+    else:
+        print('- the needle md found but no accuracy line -',
+              mds[0].split(chr(47))[-1])
 " >> "$P" 2>&1 || true
   echo "## the engine's lines during the needle cells" >> "$P"
   docker logs "$CONTAINER_NAME" 2>&1 \
