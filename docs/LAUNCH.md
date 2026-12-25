@@ -9868,3 +9868,71 @@ CLOSED (v149store, round 211 cont. 3). **(b) the EAQ-dense decision
 remains the user's** (docs/DECISION_EAQ-dense-v3.md — the value bar
 MISSED, not promoted). No agent-driven front remains; no window
 launches from this sitting.
+
+
+## (round 214) THE V1.4.10 RELEASE READ + THE FOLD STAGED — THE
+## ZERO-CONFLICT FOLD, THE ROUND-TRIP GREEN FIRST TRY, THE STORE
+## CARRIES UNCHANGED (2026-12-25)
+
+**The release** (the seventh poke in the round-141-cont-50 arc):
+**v1.4.10** (`32e087d2`, 2026-12-25 08:49, **536 commits** since
+v1.4.9; 152 merged PRs). The platform-primitives release: the
+`.tfsnap` agent hibernation + O(1) COW KV forks (#11720/#11733),
+the signed `.tfimage` format (#11745), the GPU-resident decode OS
+(#11754), the Fluid Core 0-ULP kernel tuner (#11755), the Myelin
+hive opt-in (#11746 — zero-Myelin default builds).
+
+**The expected-headlines correction** (the user's three):
+- **#2843's EXL3 grouped-experts decode-grid fix** — landed in
+  **v1.2.8**; our line has carried it since (the changelog line:
+  "CUDA EXL3 grouped experts launch and size their storage at the
+  caller's tile and pair count").
+- **#2856's batched shared MTP** — landed in **v1.4.1** ("GLM-5.3-
+  Flash on CUDA: shared rounds batch MTP drafts across streams").
+- **#3064's paged FP8 KV** — NO changelog entry in ANY release
+  (zero matches across the full 10,911-line changelog); our fp8-KV
+  × TF_KV_PAGES marriage predates and stands independent.
+The pin-claim staleness class continues — the round-211 withdrawal
+stands.
+
+**For OUR shape the load-bearing items**: #11699 (deterministic
+rank-ordered TP reduce with chunked staging — our two-rank TP=2
+shape), #11733 (cached prompts pinned as COW forks — the store-page
+accounting the giant4val instrument watches), #11712 (streamed
+cold-boot loader — the boot wall), #11696/#11701 (GLM CUDA NaN
+preservation in SwiGLU paths), #11726 (EXL3 per-expert Hessians —
+the quantizer side), #11755 (first-boot 0-ULP tuner — the boot
+wall + schedule choice).
+
+**The fold** — the cheapest of the arc:
+- The compose from the serialized state: pristine v1.4.9 + the 9
+  real store members (alphabetical, from git blobs) = base-v149;
+  merge tag v1.4.10 → **ZERO conflicts** (v1.4.9's fold: four
+  theirs-primary). 1,900 files changed.
+- The D-sweep clean: every member's introduced symbols present;
+  the line-level fidelity on the two members whose owned files the
+  merge touched (003: 557/557, 010: 301/301 `+` lines verbatim).
+- **THE ROUND-TRIP GREEN FIRST TRY**: pristine v1.4.10 + the store
+  (alphabetical) = the composed tree, **zero diffs**. **The store
+  carries UNCHANGED** — no member regen needed; a bump-arc first
+  (the desk repo is ephemeral /tmp and the round-trip guarantee
+  serialized the compose state — the reconstruction from the store
+  alone worked).
+- The desk gate PASSED CLEAN: the full prepare build
+  (`scripts/prepare.sh`, the flat context) compiled the v1.4.10
+  engine — `tensorfold-native 1.4.10` smoke-passed on BOTH ranks;
+  no patch refused, no compile error. The compile proof banked
+  desk-side before any window.
+- The v150val battery staged (the v149val shape cloned: the
+  carried-store wording, PROMPT_CACHE_GIB=6 — the pcs6val
+  adoption); the brief written; the pin flipped on the testing
+  checkout (`32e087d2`).
+- **The round-213 debt cleared en route**: the ledger's "the phase
+  now parses the md" was a dead claim — the needle-verdict carrier
+  fix landed NOW (`1cc393a`), desk-verified against the real
+  round-213 run md (20/20 = 100.0% extracted).
+
+**The gates before the launch**: DRY_RUN (every gate, no window),
+the bogus-phase replay. The launch is this sitting's LAST action.
+The flip to production remains THE USER'S CALL (the round-141-
+cont-50 rule): v1.4.9 serves live and healthy until the user says.

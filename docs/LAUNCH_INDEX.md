@@ -531,3 +531,4 @@
 | [(round 211 cont. 4) GIANT4VAL WINDOW 1 V] (round 211 cont. 4) GIANT4VAL WINDOW 1 VOIDED — THE PHASE MEASURED | docs/LAUNCH.md | — | — |
 | [round 212] (round 212) GIANT4VAL QUALIFIED — THE FOUR-GIANT-WINDOW SHAPE HOLDS: | docs/LAUNCH.md | — | qualified |
 | [round 213] (round 213) CARDBATTERY ON LIVE V1.4.9 QUALIFIED — HARDMODE 94, | docs/LAUNCH.md | — | qualified |
+| [round 214] (round 214) THE V1.4.10 RELEASE READ + THE FOLD STAGED — THE | docs/LAUNCH.md | — | — |
