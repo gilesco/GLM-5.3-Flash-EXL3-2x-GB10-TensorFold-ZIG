@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -5347,6 +5347,82 @@ except Exception as e:
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
   touch "$OUT/.v150val.done"
+fi
+
+if want knobs2 && ! phase_done knobs2; then
+  log "=== knobs2 (the five Tier-A decode/prefill levers from the"
+  log "round-215 option scan: GRAPHS, PREFILL_OVERLAP, MOE_DIRECT,"
+  log "DSA_COLUMNS, HOST_WFE — the standing battery's own A/B)"
+  P="$OUT/38-knobs2.md"; : > "$P"
+  echo "# knobs2 (the five env levers, each a timed-restart + the" \
+    "bench matrix; the BASE cell first — the current adopted config" \
+    "on the clock-capped hosts is the new ground)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_knobs2.md" >> "$P"
+  echo "- the scan: docs/ECOSYSTEM.md's round-215 section (the" \
+    "desk-verified flag inventory; every flag consumed in real" \
+    "engine paths, every default OFF in our engine)" >> "$P"
+  echo "- the platform change IN this window: the GPU clock cap" \
+    "(2200 MHz, the gb10-clock-cap.service on BOTH hosts) + the apt" \
+    "timers masked — the Tier C hygiene landed before this window;" \
+    "the BASE cell re-grounds the anchors on the capped clocks" \
+    "(the anchors may legitimately move; the receipt reads it)" \
+    >> "$P"
+  # the A/B cell runner: the knobs phase's knob_cell form — the timed
+  # restart + the bench matrix; plus the greedy witness sha per arm.
+  # The witness gate is per the docs' OWN wording (the tag's
+  # environment.md): overlap/moe-direct claim "the same bytes" and
+  # base is the witness ground — those MUST hold 80cc3802 or die.
+  # graphs (kernel replay) and dsa-columns (weight re-sharding) do
+  # NOT claim bit-equality — their quality gate is the battery cells
+  # + hardmode in the receipt, stated here so the receipt reads it.
+  k2_cell() {  # $1 label, $2.. env pairs
+    local label="$1" S E loaded
+    shift
+    S=$(date +%s)
+    if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 "$@"; then
+      E=$(date +%s)
+      loaded=$(docker logs "$CONTAINER_NAME" 2>&1 \
+        | { grep -oE "loaded in [0-9.]+s" || true; } | tail -1)
+      echo "## $label — wall $((E-S)) s, engine" \
+        "${loaded:-\"(no loaded-in line)\"}" >> "$P"
+      echo "- server: $(serve_line)" >> "$P"
+      echo "- $(roce_state)" >> "$P"
+      # the witness: the greedy content sha must hold (the bit-safety
+      # leg) — the boot smoke's line, from the serve log (the smoke
+      # prints "boot smoke: the witness sha holds (80cc3802…)").
+      local W
+      W=$(docker logs "$CONTAINER_NAME" 2>&1 \
+        | grep -oE "witness sha holds \([0-9a-f]{8}" | tail -1)
+      echo "- the boot witness: ${W:-NOT SAMPLED}" >> "$P"
+      case "$label" in
+        base|overlap|moe-direct|host-wfe)
+          # the bit-equal-claimed levers + the base: the witness must
+          # read IDENTICAL's sha or the arm is void
+          echo "$W" | grep -q "80cc3802" || die \
+            "knobs2: arm $label's boot witness broke the bit-safety" \
+            "leg ($W — the greedy sha must hold on the bit-equal" \
+            "claims)"
+          ;;
+      esac
+      bench_perf "knobs2-$label" "$OUT/knobs2-$label" 4 >> "$P"
+    else
+      echo "## $label — REFUSED (the prepare/start log's tail):" >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "knobs2: the $label cell's serve refused"
+    fi
+  }
+  # ---- the arms: BASE first (the re-ground on the capped clocks),
+  # then the five levers, each ON TOP of the adopted config
+  # the BASE cell: the adopted config alone (the clock-capped ground)
+  k2_cell base
+  k2_cell graphs TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0
+  k2_cell overlap TF_GLM_PREFILL_OVERLAP=1
+  k2_cell moe-direct TF_GLM_MOE_DIRECT=1
+  k2_cell dsa-columns TF_GLM_DSA_COLUMNS=1
+  k2_cell host-wfe TF_CUDA_HOST_WFE=1
+  touch "$OUT/.knobs2.done"
 fi
 
 if want cardbattery && ! phase_done cardbattery; then
