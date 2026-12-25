@@ -167,6 +167,7 @@ site's). The ones that matter:
 | `PARALLEL` | `4` | concurrent streams |
 | `DRAFTS` | `1` | `0` → `--no-drafts` (the serial reference); `1` drafts with DFlash2 (else the checkpoint's MTP head) |
 | `THINKING` | `1` | the server-level thinking default: `0` → `--no-thinking`, so a request that says nothing about thinking serves without it (any of the six per-request shapes still override); `1` is the qualified standing default — every quality receipt is measured with thinking on |
+| `TF_GLM_GRAPHS` | `1` | the verify windows replay as CUDA graphs: +5.7% aggregate decode, the c2/c4 cells +27/+20/+30% (the knobs2/graphsqual receipts, rounds 216); `TF_GLM_INDEX_SHARE` drops to 0 beside it; unset both to compare |
 | `KV_CACHE` | `fp8` | `--kv-cache fp8`: halves per-token latent cache bytes; all §2 gates PASS on it at 524,288. Empty = the engine default bf16 (the literal `bf16` is refused) |
 | `TF_KV_PAGES` | `on` | the elastic paged KV pool (512-row pages shared across streams); `off` reverts to window-mode KV; an EMPTY value is refused |
 | `TF_KV_SHARE` | `` (empty — the copy-out store) | kept states copy OUT to the host store and the pool pages free back |
