@@ -9936,3 +9936,34 @@ wall + schedule choice).
 the bogus-phase replay. The launch is this sitting's LAST action.
 The flip to production remains THE USER'S CALL (the round-141-
 cont-50 rule): v1.4.9 serves live and healthy until the user says.
+
+
+## (round 214 cont.) V150VAL QUALIFIED — EVERY GATE HOLDS ON V1.4.10;
+## THE TWENTY-EIGHTH WITNESS; THE STORE'S DEDUP ACCELERATES THE WARM
+## PREFILL (2026-12-25, campaign-20261225-093524, rc=0)
+
+The twenty-sixth bump qualified on the first window — the zero-
+conflict fold carried its promise into the serving engine:
+
+- **The witness `80cc3802…` IDENTICAL — the twenty-eighth
+  consecutive.**
+- **The §2 gates g1–g5 ALL PASS**; **hardmode 94 ×2**; the vision
+  suite **4/4**.
+- **The hostcache value CARRIED**: turn-2 **2 s** vs the turn-1
+  cold 163 s, the context kept (`74213`).
+- **The pool holds "enough for 4"**: 4,100 pages (12.47 GiB),
+  286 MiB fixed each — the #11733 COW prompt forks did NOT move
+  the page accounting (the brief's watch item reads clean).
+- The receipt's header prose carries the v150val clone's stale
+  "v1.4.4" copy-forward (the wording class); the SUBSTANCE is
+  v1.4.10 everywhere it matters: `tensorfold-native 1.4.10` at the
+  binary in the campaign log, the prepare line, the pin
+  `32e087d2`. The wording fix rides the next staging pass.
+
+**THE FLIP** (the user's call, round 214, this sitting): the
+production pin moves `2e284b6f8` -> `32e087d2`; the store is
+already byte-identical (the zero-conflict fold means the v1.4.10
+store IS the v1.4.9 store); the detached flip script follows the
+v149-reflip pattern (the pin gate fires the prepare; the engine
+1.4.10 + auth + the 6 GiB store argv + the pool line verified
+before the net re-arms).

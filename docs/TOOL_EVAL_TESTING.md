@@ -1439,6 +1439,18 @@ served-default swap (Focus -> TR3) is asked of the user with the cards.
       the gates' probes carried the real content witness.)
 
 ## Open items
+- [x] **THE V1.4.10 BUMP QUALIFIED ON THE FIRST WINDOW — THE
+  TWENTY-SIXTH BUMP** (round 214 cont., 2026-12-25): the v150val
+  battery (campaign-20261225-093524) — the witness `80cc3802…`
+  IDENTICAL (the twenty-eighth consecutive), the §2 gates g1–g5
+  ALL PASS, hardmode **94 ×2**, the vision **4/4**, the hostcache
+  value carried (turn-2 2 s vs 163 s cold). The zero-conflict fold
+  qualified with the store carried UNCHANGED (the round-trip GREEN
+  first try held through the build and the battery). **The flip
+  landed the same sitting** (the user's call): the pin `32e087d2`
+  live on production, the detached flip verified the engine, auth,
+  the store argv, and the pool line before re-arming the net.
+
 - [x] **THE CARD RE-RENDERED ON LIVE V1.4.9 — FRONT (a) CLOSED,
   ALL AGENT-DRIVEN FRONTS SHUT** (round 213, 2026-12-23): the
   cardbattery (campaign-20261223-154724) — hardmode **94 (204/218)**,
