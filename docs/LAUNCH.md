@@ -10059,3 +10059,37 @@ attributable to the service itself.
 the §2 gates g1–g5 + hardmode ×2 + the volatile cells re-measured
 (d4096 c4, d8192 c2 — the BASE-outlier and BASE-low suspects). The
 adoption decision AFTER the quality leg lands.
+
+## (round 216 cont. 2) GRAPHSQUAL QUALIFIED — THE ADOPTION LANDS:
+## TF_GLM_GRAPHS=1 IS THE STANDING DEFAULT (2026-12-25,
+## campaign-20261225-185843, rc=0)
+
+The quality leg the knobs2 window lacked — every gate holds on the
+GRAPHS serve:
+
+- **The witness `80cc3802…` IDENTICAL — the twenty-ninth
+  consecutive.**
+- **The §2 gates g1–g5 ALL PASS**; **hardmode 94 ×2**; the vision
+  **4/4**; the hostcache value carried (turn-2 **2 s**).
+- **The serve verified GRAPHS-equipped**: the test container's env
+  carries `TF_GLM_GRAPHS=1` + `TF_GLM_INDEX_SHARE=0` — the gates
+  measured the right serve (the round-204 discipline, grepped).
+- The receipt header's "v1.4.4" prose is the clone's stale
+  copy-forward again (the wording class; the substance is v1.4.10
+  everywhere — the engine, the prepare, the pin).
+
+**THE ADOPTION** (the brief's rule — the qualified optimum rides
+config.sh with the receipt cited): `TF_GLM_GRAPHS=1` +
+`TF_GLM_INDEX_SHARE=0` exported in config.sh; `env_args` forwards
+both to both ranks (the verified path). The knobs2 numbers become
+the adopted serving mode: **+5.7% aggregate decode, the c2/c4
+concurrency cells +27/+20/+30%** — the round-147 prof phase's
+"our aggregate decode FALLS with streams" weakness reversed.
+Production takes the default on its next restart through the
+promotion path (a config-only change; the engine and the pin are
+unchanged — v1.4.10 live).
+
+**The perf-plan state**: the Tier A battery delivered one adoption
+(GRAPHS), four clean negatives (MOE_DIRECT −6.0% despite bit-equal
+content; OVERLAP/DSA_COLUMNS/HOST_WFE flat). The B1 brief (the Mia
+v2-4bpw mul1 checkpoint arm) is the next staging work.

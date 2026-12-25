@@ -422,6 +422,20 @@ case "$PROMPT_K" in ""|shape) ;; *) die "PROMPT_K must be empty (v1.1.1 default)
 # off-arm slopes rising vs flat on-arm, §2 gates ALL PASS, the duel within noise, loading/
 # decode/d0 unchanged. ADOPTED as the standing default (round 49); unset to compare.
 export TF_GLM_INDEX_CUDA="${TF_GLM_INDEX_CUDA:-1}"
+# TF_GLM_GRAPHS (the qualified optimum, round 216 cont., 2026-12-25):
+# the GLM verify windows replay as CUDA graphs — the knobs2 battery
+# (campaign-20261225-174918) measured +5.7% aggregate decode with the
+# c2/c4 cells +27/+20/+30% (the concurrency lever the round-147 prof
+# phase named as our structural weakness; the solo cells give back
+# 6-18% — the opencode workload is concurrent-shaped, the net is
+# positive there). QUALIFIED on the graphsqual window
+# (campaign-20261225-185843): the witness IDENTICAL (the
+# twenty-ninth consecutive), the §2 gates g1-g5 ALL PASS, hardmode
+# 94 x2, the vision 4/4, the hostcache value carried (turn-2 2 s).
+# TF_GLM_INDEX_SHARE drops to 0 beside it (the engine refuses the
+# explicit 1 beside graphs). Unset both to compare.
+export TF_GLM_GRAPHS="${TF_GLM_GRAPHS:-1}"
+export TF_GLM_INDEX_SHARE="${TF_GLM_INDEX_SHARE:-0}"
 # ABSORB_MMA (the qualified optimum, 2026-11-04, round 133 cont. 16): a prompt pass's
 # absorb_q and expand_v MLA matmuls run as head-batched bf16 tensor-core GEMMs
 # with fp32
