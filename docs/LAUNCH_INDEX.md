@@ -535,3 +535,4 @@
 | [(round 214 cont.) V150VAL QUALIFIED — EV] (round 214 cont.) V150VAL QUALIFIED — EVERY GATE HOLDS ON V1.4.10; | docs/LAUNCH.md | — | qualified |
 | [(round 214 cont. 2) THE V1.4.10 FLIP LAN] (round 214 cont. 2) THE V1.4.10 FLIP LANDED LIVE — VERIFIED AGAINST | docs/LAUNCH.md | — | — |
 | [round 216] (round 216) KNOBS2 WINDOW 1 VOIDED — THE WITNESS GREP SAMPLED THE | docs/LAUNCH.md | — | — |
+| [(round 216 cont.) KNOBS2 QUALIFIED — GRA] (round 216 cont.) KNOBS2 QUALIFIED — GRAPHS IS THE ONE MOVER | docs/LAUNCH.md | — | qualified |

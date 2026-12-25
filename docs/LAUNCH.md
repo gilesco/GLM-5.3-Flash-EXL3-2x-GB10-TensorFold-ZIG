@@ -10015,3 +10015,47 @@ failure mode is the honest one, the fix is the source.
 `$LOG` (the campaign log, where every cell's restart appends), with
 `tail -1` naming the CURRENT cell's restart. The window relaunches
 in this sitting.
+
+## (round 216 cont.) KNOBS2 QUALIFIED — GRAPHS IS THE ONE MOVER
+## (+5.7% AGGREGATE, A CONCURRENCY LEVER); MOE_DIRECT MOVES NEGATIVE;
+## THE QUALITY GATE FOR THE KERNEL-CHANGING ARMS NEVER RAN — THE
+## CONFIRMATION WINDOW NEXT (2026-12-25, campaign-20261225-174918,
+## rc=0, all six cells + the witness on every arm)
+
+The five levers measured against the BASE cell (the aggregate decode
+mean over the 9-cell matrix):
+
+| Arm | Aggregate | vs BASE | The shape |
+|---|---:|---:|---|
+| BASE | 43.54 | — | the adopted config |
+| **graphs** | **46.04** | **+5.7%** | **the c2/c4 cells jump: d0 c2 +27%, d0 c4 +20%, d4096 c2 +30%; the solo cells dip (d0 −6.9%, d4096 c4 −18.5%)** |
+| overlap | 43.17 | −0.9% | flat |
+| moe-direct | 40.91 | **−6.0%** | the doc's bit-equal content claim held (the witness IDENTICAL) but the perf moved NEGATIVE — the knob stays off |
+| dsa-columns | 43.09 | −1.0% | flat |
+| host-wfe | 42.42 | −2.6% | flat |
+
+**The reading**: GRAPHS reverses exactly the pattern the round-147
+prof phase named (our aggregate decode FALLS with streams while
+production's RISES) — the graph replay lifts the concurrent cells
+above the solo cell for the first time on this line. The trade: the
+single-stream cells give back 6-18%. The opencode workload is
+concurrent-shaped, so the net is positive THERE — but the
+adoption gate is the quality leg, and **the knobs2 phase carried no
+hardmode/§2 cells** (the brief said "hardmode inside the receipt
+cells as usual"; the phase implemented only the perf matrix — the
+brief's own gap, the phase followed it). GRAPHS changes kernels
+(no bit-equality claim), so its candidacy is UNPROVEN on quality.
+
+**The user's correction banked**: the 2200 MHz cap PRE-EXISTED the
+gb10-clock-cap.service — the BASE cell is NOT a "newly capped
+ground"; the anchors have always been measured under the cap. The
+brief's re-ground premise was wrong (the staging's); the receipt
+reads it. The unit's real value is PERSISTENCE (the GB10 skill's
+lesson: a soft reboot does not reliably restore a manually-set
+lock; the unit re-applies at every boot). No clock movement
+attributable to the service itself.
+
+**The confirmation window next**: graphsqual — the GRAPHS arm with
+the §2 gates g1–g5 + hardmode ×2 + the volatile cells re-measured
+(d4096 c4, d8192 c2 — the BASE-outlier and BASE-low suspects). The
+adoption decision AFTER the quality leg lands.
