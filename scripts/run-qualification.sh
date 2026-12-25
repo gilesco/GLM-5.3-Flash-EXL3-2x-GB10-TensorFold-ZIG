@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -5169,6 +5169,184 @@ print(round(ct / w, 1) if w else 0)" 2>/dev/null) || TPS=0
     "cardbattery's decode cells; the L2-hints item's effect lands" \
     "as data either way" >> "$P"
   touch "$OUT/.giant4val.done"
+fi
+
+if want v150val && ! phase_done v150val; then
+  log "=== v150val (the twenty-sixth bump: v1.4.10 32e087d2 — the" \
+    "request-start snapshots + TF_GLM_KEPT_SLOT land; the" \
+    "re-anchored store rides; the hostcache value re-check)"
+  P="$OUT/33-v150val.md"; : > "$P"
+  echo "# v150val (v1.4.4 ede0ee294d + the re-anchored store; the" \
+    "value: the hostcache giant-resume carries over; the safety:" \
+    "the witness + hardmode + the needle grid)" >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_v150val.md" >> "$P"
+  echo "- the carry-forward set: TF_GLM_KEPT_SLOT default-on (a" \
+    "finished stream's state stays in its slot — our multi-turn" \
+    "territory), the request-start snapshots (#5377: the refs" \
+    "module + Pool.moveResident), the copy-policy sampled-request" \
+    "refusal, the tensorfold verify CLI; TF_GLM_DSA_COLUMNS stays" \
+    "OFF (knobs-qual candidate)" >> "$P"
+  log "v150val: explicit prepare (the fingerprint moved: TF_COMMIT" \
+    "+ the patch bodies)"
+  if ! scripts/prepare.sh </dev/null >>"$LOG" 2>&1; then die \
+    "v150val: the image rebuild (prepare) failed - see the log"; fi
+  echo "## the standing restart (the v1.4.10 engine + the carried" \
+    "store)" >> "$P"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      PROMPT_CACHE_GIB=6 TF_GLM_HOST_CACHE=1; then
+    echo "- load $(( $(date +%s) - S )) s (first load after prepare)" \
+      >> "$P"
+    echo "- the serve line: $(serve_line)" >> "$P"
+    N=$(docker logs "$CONTAINER_NAME" 2>&1 | grep -ci \
+      "malformed\|BadSetting" || true)
+    echo "- strict-TF_ refusal lines at boot: ${N:-0}" >> "$P"
+    req_file "$OUT/v149-req.json" "$REF_PROMPT" '{"max_tokens": 1024}'
+    chat "$OUT/v149-req.json" > "$OUT/v149-greedy.json" || true
+    SHA=$(content_sha "$OUT/v149-greedy.json")
+    echo "- the greedy content sha: $SHA" >> "$P"
+    WANTED="80cc3802da241e4c8236e943f33f12028608cf706be8a9f"
+    WANTED+="0216a89e5a226566d"
+    if [ "$SHA" = "$WANTED" ]; then WITNESS=IDENTICAL; else
+      WITNESS=DIFFERENT; fi
+    echo "- the same-bits witness: $WITNESS" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "v150val: the qualification arm refused to serve"
+  fi
+  echo "## the section-2 content gates" >> "$P"
+  run_gates v149 DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+    TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+    PROMPT_CACHE_GIB=6 TF_GLM_HOST_CACHE=1 \
+    || true
+  echo "## hardmode (the v3.2.0 frame; --parallel 2; NO cross-compare" \
+    "with the v3.1.0 chain)" \
+    >> "$P"
+  mkdir -p "$OUT/v149hm"
+  model=$(curl -s -m 10 "http://127.0.0.1:$PORT/v1/models" \
+    | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin)["data"][0]["id"])
+except Exception: print("")' 2>/dev/null) || model=""
+  PYTHONUNBUFFERED=1 "$BENCH" run \
+    ${TF_BENCH_KEY:+--api-key "$TF_BENCH_KEY"} \
+    --base-url "http://127.0.0.1:$PORT" --model "$model" \
+    --format openai --tokenizer "$MODEL_ID" --hardmode \
+    --label "v150val" --output-dir "$OUT/v149hm" --parallel 2 \
+    --json-file "$OUT/v149hm/hm.json" > "$OUT/v149hm/hm.log" 2>&1 \
+    || true
+  grep -o '"final_score": [0-9]*' "$OUT/v149hm/hm.json" \
+    >> "$P" 2>/dev/null || true
+  echo "## the vision suite (4/4 must hold)" >> "$P"
+  mkdir -p "$OUT/v149vision"
+  if [ -f scripts/vision-suite-probe.py ]; then
+    python3 scripts/vision-suite-probe.py "http://127.0.0.1:$PORT" \
+      "$OUT/v149vision/vision.json" > "$OUT/v149vision/vision.log" \
+      2>&1 || true
+    tail -6 "$OUT/v149vision/vision.log" >> "$P" 2>/dev/null || true
+  else
+    echo \
+      "- the vision-suite runner is MISSING at" \
+      "scripts/vision-suite-probe.py" >> "$P"
+  fi
+  echo "## the hostcache value re-check (the funded serve: the" \
+    "~250k planted conversation, turn-2 TTFT far below the" \
+    "re-prefill; the engine lines kept/resumed/refused)" >> "$P"
+  hc2_conv() {
+    python3 - "$OUT" <<'PYEOF'
+import json, os, sys
+out = sys.argv[1]
+words = ("harbor lantern gravel meadow tideline quarry bramble "
+         "inkwell thicket ferry cistern gable linden sluice cobble "
+         "rafter minnow heather bracken cellars windlass tarn larch "
+         "furrow beck gantry lintel osier marl culvert").split()
+n = 126_000
+fill = " ".join(w if i % 11 else f"{w}-{i % 97}"
+                for i, w in ((i, words[i % len(words)])
+                             for i in range(n)))
+mid = len(fill) // 2
+fill = fill[:mid] + \
+    " Somewhere above, a manifest reads WAREHOUSE-74213. " + \
+    fill[mid:]
+t1 = {"model": "XMODELX", "temperature": 0, "max_tokens": 2048,
+      "messages": [{"role": "user", "content":
+                    fill + "\n\nReply with just the warehouse "
+                    "ID from the manifest above."}]}
+json.dump(t1, open(f"{out}/v149-turn1.json", "w"))
+print("built:", os.path.getsize(f"{out}/v149-turn1.json"),
+      "bytes")
+PYEOF
+  }
+  hc2_conv
+  python3 -c "import json,sys
+d = json.load(open('$OUT/v149-turn1.json'))
+d['model'] = '$SERVED_NAME'
+json.dump(d, open('$OUT/v149-turn1.json', 'w'))"
+  S=$(date +%s)
+  curl -s -m 600 "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H 'Content-Type: application/json' \
+    --data @"$OUT/v149-turn1.json" \
+    -o "$OUT/v149-t1-out.json" || true
+  echo "- turn 1 (cold): $(( $(date +%s) - S )) s" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v149-t1-out.json'))
+    print('- turn 1 the engine own prompt_tokens:',
+          d['usage']['prompt_tokens'])
+    c = d['choices'][0]['message'].get('content') or ''
+    open('$OUT/v149-t1-reply.txt', 'w').write(c)
+    print('- turn 1 reply:', repr(c[:20]))
+except Exception as e:
+    print('- the turn-1 parse failed:', e)" >> "$P"
+  python3 - "$OUT" <<'PYEOF'
+import json, sys
+out = sys.argv[1]
+d1 = json.load(open(f'{out}/v149-turn1.json'))
+reply = open(f'{out}/v149-t1-reply.txt').read()
+t2 = {"model": d1["model"], "temperature": 0,
+      "max_tokens": 2048,
+      "messages": [d1["messages"][0],
+                   {"role": "assistant", "content": reply},
+                   {"role": "user",
+                    "content": "Now say the warehouse ID "
+                               "again, digits only."}]}
+json.dump(t2, open(f'{out}/v149-turn2.json', 'w'))
+PYEOF
+  S=$(date +%s)
+  curl -s -m 300 "http://127.0.0.1:$PORT/v1/chat/completions" \
+    -H 'Content-Type: application/json' \
+    --data @"$OUT/v149-turn2.json" \
+    -o "$OUT/v149-t2-out.json" || true
+  T2=$(( $(date +%s) - S ))
+  echo "- turn 2: ${T2}s <- THE VALUE NUMBER" >> "$P"
+  python3 -c "
+import json
+try:
+    d = json.load(open('$OUT/v149-t2-out.json'))
+    c = d['choices'][0]['message'].get('content') or ''
+    hit = '74213' in c.replace(' ', '')
+    print('- turn 2 kept the context:', hit,
+          '(answer:', repr(c[:20]), ')')
+except Exception as e:
+    print('- the turn-2 parse failed:', e)" >> "$P"
+  # the value-pair's FULL state-size witness (the round-209 lesson: the
+  # tail -4 slice lost the kept/resumed state lines to the g-gates'
+  # earlier probes; the wider slice carries every line since the value
+  # pair began — the compression-flip state-size read depends on these
+  # lines being IN the receipt).
+  echo "- the state-size witness (every prompt-cache line since the" \
+    "value pair started — the kept-state MiB counts are the" \
+    "compression-flip read's data):" >> "$P"
+  docker logs "$CONTAINER_NAME" 2>&1 \
+    | grep -iE 'prompt cache|kept nothing|resumed' \
+    | tail -16 | sed 's/^/  /' >> "$P" || true
+  echo "- the verdict bar: turn 2 under ~30 s (vs the ~160 s" \
+    "re-prefill), the context kept, the engine lines showing" \
+    "kept/resumed and refused 0" >> "$P" || true
+  touch "$OUT/.v150val.done"
 fi
 
 if want cardbattery && ! phase_done cardbattery; then
