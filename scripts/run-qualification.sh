@@ -5390,11 +5390,14 @@ if want knobs2 && ! phase_done knobs2; then
       echo "- server: $(serve_line)" >> "$P"
       echo "- $(roce_state)" >> "$P"
       # the witness: the greedy content sha must hold (the bit-safety
-      # leg) — the boot smoke's line, from the serve log (the smoke
-      # prints "boot smoke: the witness sha holds (80cc3802…)").
+      # leg) — the boot smoke prints via start.sh into the CAMPAIGN
+      # log ($LOG), never the container log (the round-216 void: the
+      # docker-logs grep sampled nothing and the bit-equal gate died
+      # the base arm on an empty sample — the gate worked, the
+      # source lied). tail -1 = this cell's restart (the log
+      # accumulates across cells).
       local W
-      W=$(docker logs "$CONTAINER_NAME" 2>&1 \
-        | grep -oE "witness sha holds \([0-9a-f]{8}" | tail -1)
+      W=$(grep -oE "witness sha holds \([0-9a-f]{8}" "$LOG" | tail -1)
       echo "- the boot witness: ${W:-NOT SAMPLED}" >> "$P"
       case "$label" in
         base|overlap|moe-direct|host-wfe)

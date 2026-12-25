@@ -9996,3 +9996,22 @@ gate chain before the net re-arms):
 (v1.4.4 → v1.4.5 → v1.4.6 → v1.4.7 → v1.4.8 → v1.4.9 → v1.4.10);
 this one — the zero-conflict fold, the round-trip GREEN first try,
 the store carried UNCHANGED, the qualification on the first window.
+
+## (round 216) KNOBS2 WINDOW 1 VOIDED — THE WITNESS GREP SAMPLED THE
+## WRONG LOG: THE SOURCE-CLASS VOID; FIXED + DESK-VERIFIED (2026-12-25,
+## campaign-20261225-172911, rc=1 after the base cell's serve)
+
+The base cell's serve was HEALTHY (the witness held in the campaign
+log, RoCE up, 86 s wall) and the phase died exactly there: the
+bit-equal witness gate grepped **docker logs** for the smoke line —
+but the boot smoke prints via **start.sh host-side** into the
+campaign log (`$LOG`), never the container's log (0 matches there;
+the gate's arithmetic was right, the source lied). The gate did its
+job: an empty sample died the arm instead of passing silently — the
+failure mode is the honest one, the fix is the source.
+
+**The fix** (`desk-verified against the real v150val campaign log:
+"witness sha holds (80cc3802" extracted`): the witness grep reads
+`$LOG` (the campaign log, where every cell's restart appends), with
+`tail -1` naming the CURRENT cell's restart. The window relaunches
+in this sitting.
