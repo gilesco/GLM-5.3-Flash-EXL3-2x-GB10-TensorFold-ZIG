@@ -6058,7 +6058,8 @@ if want chunk4096 && ! phase_done chunk4096; then
   c4probe() {  # $1 depth tokens (0 or 4096): one timed prefill+draw;
                # prints "<wall>s (<n> prompt tokens)" — rides chat() so
                # the auth wrapper applies (the round-218 lesson)
-    local d="$1" req="$OUT/c4-$d-req.json" t0 el resp pt
+    local d="$1"
+    local req="$OUT/c4-$d-req.json" t0 el resp pt
     if [[ ! -f "$req" ]]; then
       python3 - "$req" "$FILL_WORDS" "$d" <<'CEOF'
 import json, random, sys
