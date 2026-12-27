@@ -10335,3 +10335,51 @@ the briefs precede any window):
    plan is the second target.
 3. The 4096-row chunk (the Mia-1104's +7% byte-identical claim) —
    the compiled chunk size (`cuda_state.zig`), a member edit.
+
+## (round 218 cont.) THE CLEAN PREFILL ANATOMY — THE PROMPT-TRACE
+## INSTRUMENT CORRECTS THE SECTIONS' MIXED BUCKETS; THE MAIN-STREAM
+## FFN GROUP IS THE TARGET (2026-12-27)
+
+**The instrument correction**: the prof sections' "router 693 ms"
+bucket is MIXED — the mark-based accounting assigns the gap
+between marks to the FOLLOWING section's name, so the .router
+bucket swallows each layer's ATTENTION + glue + the router/select
+launches together. The clean per-stage breakdown lives in the
+prompt-trace ledger (`glm prompt stage ... ms=...` rows — 20,064
+of them in the window's capture), which times every stage
+directly.
+
+**One 2,035-row pass, the clean anatomy (the instrument total
+2,834 ms spans the side stream too; the main-stream wall: 1,200)**:
+
+| Group | ms/pass | Share |
+|---|---:|---:|
+| **The main-stream ffn group** (experts 443 + shared 115 + the router/select 134 + glue 125 + ffn-scope 467) | **1,164** | **41%** |
+| The side-stream waits (the overlap working — the side waits on the main fills) | 964 | 34% |
+| The attention group (kda 111 + mla 115 + projections 134) | 366 | 13% |
+| The exchange group (output_projection + partials) | 357 | 13% |
+| draw + drafter | 54 | 2% |
+
+**The reading**: the wait_filled waits (34%) are NOT dead time —
+the side stream waits on the main stream's fills; the main stream
+is the critical path. The main-stream cost is the ffn group, and
+within it the **expert path (443 ms) is the largest single block**,
+followed by the ffn-scope spans, the router/select (134), the
+glue (125), and the shared expert (115).
+
+**The attention correction**: the projections stage (134 ms —
+un-printed in the old sections) is as big as the attention
+itself; the October "attention is innocent" reading holds, but
+the projections half was invisible.
+
+**The lever list, ranked by the clean anatomy**:
+1. **The expert path in prompt chunks** (443 ms) — the grouped
+   kernels are decode-gated (`rows <= 32 and !prompt`); a
+   prompt-scale item plan is the port.
+2. **The ffn-scope spans** (467 ms in the ffn bucket) — the
+   scope-level work between the stages; needs its own sub-instrument
+   before a lever.
+3. **The projections stage** (134 ms) — the attention's hidden
+   half.
+4. **The 4096-row chunk** (the compiled chunk size) — multiplies
+   the per-chunk overheads down by amortization.
