@@ -96,3 +96,38 @@ records the new sha beside the standing one).
 
 The adoption bar: hardmode ≥ 94 on the Mia pack + every § gate
 PASS + the value carried. The flip-style decision after.
+
+## THE DESK SCOPING REVERSAL (round 222 cont., 2026-12-27): THE BLOCK
+## IS NOT THE 96-PATCH PORT — IT IS ONE ADMISSION GATE
+
+The user's value-flow review prompted a re-scope of the B1 block.
+The facts from the pack on disk (the v2-4bpw snapshot d07468e7) +
+the v1.5.0 tree:
+
+1. **The pack has ZERO MTP tensors** (the weight index: no
+   mtp/nextn/draft names at all) — the refusal's "MTP projections"
+   worry does not exist in THIS pack.
+2. **The vision tower is NOT mul1-quantized** (347 visual tensors,
+   all plain bf16 in the safetensors, absent from the pack's
+   tensor_storage map entirely).
+3. **The CUDA kernels ALREADY carry the full mul1 variant ladder**
+   (exl3.zig's variant table: the half-steps 3..13 = 1.5–6.5 bits;
+   the lin2 group form is mul1-specific and already ported). The
+   language model's 36,288 layer modules are all mul1 at 4.02
+   avg bits — arithmetic our kernels read.
+4. **The `admit()` refusal fires on the codebook NAME alone**
+   (cuda_exl3.zig:59) before any width is read.
+
+**The revised block**: the port is an admission lift + a loader
+verify (the mul1 TensorFold pack's own shard/pack form must map to
+our loader's expectations), NOT the fork's 96-patch dual-path
+dispatch. The dual-path mul1 dispatch machinery the fork built
+appears to be their HOST-side implementation of the same format —
+ours already reads it.
+
+**The next desk step before any window**: a `--check`-style load of
+the pack on the testing serve with the gate lifted (a one-line
+member patch: admit() reads the mul1 codebook's widths instead of
+refusing). A clean load + the bit-witness comparison against TR3
+answers whether the format is byte-compatible; the value battery
+then measures the claimed ~2× prefill against the standing pack.
