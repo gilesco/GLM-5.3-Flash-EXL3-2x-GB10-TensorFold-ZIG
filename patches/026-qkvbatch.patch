@@ -1,0 +1,134 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: exl3-linear-rows512: the mul1 linear row cap 128 -> 512
+ (the qkvbatch lever: the projections 134 ms/pass + the output_
+ projection fills 185 ms/pass run the same 128-row-batched chain)
+
+PROVENANCE: this line's lever, 2026-12-27, on the v1.5.0 re-anchor.
+The clean prefill anatomy (round 220 cont) put the projections stage
+at 134 ms/pass and the output_projection fills at 185 ms/pass —
+~27% of the main-stream wall — both running exl3.Linear.matmul in
+128-row batches (16 batches x (copy-in + matmul + copy-out) per
+layer at m=2048). The kernels themselves are ROW-GENERAL
+(linear_body loops m0 += 16 for any M; sharedBytes caps at 8 rows
+a warp regardless; the mpg/wc grids compute their row groups from
+M dynamically) — the m <= 128 wall is ADMISSION POLICY living in
+three soft places: matmul's gate, wcPick's band, and the mul1
+Runtime's loop/scratch. The counter buffer IS row-group-scaled
+(the kernels index counters by pass: pass * NB), so its size
+formula moves from the fixed 8-pass form to m-aware.
+
+THE BITS: a row's sums depend only on its own x row and the weight
+(the header's own contract: "a row's bits only its own"); the pass
+structure per 16 rows is unchanged; the K-order per row is
+unchanged. The greedy witness gate (80cc3802...) decides — a moved
+sha is the void signal.
+
+OWNER: this line; STATUS: the lever measured by the A/B battery
+(the §2 gates + hardmode + the bench matrix + the c4probe prefill
+cells; the arm-distinctness via the boot-line + the container env).
+
+diff --git a/zig/src/cuda/exl3.zig b/zig/src/cuda/exl3.zig
+index 83767b6a3d..3918808e14 100644
+--- a/zig/src/cuda/exl3.zig
++++ b/zig/src/cuda/exl3.zig
+@@ -225,10 +225,22 @@ pub const Linear = struct {
+         return 8 * (w.n / 128) * 4;
+     }
+ 
++    /// The counters m rows need: the kernels index counters by pass
++    /// ((m + 15) / 16 passes x n/128 blocks), so the buffer must scale
++    /// with the row count, not the fixed 8-pass form (rows512).
++    pub fn counterBytesFor(w: Weight, m: usize) usize {
++        const passes = (m + 15) / 16;
++        return passes * (w.n / 128) * 4;
++    }
++
+     /// y [m, n] = x [m, k] through the weight; `xh` is fp16 [m, k] scratch, `z` the split partials, `counters` zeroed.
+     pub fn matmul(l: *const Linear, s: Stream, w: Weight, x: u64, x_dtype: DType, m: usize, y: u64, y_dtype: DType, xh: u64, z: u64, counters: u64) !void {
+         // Shapes the loader admits (linear.py's k % 128 and n % 128, 1..128 rows) are returned errors here too.
+-        if (m < 1 or m > 128) return error.Exl3Shape;
++        // rows512: the kernels are row-general (linear_body loops m0 += 16
++        // for any M; the mpg/wc grids compute their groups from M) — the
++        // old 128 cap was admission policy; 512 lets a prompt chunk's
++        // projection run in one call instead of 128-row batches.
++        if (m < 1 or m > 512) return error.Exl3Shape;
+         if (w.k % 128 != 0 or w.n % 128 != 0) return error.Exl3Shape;
+         const p = planOf(w);
+         if ((w.k / 16) % (p.sk * p.wk) != 0) return error.Exl3Shape;
+@@ -377,9 +389,12 @@ pub const Dense = struct {
+ 
+     /// Grow every scratch buffer to what 128 rows of `w` need on `s`, so a call in a graph capture allocates nothing.
+     pub fn reserve(de: *Dense, s: Stream, w: Weight) !void {
+-        if (planOf(w).sk > 1) _ = try de.scratch(&de.z, Linear.zBytes(w, 128));
+-        _ = try de.grownCounters(s, Linear.counterBytes(w));
+-        _ = try de.scratch(&de.xh, 128 * w.k * 2);
++        // rows512: sized at the raised cap so a 512-row call never
++        // allocates inside a graph-captured window.
++        const cap: usize = 512;
++        if (planOf(w).sk > 1) _ = try de.scratch(&de.z, Linear.zBytes(w, cap));
++        _ = try de.grownCounters(s, Linear.counterBytesFor(w, cap));
++        _ = try de.scratch(&de.xh, cap * w.k * 2);
+     }
+ 
+     /// The counters, zeroed on `s` when they grow: each block's last arriving program resets its own.
+@@ -460,13 +475,17 @@ pub const Dense = struct {
+ 
+     fn blocks(de: *Dense, s: Stream, w: Weight, x: u64, x_dtype: DType, rows: usize, y: u64, y_dtype: DType) !void {
+         const p = planOf(w);
+-        const z: u64 = if (p.sk > 1) try de.scratch(&de.z, Linear.zBytes(w, 128)) else 0;
+-        const counters = try de.grownCounters(s, Linear.counterBytes(w));
++        // rows512: the same batch lift as matmul's gate — the fills and
++        // the prompt projections ride this entry; the counter sizing is
++        // m-aware (the kernels index by pass).
++        const cap: usize = 512;
++        const z: u64 = if (p.sk > 1) try de.scratch(&de.z, Linear.zBytes(w, cap)) else 0;
++        const counters = try de.grownCounters(s, Linear.counterBytesFor(w, cap));
+         const xe: u64 = if (x_dtype == .f32) 4 else 2;
+         const ye: u64 = if (y_dtype == .f32) 4 else 2;
+         var r: usize = 0;
+-        while (r < rows) : (r += 128) {
+-            const m = @min(rows - r, 128);
++        while (r < rows) : (r += cap) {
++            const m = @min(rows - r, cap);
+             const xh = try de.scratch(&de.xh, m * w.k * 2);
+             try de.lin.matmul(s, w, x + @as(u64, r) * w.k * xe, x_dtype, m, y + @as(u64, r) * w.n * ye, y_dtype, xh, z, counters);
+         }
+diff --git a/zig/src/families/glm/cuda_mul1.zig b/zig/src/families/glm/cuda_mul1.zig
+index 1036343335..5d13e545b8 100644
+--- a/zig/src/families/glm/cuda_mul1.zig
++++ b/zig/src/families/glm/cuda_mul1.zig
+@@ -30,8 +30,9 @@ pub const Runtime = struct {
+     /// Called during loading, before graph capture; every subsequent projection call fits without allocating.
+     pub fn reserve(r: *Runtime, stream: cuda.Stream, w: cuda.exl3.Weight) !void {
+         try r.dense.reserve(stream, w);
+-        try r.grow(&r.input, 128 * @as(usize, w.k) * 2);
+-        try r.grow(&r.output, 128 * @as(usize, w.n) * 4);
++        // rows512: the staging buffers carry the raised cap a call.
++        try r.grow(&r.input, 512 * @as(usize, w.k) * 2);
++        try r.grow(&r.output, 512 * @as(usize, w.n) * 4);
+     }
+ 
+     /// A shared-expert side stream borrows the kernels and owns every mutable buffer, including the counters.
+@@ -55,16 +56,16 @@ pub const Runtime = struct {
+         if (ldx < w.k or ldy < w.n) return error.RowStride;
+         const input = r.input orelse return error.Exl3Scratch;
+         const output = r.output orelse return error.Exl3Scratch;
+-        if (input.len < 128 * @as(usize, w.k) * 2 or output.len < 128 * @as(usize, w.n) * 4)
++        if (input.len < 512 * @as(usize, w.k) * 2 or output.len < 512 * @as(usize, w.n) * 4)
+             return error.Exl3Scratch;
+-        const zb = cuda.exl3.Linear.zBytes(w, 128);
+-        if (r.dense.xh.?.len < 128 * @as(usize, w.k) * 2 or
+-            r.dense.counters.?.len < cuda.exl3.Linear.counterBytes(w) or
++        const zb = cuda.exl3.Linear.zBytes(w, 512);
++        if (r.dense.xh.?.len < 512 * @as(usize, w.k) * 2 or
++            r.dense.counters.?.len < cuda.exl3.Linear.counterBytesFor(w, 512) or
+             (zb > 0 and (r.dense.z == null or r.dense.z.?.len < zb))) return error.Exl3Scratch;
+         const elem: usize = if (wide) 4 else 2;
+         var start: usize = 0;
+-        while (start < rows) : (start += 128) {
+-            const count = @min(rows - start, 128);
++        while (start < rows) : (start += 512) {
++            const count = @min(rows - start, 512);
+             const src = x + start * ldx * 2;
+             const contiguous_in = if (ldx == w.k) src else input.ptr;
+             if (ldx != w.k) try copy(stream, input.ptr, w.k * 2, src, ldx * 2, w.k * 2, count);
