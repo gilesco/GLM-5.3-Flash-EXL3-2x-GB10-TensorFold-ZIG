@@ -10637,3 +10637,44 @@ BEFORE trusting the console (2.6 GB in 90 s and climbing — real).
 (console /tmp/v2pack-dl5.console); the relaunch waits for it +
 the worker rsync (prepare.sh's own chain). The window launches
 after; the launch is this sitting's next sitting's first action.
+
+## (round 223 cont.) THE PACK-TRANSFER CHAIN — FOUR FALSE-COMPLETION
+## CLASSES NAMED; THE WINDOW WAITS ON THE WORKER COPY (2026-12-27)
+
+**The voids this sitting** (all the same root: the hf/xet cache's
+multi-hop symlink structure defeating every "done" signal):
+1. hf's "✓ Downloaded" on the stub structure (Dec 25's cache) — the
+   resume-check passed symlinks whose blobs were 37 KB of stubs.
+2. My `du`/`find -size +1G` instrumentation read the model dir only
+   — the xet chunk store lives TWO hops out, in the hub-level
+   `hub/blobs/` (1.6 TB shared store): the real 149 GB never showed.
+3. prepare.sh's snapshot check (`snapshots/$MODEL_REVISION` =
+   `snapshots/main`) vs hf's commit-hash snapshot dir — the head
+   needed a `snapshots/main` symlink (made; the refs/main pointer).
+4. The worker-side copy: the model-dir rsync moved only small files
+   (the second-hop symlinks dangle on the worker); the honest
+   transfer is the hub blob store itself (the whole-store rsync).
+
+**The corrected instruments** (the watcher rewritten twice):
+- The shard check RESOLVES the symlinks (`readlink -f` + stat) —
+  22/22 shards at 149 GB confirmed on the head.
+- The finisher keys on the rsync's own CHAIN-DONE marker, fixes the
+  worker's `snapshots/main` symlink, then relaunches `mul1val`.
+- The pgrep self-match trap caught (the watcher's own command line
+  matched `autonomous-window` once) — the guard now checks the
+  script name AND the flag file.
+
+**The script defect recorded for a fix commit** (not edited live —
+prepare.sh's DOWNLOAD block): (a) the docker line lacks `-e HOME`
+(pip died in-container, attempt 2); (b) the snapshot check wants
+`snapshots/$REVISION` but hf writes the commit-hash dir (the local
+reshard packs name their snapshot dir `main`, which is why TR3
+never hit this); (c) the DOWNLOAD block rsyncs the model dir, whose
+xet-backed blobs live outside it — a pack downloaded by hf 2.8+'
+s xet store will always pass the head check and dangle on the
+worker. The fix belongs in the next sitting's first commit.
+
+**The state**: the head complete (22/22, 149 GB); the worker blob
+rsync in flight (396 GB of the hub store moved so far); the
+finisher armed on CHAIN-DONE → symlink → relaunch. Production
+healthy throughout.
