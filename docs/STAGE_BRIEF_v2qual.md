@@ -70,3 +70,29 @@ gates, OUR clocks — and by how much on the cells that matter?
 One window (~50 min) after the ~150 GiB download. The A/B arms run
 in ONE window (the same serve, the pack swapped between arms — the
 arm-distinctness duty: the pack id is the distinguishing input).
+
+## THE DESK CHECK'S ANSWER (2026-12-27, before any window)
+
+The brief's load-format check returned a CLEAN REFUSAL: the v2
+pack's `codebook: mul1` is refused BY NAME at admission
+(`exl3.mul1_refusal` — "MTP and vision projections are not loaded
+by the CUDA family"); the refusal triggers on the codebook name
+alone, before any weight is read. Mia's dual-path mul1 dispatch is
+their fork-only engine work (the 1210 recipe's 96 patches) — never
+ported upstream. **The B1 arm is BLOCKED on porting it** (a heavy
+port on the heaviest recent fold — not this sitting's cost).
+
+## THE PIVOT: packval — the B4 arm measures now
+
+The B4 arm (Mia-AiLab **GLM-5.3-Flash-EXL3-4bpw-TensorFold**, the
+stock mcg pack — lower KL than TR3 on all six sets, GSM8K +0.8pt)
+loads clean and is ALREADY ON THE HEAD'S DISK. The packval phase
+(the graphsqual clone) measures it against the standing TR3 pack:
+one window, the Mia pack arm with the full quality leg (the §2
+gates + hardmode ×2 + the hostcache value), the witness becoming a
+CROSS-PACK SANITY PROBE (a checkpoint change legitimately moves the
+sha — the §2 CONTENT gates are the real comparison; the receipt
+records the new sha beside the standing one).
+
+The adoption bar: hardmode ≥ 94 on the Mia pack + every § gate
+PASS + the value carried. The flip-style decision after.
