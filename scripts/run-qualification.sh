@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -6180,6 +6180,110 @@ if want opval && ! phase_done opval; then
   op_cell pieces6 6
   op_cell base-last 3
   touch "$OUT/.opval.done"
+fi
+
+if want qkvval && ! phase_done qkvval; then
+  log "=== qkvval (the 026 member's trial: the EXL3 linear row cap"
+  log "128 -> 512 — the projections 134 ms + the output_projection"
+  log "fills 185 ms ride the lifted path; the §2 gates + the battery)"
+  P="$OUT/45-qkvval.md"; : > "$P"
+  echo "# qkvval (the 026 member: rows512 — the admission-policy lift" \
+    "to the row-general EXL3 linear kernels; the arm ON the store+026," \
+    "the §2 gates + hardmode + the vision + the bench + the c4probe" \
+    "prefill cells; the greedy witness 80cc3802 gates bit-safety)" \
+    >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_qkvbatch.md" >> "$P"
+  echo "- the anatomy: the round-220 cont clean wall (the projections" \
+    "134 + the output_projection 185 = ~27% of the main-stream wall;" \
+    "the mul1 128-row batching is the only serial-copy chain left)" \
+    >> "$P"
+  # the value cell: the c4probe form (the chunk4096 battery's probe,
+  # already in the phase library — the round-218 lesson: rides chat()
+  # so the auth wrapper applies)
+  qkvprobe() {  # $1 depth tokens; the d12288 multi-chunk cell
+    local d="$1"
+    local req="$OUT/qkv-$d-req.json" t0 el resp pt
+    if [[ ! -f "$req" ]]; then
+      python3 - "$req" "$FILL_WORDS" "$d" <<'CEOF'
+import json, random, sys
+req, words = sys.argv[1], sys.argv[2].split()
+depth = int(sys.argv[3])
+random.seed(77 + depth)
+n = max(depth // 2, 1)
+body = " ".join(words[i % len(words)] +
+                (f"-{i % 89}" if i % 13 == 0 else "")
+                for i in range(n))
+q = ("Write a 300-word technical summary of a harbor crane's"
+     " maintenance cycle. Do not use any formatting.")
+prompt = q if depth == 0 else body + "\n\n" + q
+json.dump({"model": "GLM-5.3-Flash-EXL3",
+           "messages": [{"role": "user", "content": prompt}],
+           "temperature": 0, "max_tokens": 256}, open(req, "w"))
+CEOF
+    fi
+    t0=$(date +%s.%N)
+    resp=$(chat "$req" 900)
+    [[ $? -eq 0 ]] || die "qkvval: the d$d probe failed"
+    el=$(python3 -c "print(f'{$(date +%s.%N)-$t0:.1f}')")
+    pt=$(printf '%s' "$resp" | python3 -c \
+      "import json,sys; print(json.load(sys.stdin)['usage']['prompt_tokens'])")
+    printf '%ss (%s prompt tokens)' "$el" "$pt"
+  }
+  # ---- the ON arm: the store + 026 (one arm — the A side is the
+  # standing ground: the opval battery's base cells measured THIS
+  # WEEK on the same GRAPHS ground are the OFF side)
+  QKV_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch,026-qkvbatch.patch"
+  S=$(date +%s)
+  if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+      "PATCHES=$QKV_PATCHES"; then
+    echo "- load $(( $(date +%s) - S )) s" >> "$P"
+    echo "- server: $(serve_line)" >> "$P"
+    echo "- $(roce_state)" >> "$P"
+    # the arm witness: the member reached the binary — the engine's
+    # projections path now admits m>128; the visible witness is the
+    # boot witness sha (bit-safety) + the container env
+    local EP
+    EP=$(docker inspect "$CONTAINER_NAME" \
+      --format "{{range .Config.Env}}{{println .}}{{end}}" \
+      | grep "^PATCHES=" | head -1 | grep -c "026-qkvbatch" || true)
+    echo "- the patch witness: the container PATCHES carries 026:" \
+      "$([ "$EP" = "1" ] && echo YES || echo NO)" >> "$P"
+    [ "$EP" = "1" ] || die "qkvval: the container PATCHES lacks 026" \
+      "— the member did not reach the image (the round-204 lesson)"
+    local W
+    W=$(grep -oE "witness sha holds \\([0-9a-f]{8}" "$LOG" | tail -1)
+    echo "- the boot witness: ${W:-NOT SAMPLED}" >> "$P"
+    echo "$W" | grep -q "80cc3802" || die \
+      "qkvval: the boot witness moved ($W) — the row-cap lift" \
+      "broke bit-safety; the member voids"
+    # the §2 gates + the battery + the value cells
+    run_gates qkv DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+      "PATCHES=$QKV_PATCHES" || die "qkvval: the gates failed"
+    bench_perf "qkvval" "$OUT/qkvval" 4 >> "$P"
+    local D0 D4K D12K
+    D0=$(qkvprobe 0)
+    D4K=$(qkvprobe 4096)
+    D12K=$(qkvprobe 12288)
+    echo "- the prefill walls: d0 ${D0}; d4096 ${D4K}; d12288 ${D12K}" \
+      >> "$P"
+    echo "- THE VALUE NUMBER: d12288 ${D12K} vs the opval BASE's" \
+      "11.4 s (the round-220 arm A ground; the same-week same-ground" \
+      "OFF side)" >> "$P"
+  else
+    echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+    tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+    die "qkvval: the ON arm's serve refused"
+  fi
+  touch "$OUT/.qkvval.done"
 fi
 
 if want cardbattery && ! phase_done cardbattery; then
