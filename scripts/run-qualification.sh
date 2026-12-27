@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -6115,6 +6115,71 @@ CEOF
 023-launchsync.patch,025-chunk4096.patch"
   c4_arm b "$C4_PATCHES"
   touch "$OUT/.chunk4096.done"
+fi
+
+if want opval && ! phase_done opval; then
+  log "=== opval (the knob scan's one live lever: TF_GLM_OVERLAP_PIECES"
+  log "2 vs the 3 default vs 6 — the exchange granularity behind the"
+  log "34%-waits + 13%-exchange buckets; the GRAPHS ground)"
+  P="$OUT/44-opval.md"; : > "$P"
+  echo "# opval (the OVERLAP_PIECES A/B/C: pieces=2, 3 (the default," \
+    "the BASE), 6; each a timed restart + the bench matrix; the" \
+    "witness recorded per arm — the piece count re-cuts the row-split" \
+    "exchange boundaries, so a moved sha is a RECEIPT (the reduce" \
+    "order), not a void; the quality leg is the battery cells)" \
+    >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_opval.md" >> "$P"
+  echo "- the scan: docs/KNOB_SCAN_20261227.md (the one live lever)" \
+    >> "$P"
+  echo "- the anatomy: the round-218 cont receipt (the side-stream" \
+    "waits 34% + the exchange group 13% — the buckets the piece" \
+    "count reshapes)" >> "$P"
+  op_cell() {  # $1 label, $2 the pieces value ("3" = the BASE)
+    local label="$1" pieces="$2" S E loaded
+    S=$(date +%s)
+    if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+        TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+        "TF_GLM_OVERLAP_PIECES=$pieces"; then
+      E=$(date +%s)
+      loaded=$(docker logs "$CONTAINER_NAME" 2>&1 \
+        | { grep -oE "loaded in [0-9.]+s" || true; } | tail -1)
+      echo "## pieces=$pieces ($label) — wall $((E-S)) s, engine" \
+        "${loaded:-\"(no loaded-in line)\"}" >> "$P"
+      echo "- server: $(serve_line)" >> "$P"
+      echo "- $(roce_state)" >> "$P"
+      # the arm witness: the piece count in the container env (the
+      # round-204 lesson: the container env is the truth)
+      local EP
+      EP=$(docker inspect "$CONTAINER_NAME" \
+        --format "{{range .Config.Env}}{{println .}}{{end}}" \
+        | grep "^TF_GLM_OVERLAP_PIECES=" | head -1)
+      echo "- the env witness: ${EP:-UNSET}" >> "$P"
+      echo "$EP" | grep -q "TF_GLM_OVERLAP_PIECES=$pieces" || die \
+        "opval: the pieces=$pieces arm's container env reads" \
+        "'$EP' — the distinguishing input failed"
+      # the greedy witness recorded per arm (the boot smoke prints
+      # into $LOG — the round-216 void's lesson)
+      local W
+      W=$(grep -oE "witness sha holds \\(([0-9a-f]{8}" "$LOG" \
+        | tail -1)
+      echo "- the boot witness: ${W:-NOT SAMPLED}" >> "$P"
+      bench_perf "opval-$label" "$OUT/opval-$label" 4 >> "$P"
+    else
+      echo "## pieces=$pieces ($label) — REFUSED (the prepare/start" \
+        "log's tail):" >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "opval: the pieces=$pieces arm's serve refused"
+    fi
+  }
+  # ---- the arms: BASE (the 3 default) first, then the two flips;
+  # BASE-last repeats re-ground the order drift (the round-149 map)
+  op_cell base-first 3
+  op_cell pieces2 2
+  op_cell pieces6 6
+  op_cell base-last 3
+  touch "$OUT/.opval.done"
 fi
 
 if want cardbattery && ! phase_done cardbattery; then
