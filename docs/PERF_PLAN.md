@@ -251,6 +251,40 @@ waiting.
 
 ## Front 2: prefill slope (40%) — the MoE prompt path
 
+**STATUS UPDATE (round 220, 2026-12-27)**: the front re-anchored on the
+clean anatomy (the round-218 cont. instrument — the prof sections'
+"router" bucket was MIXED; the prompt-trace stage rows are the clean
+per-stage instrument). One 2,035-row pass on the current engine
+(v1.5.0 + GRAPHS): the main-stream ffn group 41% (the expert path 443
+ms the largest single block; the router/select 134; the glue 125; the
+shared 115), the side-stream waits 34% (the overlap working, not dead
+time), the attention group 13% (the projections stage — invisible in
+the old sections — is as big as the attention itself), the exchange
+group 13%.
+
+**Answered levers**:
+- **The chunk doubling (chunk4096) is a NO (round 220,
+  campaign-20261227-155735)**: d12288 11.4 s (A, 2048-row chunks) vs
+  12.1 s (B, 4096-row chunks) = the doubling REGRESSES ~6% on native +
+  GRAPHS; d0 ties. The Mia-1104 +7% does not replicate. The default
+  store stays 9 members.
+
+**The remaining lever list (ranked by the clean anatomy)**:
+1. **The multi-row top-k select for prompt chunks** — the fused
+   `tf_glm_topk_group` is decode-gated (`select_group_rows = 32` +
+   `!prompt`, cuda_glue.zig); prompt chunks run ONE 32-thread block per
+   row (2,048 tiny blocks × 46 layers). Extending the multi-row form to
+   prompt scale is the first candidate.
+2. **The expert path's prompt-side grouping** (443 ms — the grouped
+   kernels' item plans are decode-gated too).
+3. **The projections stage** (134 ms — the attention's hidden half).
+
+The October levers below stand for their history; the router section's
+"~15 ms/layer" in the old sections was the MIXED bucket (attention +
+glue + select), not the matmul alone — the matmul's own share needs
+the stage-level split (the ffn-scope sub-instrument, lever 2's
+precondition).
+
 Prompt chunks are 90% router+routed (a 2,048-row chunk: router 910 + routed 793 of
 1,892 gpu ms). Three levers, the first one new tonight:
 
