@@ -10152,3 +10152,26 @@ touched by v1.5.0's GLM-CUDA refactor):
 - The desk gate + the v151val battery + DRY_RUN: next.
 - The v2 pack download COMPLETED (150 GiB, all 22 shards — the
   v2qual window stages next sitting).
+
+## (round 217 cont.) THE DESK GATE'S CATCH + THE REGEN RE-CUT — THE
+## THREE-DEFECT CHAIN, EVERY GATE HELD BEFORE THE WINDOW (2026-12-27)
+
+The desk gate earned its keep three times on this fold:
+
+1. **The compile defect** (build 1, 584 s in): my `.tfq6`
+   insertion in the init line matched `.put_slot` TWICE —
+   `.put_slot = f.m.tfq6 = … .put_slot,` — the round-trip could
+   not see it (both trees carried the same text); the compile gate
+   was the only witness. Fixed in the compose.
+2. **The stale-regen follow-on** (the rt re-proof, 13-line diff):
+   the regen store's 001 body anchored at the PRE-FIX compose
+   commit — the store re-cut from the FIXED tree, the round-trip
+   re-proven GREEN (zero diffs).
+3. **The wrong-checkout strike** (the md5 probe): build 2 launched
+   against the head's STALE store — the md5 comparison caught it
+   (the marker-probe lesson working as designed); the stale build
+   killed, build 3 launched against the verified fixed store.
+
+**THE DESK GATE PASSED**: `tensorfold-native 1.5.0` built clean
+from the fixed compose + the re-cut store. The DRY_RUN gates + the
+v151val launch follow in this sitting.
