@@ -6140,7 +6140,11 @@ if want mul1val && ! phase_done mul1val; then
   # then cannot add 027 to an already-built image (the void this fix
   # closes: the engine refused the mul1 codebook by name because the
   # binary never carried the admission lift)
-  if ! PATCHES="$QKV_PATCHES" scripts/prepare.sh </dev/null >>"$LOG" \
+  MUL1_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch,027-admit-mul1.patch"
+  if ! PATCHES="$MUL1_PATCHES" scripts/prepare.sh </dev/null >>"$LOG" \
       2>&1; then die \
     "mul1val: the image rebuild (prepare) failed - see the log"; fi
   echo "## the standing restart (the v1.4.10 engine + the carried" \
@@ -6150,7 +6154,8 @@ if want mul1val && ! phase_done mul1val; then
       DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
       PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
       TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
-      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0; then
+      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+      "PATCHES=$MUL1_PATCHES"; then
     echo "- load $(( $(date +%s) - S )) s (first load after prepare)" \
       >> "$P"
     echo "- the serve line: $(serve_line)" >> "$P"
@@ -6177,6 +6182,7 @@ if want mul1val && ! phase_done mul1val; then
     TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
     PROMPT_CACHE_GIB=6 TF_GLM_HOST_CACHE=1 \
     TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+    "PATCHES=$MUL1_PATCHES" \
     || true
   echo "## hardmode (the v3.2.0 frame; --parallel 2; NO cross-compare" \
     "with the v3.1.0 chain)" \
