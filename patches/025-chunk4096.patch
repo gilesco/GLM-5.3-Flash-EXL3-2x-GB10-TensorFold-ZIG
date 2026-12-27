@@ -1,0 +1,54 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-cuda: prefill_rows 2048 -> 4096 (the chunk-doubling lever,
+ the Mia-1104 +7% receipt's own shape)
+
+PROVENANCE: this line's lever, 2026-12-27, on the v1.5.0 re-anchor.
+The prefillprof clean anatomy (round 218 cont: the prompt-trace
+ledger's 20,064 stage rows) put the main-stream ffn group at 41% of
+a 2,035-row pass with the exchange group at 13% and the
+layer-boundary glue at 2.4%+1.9% — all per-chunk costs that halve
+in count when the chunk rows double. The Mia-1104 recipe measured
++7% prefill byte-identical at 4,096-row prompt chunks on the same
+hardware shape; the constant is compiled (cuda_state.zig:18,
+`pub const prefill_rows = 2048`), one line.
+
+THE MEMORY COST (desk-derived): the rows-scaled scratch doubles —
++232 MiB to +1.4 GiB a rank depending on the logits buffer's
+allocation policy; x2 ranks = +0.45 to +2.8 GiB against the live
+pool's 5.8 GiB free room (the 18.0 GiB left minus the 12.2 GiB
+reserve). "Enough for 4" holds either way; the window's receipt
+reads the pool line honestly.
+
+THE BIT-SAFETY: the chunk size changes the CUT POINTS of a cold
+pass — the engine's own contract note (cuda_native.zig:27: "Chunk
+rows change prompt arithmetic: states keep and resume only where a
+cold pass cuts") says states keep/resume at chunk boundaries. The
+§2 gates (g3's resumed=fresh) are the gate; the witness may move
+(a cut-point change can reorder the attention's K-slice reads —
+the receipt reads it honestly).
+
+OWNER: this line; STATUS: the lever measured by the A/B battery
+(the arms carry the chunk rows via this member vs the store without
+it — the arm-distinctness duty: the distinguishing input is the
+member's presence in RC_PATCHES).
+
+REGEN-NOTE: generated as diff(v1.5.0 -> the compose tree + this
+member) over zig/src/families/glm/cuda_state.zig only.
+
+diff --git a/zig/src/families/glm/cuda_state.zig b/zig/src/families/glm/cuda_state.zig
+index 81ecb43a29..808688fa7c 100644
+--- a/zig/src/families/glm/cuda_state.zig
++++ b/zig/src/families/glm/cuda_state.zig
+@@ -15,7 +15,11 @@ const glue = @import("cuda_glue.zig");
+ const mlp = @import("cuda_mlp.zig");
+ const kda_block = @import("cuda_kda_block.zig");
+ /// The fixed upper bound for a regular prompt chunk (decode.PREFILL_ROWS).
+-pub const prefill_rows = 2048;
++/// 4096: the chunk-doubling lever (the Mia-1104 +7% receipt's shape;
++/// the prefillprof clean anatomy: the per-chunk exchange+glue costs
++/// halve in count). The memory: +232 MiB to +1.4 GiB a rank of
++/// rows-scaled scratch, against the pool's free room.
++pub const prefill_rows = 4096;
+ /// A decode window's rows (Engine's max_rows).
+ pub const window_rows = 32;
+ /// Prompts one prompt pass takes together (cuda_prompts): a prompt buffer's logits rows, one a prompt.

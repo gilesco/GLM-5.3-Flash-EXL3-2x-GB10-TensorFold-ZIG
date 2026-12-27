@@ -99,14 +99,14 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
 # read-only production passes and the summary — those run against production AS
 # IS)
 NEEDS_GPU=0
-for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval; do
+for _p in parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096; do
   want "$_p" && NEEDS_GPU=1
 done
 
@@ -5973,6 +5973,136 @@ except Exception as e:
     "re-prefill), the context kept, the engine lines showing" \
     "kept/resumed and refused 0" >> "$P" || true
   touch "$OUT/.packval.done"
+fi
+
+if want chunk4096 && ! phase_done chunk4096; then
+  log "=== chunk4096 (the chunk-doubling lever: the store+025 arm vs"
+  log "the standing store — the prefillprof clean anatomy + the"
+  log "prefill walls; the Mia-1104 +7% receipt's own shape)"
+  P="$OUT/43-chunk4096.md"; : > "$P"
+  echo "# chunk4096 (the A/B: arm A the standing store (2048 rows)," \
+    "arm B the store+025 (4096 rows); the instruments: the" \
+    "prompt-trace stage anatomy per arm + the d0/d4096 prefill" \
+    "walls; the memory: the pool line per arm reads honestly)" \
+    >> "$P"
+  echo "- the brief: docs/STAGE_BRIEF_chunk4096.md" >> "$P"
+  echo "- the anatomy: the round-218 cont receipt (the main-stream" \
+    "ffn group 41%, the exchange group 13%, the glue 4.3% — the" \
+    "per-chunk costs the doubling amortizes)" >> "$P"
+  c4_arm() {  # $1 label a|b, $2 the PATCHES member list (one K=V pair;
+              # commas separate members — prepare.sh splits on both)
+    local arm="$1" S
+    echo "## arm $arm — the store: $2" >> "$P"
+    S=$(date +%s)
+    if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+        TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+        "PATCHES=$2"; then
+      echo "- load $(( $(date +%s) - S )) s" >> "$P"
+      echo "- the serve line: $(serve_line)" >> "$P"
+      echo "- $(roce_state)" >> "$P"
+      # the chunk rows from the engine's own boot line (the arm's
+      # distinguishing-input witness: A says 2048, B says 4096)
+      local ROWS
+      ROWS=$(docker logs "$CONTAINER_NAME" 2>&1 \
+        | grep -oE "passes of up to [0-9]+ rows" | tail -1)
+      echo "- the chunk rows (the arm witness): $ROWS" >> "$P"
+      case "$arm" in
+        a) echo "$ROWS" | grep -q "2048" || die \
+             "chunk4096: arm A's serve reports '$ROWS' — the" \
+             "distinguishing input failed (the store carried no" \
+             "2048-row ground)" ;;
+        b) echo "$ROWS" | grep -q "4096" || die \
+             "chunk4096: arm B's serve reports '$ROWS' — the" \
+             "025 member did not reach the binary (the PATCHES env" \
+             "did not re-prepare; the round-204 lesson)" ;;
+      esac
+      # the pool line: the memory cost reads honestly per arm
+      local POOL
+      POOL=$(docker logs "$CONTAINER_NAME" 2>&1 \
+        | grep -oE "taking [0-9]+ pages[^;]*" | tail -1)
+      echo "- the pool: $POOL" >> "$P"
+      local CAP
+      CAP=$(docker logs "$CONTAINER_NAME" 2>&1 \
+        | grep -oE "enough for [0-9]+ at a [0-9]+-token" | tail -1)
+      echo "- the capacity: $CAP" >> "$P"
+      echo "$CAP" | grep -q "enough for 4" || die \
+        "chunk4096: arm $arm's serve reports '$CAP' — the chunk" \
+        "doubled the scratch past the room for 4 windows (the value" \
+        "gate; the arm dies here, not at qualification)"
+      # the prefill walls: the d0 + d4096 single-shot prefill probes
+      # (the fill time IS the value number; the resume value rides
+      # the gate battery separately if the arm qualifies)
+      local D0 D4K
+      D0=$(c4probe 0)
+      D4K=$(c4probe 4096)
+      echo "- the prefill walls: d0 ${D0}s; d4096 ${D4K}s" >> "$P"
+      echo "- THE PREFILL NUMBER (arm $arm): d4096 ${D4K}s" >> "$P"
+      # the clean per-arm anatomy: the prompt-trace stage rows the
+      # serve logs by itself (the round-218 cont instrument)
+      docker logs "$CONTAINER_NAME" 2>&1 | grep "glm prompt stage" \
+        | grep "rank=0" >> "$OUT/43-anatomy-$arm.log" || true
+      local WF
+      WF=$(grep "stage=wait_filled" "$OUT/43-anatomy-$arm.log" \
+        | grep -oE "ms=[0-9.]+" | cut -d= -f2 \
+        | awk '{s+=$1} END {printf "%.0f", s}')
+      echo "- the wait_filled sum (rank 0): ${WF:-0} ms" >> "$P"
+    else
+      echo "- REFUSED (the prepare/start log's tail):" >> "$P"
+      tail -6 "$LOG" | sed 's/^/  /' >> "$P"
+      die "chunk4096: the arm-$arm serve refused"
+    fi
+  }
+  # the probe: one fresh prefill of N tokens, timed
+  c4probe() {  # $1 depth tokens (0 or 4096): one timed prefill+draw;
+               # prints "<wall>s (<n> prompt tokens)" — rides chat() so
+               # the auth wrapper applies (the round-218 lesson)
+    local d="$1" req="$OUT/c4-$d-req.json" t0 el resp pt
+    if [[ ! -f "$req" ]]; then
+      python3 - "$req" "$FILL_WORDS" "$d" <<'CEOF'
+import json, random, sys
+req, words = sys.argv[1], sys.argv[2].split()
+depth = int(sys.argv[3])
+random.seed(77 + depth)
+n = max(depth // 4, 1)
+body = " ".join(words[i % len(words)] +
+                (f"-{i % 89}" if i % 13 == 0 else "")
+                for i in range(n))
+q = ("Write a 300-word technical summary of a harbor crane's"
+     " maintenance cycle. Do not use any formatting.")
+prompt = q if depth == 0 else body + "\n\n" + q
+json.dump({"model": "GLM-5.3-Flash-EXL3",
+           "messages": [{"role": "user", "content": prompt}],
+           "temperature": 0, "max_tokens": 256}, open(req, "w"))
+CEOF
+    fi
+    t0=$(date +%s.%N)
+    resp=$(chat "$req" 900)
+    [[ $? -eq 0 ]] || die "chunk4096: the d$d probe failed"
+    el=$(python3 -c "print(f'{$(date +%s.%N)-$t0:.1f}')")
+    pt=$(printf '%s' "$resp" | python3 -c \
+      "import json,sys; print(json.load(sys.stdin)['usage']['prompt_tokens'])")
+    printf '%ss (%s prompt tokens)' "$el" "$pt"
+  }
+  # ---- arm A: the standing store's 9-member list, passed
+  # EXPLICITLY (never an ambient default — the round-204 lesson)
+  A_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch," \
+    "003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch," \
+    "010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch," \
+    "023-launchsync.patch"
+  A_PATCHES=$(printf '%s' "$A_PATCHES" | tr -d ' ')
+  c4_arm a "$A_PATCHES"
+  # ---- arm B: the store + 025 via PATCHES (config.sh's real
+  # arm-arming env: fingerprinted, so the restart re-prepares and
+  # the image rebuild carries the member; one K=V pair)
+  C4_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch," \
+    "003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch," \
+    "010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch," \
+    "023-launchsync.patch,025-chunk4096.patch"
+  C4_PATCHES=$(printf '%s' "$C4_PATCHES" | tr -d ' ')
+  c4_arm b "$C4_PATCHES"
+  touch "$OUT/.chunk4096.done"
 fi
 
 if want cardbattery && ! phase_done cardbattery; then
