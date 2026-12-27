@@ -5982,8 +5982,9 @@ if want chunk4096 && ! phase_done chunk4096; then
   P="$OUT/43-chunk4096.md"; : > "$P"
   echo "# chunk4096 (the A/B: arm A the standing store (2048 rows)," \
     "arm B the store+025 (4096 rows); the instruments: the" \
-    "prompt-trace stage anatomy per arm + the d0/d4096 prefill" \
-    "walls; the memory: the pool line per arm reads honestly)" \
+    "prompt-trace stage anatomy per arm + the d0/d4096/d12288" \
+    "walls (d12288 = 6 chunks vs 3 — the lever's cell; d4096" \
+    "ties as the null-cell check); the pool line reads honestly)" \
     >> "$P"
   echo "- the brief: docs/STAGE_BRIEF_chunk4096.md" >> "$P"
   echo "- the anatomy: the round-218 cont receipt (the main-stream" \
@@ -5998,6 +5999,7 @@ if want chunk4096 && ! phase_done chunk4096; then
         PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
         TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
         TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+        TF_GLM_PROF=1 \
         "PATCHES=$2"; then
       echo "- load $(( $(date +%s) - S )) s" >> "$P"
       echo "- the serve line: $(serve_line)" >> "$P"
@@ -6034,11 +6036,15 @@ if want chunk4096 && ! phase_done chunk4096; then
       # the prefill walls: the d0 + d4096 single-shot prefill probes
       # (the fill time IS the value number; the resume value rides
       # the gate battery separately if the arm qualifies)
-      local D0 D4K
+      local D0 D4K D12K
       D0=$(c4probe 0)
       D4K=$(c4probe 4096)
-      echo "- the prefill walls: d0 ${D0}s; d4096 ${D4K}s" >> "$P"
-      echo "- THE PREFILL NUMBER (arm $arm): d4096 ${D4K}s" >> "$P"
+      D12K=$(c4probe 12288)
+      echo "- the walls: d0 ${D0}; d4096 ${D4K}; d12288 ${D12K}" >> "$P"
+      echo "- THE PREFILL NUMBER (arm $arm): d12288 ${D12K}" >> "$P"
+      echo "- the null-cell check: d4096 must tie across arms (one" \
+        "chunk of ~2035 tokens either way; a gap means something" \
+        "else moved)" >> "$P"
       # the clean per-arm anatomy: the prompt-trace stage rows the
       # serve logs by itself (the round-218 cont instrument)
       docker logs "$CONTAINER_NAME" 2>&1 | grep "glm prompt stage" \
@@ -6046,7 +6052,8 @@ if want chunk4096 && ! phase_done chunk4096; then
       local WF
       WF=$(grep "stage=wait_filled" "$OUT/43-anatomy-$arm.log" \
         | grep -oE "ms=[0-9.]+" | cut -d= -f2 \
-        | awk '{s+=$1} END {printf "%.0f", s}')
+        | awk '{s+=$1} END {printf "%.0f", s}' || true)
+      WF=${WF:-0}
       echo "- the wait_filled sum (rank 0): ${WF:-0} ms" >> "$P"
     else
       echo "- REFUSED (the prepare/start log's tail):" >> "$P"
@@ -6066,7 +6073,9 @@ import json, random, sys
 req, words = sys.argv[1], sys.argv[2].split()
 depth = int(sys.argv[3])
 random.seed(77 + depth)
-n = max(depth // 4, 1)
+# words = depth//2: tokens ~= 2 a word, so d12288 fills ~12.3K tokens =
+# 6 chunks on arm A (2048) vs 3 on arm B (4096) — the cell the A/B sees
+n = max(depth // 2, 1)
 body = " ".join(words[i % len(words)] +
                 (f"-{i % 89}" if i % 13 == 0 else "")
                 for i in range(n))

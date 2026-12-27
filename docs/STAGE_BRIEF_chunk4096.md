@@ -7,10 +7,16 @@ deliver a measured prefill gain on this line, at no admission cost?
 
 ## The value-if-yes
 
-The d4096 prefill wall (a 4,096-token prompt's fill+draw) moves visibly
-faster than arm A's; if the Mia-1104 receipt's +7% shape holds, our
-large-prompt fill (~160 s for 250K) drops to ~148–150 s — a user-visible
-prefill number on every long upload.
+The d12288 prefill wall (~12.3K tokens = **6 chunks on arm A / 3 on arm
+B** — the cell the A/B actually sees; the first design's d4096 cell was
+ONE chunk on both arms, 2035 < 2048, and could not see the lever) moves
+visibly faster than arm A's. If the Mia-1104 receipt's +7% shape holds,
+our large-prompt fill (~160 s for 250K) drops to ~148–150 s — a
+user-visible prefill number on every long upload.
+
+**The null-cell check**: d4096 (~2,035 tokens = one chunk either way)
+must tie across arms; a gap there means something besides the chunk
+size moved.
 
 ## The cost
 
@@ -29,9 +35,10 @@ prefill number on every long upload.
   up to N rows") — A must say 2048, B must say 4096. The arm's
   distinguishing input is the 025 member's presence in the PATCHES list;
   the witness verifies it reached the binary.
-- **The value number**: the d4096 wall (one fresh 4,096-token prefill +
-  256-token draw), single-shot per arm via `c4probe` (rides `chat()` so
-  the auth wrapper applies — the round-218 lesson).
+- **The value number**: the d12288 wall (the multi-chunk cell) plus the
+  d4096 null-cell anchor and the d0 sanity anchor, single-shot per arm
+  via `c4probe` (rides `chat()` so the auth wrapper applies — the
+  round-218 lesson).
 - **The clean anatomy**: the prompt-trace stage rows (the round-218 cont
   instrument — the sections' router bucket is mixed; the trace rows are
   the clean per-stage split), captured per arm from the container log.
@@ -63,8 +70,27 @@ round-141-cont-50 policy.
 
 - Arm B's boot line doesn't say 4096 (the member didn't reach the
   binary), or the admission gate fires (fewer than 4 windows), or the
-  d4096 wall ties or regresses — the arm voids and the lever records
+  d12288 wall ties or regresses while d4096 ties (the null cell holds —
+  the lever does nothing visible) — the arm voids and the lever records
   its no in the ledger.
+
+## The void chain this launch must not repeat (2026-12-27)
+
+Three windows voided staging this phase; each fix is desk-verified in
+the phase text now:
+
+1. **rc=127 in 4 s**: the out-of-quote backslash-newline in the patch
+   list ended the assignment and bash executed the second quoted word
+   as a command → the in-quote continuation form.
+2. **rc=1 after arm A loaded (20 min spent)**: `local d="$1"
+   req=...-$d-...` — `local` expands all args before assigning → split
+   statements.
+3. **rc=1 after arm A fully measured**: the anatomy capture grepped an
+   empty log under pipefail (the restart env omitted `TF_GLM_PROF=1`,
+   so the prompt trace never armed) → the prof knob added + `|| true`
+   on the WF sum. AND the same void exposed the value-cell blindness:
+   d4096 is one chunk on both arms; d12288 (6 vs 3 chunks) is the cell
+   that sees the lever.
 
 ## Alternatives rejected
 

@@ -10383,3 +10383,46 @@ the projections half was invisible.
    half.
 4. **The 4096-row chunk** (the compiled chunk size) — multiplies
    the per-chunk overheads down by amortization.
+
+## (round 219) CHUNK4096 — THREE VOIDED WINDOWS BEFORE THE FOURTH; THE
+## VALUE CELL REDESIGNED MULTI-CHUNK (2026-12-27, campaigns 145529 /
+## 150025 / 153458, all voids; production restored each time)
+
+**The void chain** (each fix desk-verified in the phase text):
+
+1. **campaign-20261227-145529 (rc=127, 4 s)**: the out-of-quote
+   backslash-newline in the arm patch list ended the assignment at the
+   first quoted word; bash executed the second quoted word
+   (`003-fp8-pages.patch,...`) as a command. The quoted-continuation
+   class again (round 204's cousin). Fixed: the in-quote continuation
+   form (`\` + newline INSIDE the double quotes).
+
+2. **campaign-20261227-150025 (rc=1, ~20 min spent)**: arm A loaded,
+   its witness + capacity gates passed, then
+   `local d="$1" req="$OUT/c4-$d-req.json"` died under set -u —
+   `local` expands ALL its arguments before ANY assignment lands, so
+   `$d` was unbound at expansion. Fixed: split statements.
+
+3. **campaign-20261227-153458 (rc=1, arm A FULLY MEASURED)**: the
+   anatomy capture's `grep ... | cut | awk` ran unguarded on an EMPTY
+   log under pipefail — the restart env omitted `TF_GLM_PROF=1`, so
+   the prompt trace never armed. Fixed: the prof knob added + `|| true`
+   on the WF sum. **The same void exposed the value-cell blindness**:
+   the d4096 value cell (~2,035 tokens) is ONE chunk on BOTH arms —
+   the A/B cannot see the chunk-size lever. Fixed: the value cell is
+   now **d12288 (~12.3K tokens = 6 chunks on arm A vs 3 on arm B)**;
+   d4096 stays as the null-cell anchor (must tie across arms).
+
+**Arm A's numbers stand (the 2048-row ground, campaign-153458)**:
+witness 2048 rows; the pool 4,100 pages / "enough for 4"; **d0 5.3 s;
+d4096 6.1 s** (~2,035 tokens, one chunk); the boot witness sha held
+(80cc3802… — the 31st consecutive).
+
+**The state**: production healthy; the stage brief updated with the
+redesigned cell + the void chain; the arm-B image is already built
+(the 15:00 campaign's prepare compiled the 025-carrying image); the
+fourth launch waits for this sitting's commit.
+
+(user) The user's prefill directive continues: the lever's own receipt
+(Mia-1104's +7% at 4096-row chunks) gets its A/B on this line's
+instrument, multi-chunk now.

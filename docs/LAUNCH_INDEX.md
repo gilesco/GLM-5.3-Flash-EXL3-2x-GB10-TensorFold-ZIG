@@ -546,3 +546,4 @@
 | [(round 217 cont. 5) THE CHECKPOINT DECIS] (round 217 cont. 5) THE CHECKPOINT DECISION CLOSED: TR3 STAYS; THE | docs/LAUNCH.md | — | — |
 | [round 218] (round 218) PREFILLPROF — THE CURRENT PROMPT-CHUNK ANATOMY; THE | docs/LAUNCH.md | — | — |
 | [(round 218 cont.) THE CLEAN PREFILL ANAT] (round 218 cont.) THE CLEAN PREFILL ANATOMY — THE PROMPT-TRACE | docs/LAUNCH.md | — | — |
+| [round 219] (round 219) CHUNK4096 — THREE VOIDED WINDOWS BEFORE THE FOURTH; THE | docs/LAUNCH.md | — | — |
