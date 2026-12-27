@@ -6087,20 +6087,22 @@ CEOF
   }
   # ---- arm A: the standing store's 9-member list, passed
   # EXPLICITLY (never an ambient default — the round-204 lesson)
-  A_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch," \
-    "003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch," \
-    "010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch," \
-    "023-launchsync.patch"
-  A_PATCHES=$(printf '%s' "$A_PATCHES" | tr -d ' ')
+  # the in-quote continuation form: a backslash-newline INSIDE the
+  # double quotes continues the string (the out-of-quote form made
+  # bash execute the second quoted word as a command — the rc=127
+  # void, the round-204 quoted-continuation class again)
+  A_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch"
   c4_arm a "$A_PATCHES"
   # ---- arm B: the store + 025 via PATCHES (config.sh's real
   # arm-arming env: fingerprinted, so the restart re-prepares and
   # the image rebuild carries the member; one K=V pair)
-  C4_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch," \
-    "003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch," \
-    "010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch," \
-    "023-launchsync.patch,025-chunk4096.patch"
-  C4_PATCHES=$(printf '%s' "$C4_PATCHES" | tr -d ' ')
+  C4_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch,025-chunk4096.patch"
   c4_arm b "$C4_PATCHES"
   touch "$OUT/.chunk4096.done"
 fi
