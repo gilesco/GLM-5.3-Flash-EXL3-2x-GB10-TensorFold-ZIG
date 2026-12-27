@@ -10588,3 +10588,52 @@ floors for this engine generation. The next prefill value on this
 line requires either a genuinely new kernel design (a deeper
 engine-side investment the user would direct) or arrives free via
 an upstream release fold.
+
+## (round 223) THE B1 TRIAL — THE VALUE-FLOW REVIEW + THE SCOPE
+## REVERSAL + THE DOWNLOAD CHAIN (2026-12-27, one void:
+## campaign-195728; the pack download in flight)
+
+**The user's meta-question** ("no significant perf for a long time")
+got the evidence-based review (docs/VALUE_FLOW_REVIEW_20261227.md):
+the last adopted perf was GRAPHS (Dec 25, +5.7% aggregate); the
+cheap levers are measured-gone; the work mix shifted to
+value-keeping; the recommendation to stop hunting this engine
+generation's floors and keep the fold cadence.
+
+**My view taken, and the action**: don't fund a heavy mul1 port
+blind — but the B1 block deserved one free desk re-scope first.
+**The scope REVERSED** (the B1 brief's receipt): the Mia v2-4bpw
+pack has ZERO MTP tensors and its vision tower is plain bf16 (347
+visual tensors outside the pack's quant map) — the refusal's named
+worries don't exist in this pack. The CUDA kernels ALREADY carry
+the full mul1 variant ladder (1.5–6.5 half-steps + the lin2 group
+form). The port is an ADMISSION-GATE LIFT, not the fork's
+96-patch dispatch.
+
+**The 027-admit-mul1 member staged** (one concern: the admit gate
+reads mul1 instead of refusing the name; the compile-risk audit
+caught TWO defects pre-window — the unused `is_mul1` const and the
+admit-test asserting the OLD refusal, both fixed before the
+window; the round-trip green on the full stack).
+
+**The mul1val phase staged** (the packval clone: the v2-4bpw arm vs
+the standing TR3 ground; the witness recorded per arm — a
+checkpoint change moves it legitimately, the packval pattern; the
+load refusal is itself a receipt).
+
+**The void + the fix chain** (campaign-195728, rc=1): the arm
+refused — the pack was never on the head. The round-217 download
+never landed (the cache held 37 KB of stub blobs behind real
+symlinks; hf's resume-check passed the structure and reported
+"Downloaded" in seconds — twice). Three false-completion catches:
+the hf CLI's success on stub structure, my first prepare without
+MODEL_ID (prepared TR3, not the pack), pip's HOME defect in
+prepare.sh's docker line (`-e HOME` missing — the script defect
+recorded for the fix). The landing: clear the stub cache,
+re-download with `--force-download`, byte-count verification
+BEFORE trusting the console (2.6 GB in 90 s and climbing — real).
+
+**The state**: the ~183 GB download running detached on the head
+(console /tmp/v2pack-dl5.console); the relaunch waits for it +
+the worker rsync (prepare.sh's own chain). The window launches
+after; the launch is this sitting's next sitting's first action.
