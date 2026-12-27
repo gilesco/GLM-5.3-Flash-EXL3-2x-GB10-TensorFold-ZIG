@@ -98,3 +98,19 @@ The chunk4096 battery (the round-220 A/B): the same arm form
 (timed-restart arms + the boot-line witnesses + the c4probe value
 cells), now with the §2 quality gates ADDED (a member patch demands
 the full battery, not the bench-only knob form).
+
+## THE VERDICT (round 222, campaign-20261227-191435, rc=0)
+
+**QUALIFIED AS A NO.** The kill criterion fired: bit-safe (the
+witness `80cc3802…` held; g1–g4 PASS) but no value beyond noise —
+d12288 11.4 → 11.3 s (−0.9%), d4096/d0 tied, the bench pp cells
+−0.3..−0.6% (downward). The 026 member dies: it stays out of the
+default PATCHES, the store keeps the file on disk (the retired
+members are never deleted), the question closes.
+
+**The post-mortem**: the projections stage is COMPUTE-FLOOR — the
+mul1 GEMM chain at m=2048/d=1536 costs what the fp32-FMA
+arithmetic says, and the 128-row copies were already hidden behind
+the compute (async issue + PDL overlap). A stage at its compute
+floor cannot be moved by re-batching its launches — only by a
+faster kernel or a smaller problem.
