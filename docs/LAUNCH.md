@@ -10257,3 +10257,28 @@ re-armed:
 
 **The bump arc: EIGHT releases folded in FOURTEEN days**
 (v1.4.4 → v1.5.0).
+
+## (round 217 cont. 5) THE CHECKPOINT DECISION CLOSED: TR3 STAYS; THE
+## GRAPHS ADOPTION COMPLETED ON PRODUCTION (2026-12-27)
+
+**The checkpoint decision** (the user endorsed my call): the
+standing TR3 pack stays. The reasons stand in the receipt: the
+Mia pack's fidelity gain is marginal inside the same quantization
+class, the thirty-witness receipt chain and the operational
+continuity belong to TR3, and the v2/mul1 path (~2× prefill) is
+the heavy lever if prefill time ever matters — blocked on the
+dual-path port, not forgotten (the brief records the block).
+
+**The gap the flip's verification caught**: production's config
+did not mirror the GRAPHS adoption (the round-216 qualified
+optimum) — the flip's store+pin-only sync rule (the round-205-cont
+rule) had left the config un-mirrored. The mirror landed
+(`a9be4b9` on the production repo) and the restart activated it:
+
+- **The live serve now carries TF_GLM_GRAPHS=1 +
+  TF_GLM_INDEX_SHARE=0** — the +5.7% aggregate decode adoption is
+  PRODUCTION LIVE.
+- The engine `1.5.0` at the binary, the API 200, the pool 4,469
+  pages (12.9 GiB — the graphs accounting's +343 pages vs the
+  non-graphs 4,126; the pool holds "enough for 4" either way),
+  the net armed.
