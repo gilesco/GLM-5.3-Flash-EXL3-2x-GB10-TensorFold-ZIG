@@ -6162,7 +6162,7 @@ if want opval && ! phase_done opval; then
       # the greedy witness recorded per arm (the boot smoke prints
       # into $LOG — the round-216 void's lesson)
       local W
-      W=$(grep -oE "witness sha holds \\(([0-9a-f]{8}" "$LOG" \
+      W=$(grep -oE "witness sha holds \([0-9a-f]{8}" "$LOG" \
         | tail -1)
       echo "- the boot witness: ${W:-NOT SAMPLED}" >> "$P"
       bench_perf "opval-$label" "$OUT/opval-$label" 4 >> "$P"
