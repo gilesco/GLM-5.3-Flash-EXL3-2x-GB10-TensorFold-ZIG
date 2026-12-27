@@ -10237,3 +10237,23 @@ GRAPHS adoption:
 
 **The v1.5.0 flip also awaits the user's call** (round 217 cont.
 2): the engine qualified, production on v1.4.10.
+
+## (round 217 cont. 4) THE V1.5.0 FLIP LANDED LIVE — VERIFIED AGAINST
+## THE RUNNING ENGINE; EIGHT RELEASES IN FOURTEEN DAYS (2026-12-27)
+
+The (user) call executed through the detached pattern: the store
+synced byte-identical (the 9 regen members), the pin moved
+`32e087d2` -> `63932098` (`2860802` on the production repo), the
+pin gate fired the prepare, the verify chain passed before the net
+re-armed:
+
+- **`tensorfold-native 1.5.0` at the binary on BOTH ranks**; auth
+  200/401; the pool **4,126 pages (12.55 GiB)** — "enough for 4"
+  (the +26-page move vs v1.4.10's 4,100; the #11845/#12121 loader
+  work's accounting).
+- The crash net re-armed after the full gate chain.
+- The state docs flipped: the README's engine/flip/verification
+  bullets, the DELTAS header, the PERF_PLAN pointer.
+
+**The bump arc: EIGHT releases folded in FOURTEEN days**
+(v1.4.4 → v1.5.0).

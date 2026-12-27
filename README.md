@@ -19,10 +19,10 @@ nothing but docker, ssh and the NVIDIA driver.
 - **Checkpoint**: Mia-AiLab's **TR3-4bpw EXL3** quant
   (`Mia-AiLab/GLM-5.3-Flash-EXL3-TR3-4bpw`, resharded locally to 55 shards)
   with the **DFlash2 drafter**; **vision on** as the standing default.
-- **Engine**: TensorFold **v1.4.10** (`32e087d2`) + **the adopted 18-patch
+- **Engine**: TensorFold **v1.5.0** (`63932098`) + **the adopted 18-patch
   store** (`PATCHES` below; each patch's full record:
   [patches/README.md](patches/README.md)). The store replay is proven
-  byte-exact — pristine v1.4.10 + the store = the composed tree (the zero-conflict fold; the store carried UNCHANGED — the round-trip GREEN first try). The
+  byte-exact — pristine v1.5.0 + the store = the composed tree (the heaviest rebase: every member re-anchored; the round-trip GREEN after the desk gate caught three defects). The
   fp8-pages marriage is upstream-native (#6250); the #5679 restore knobs
   hold the v1.3.8 shared-expert overlap off (`TF_GLM_GATHER_POST=0
   TF_GLM_SHARED_EXPERT=0` in local.sh). The boot witness `80cc3802…` is
@@ -33,8 +33,8 @@ nothing but docker, ssh and the NVIDIA driver.
   more giant states kept — 2 resident in the leg, 25 after the needle
   grid — the turn-2 value unchanged) — giant (250k+) sessions resume
   turn-2 in ~2 s instead of re-prefilling (~160 s).
-- **The v1.4.10 flip is LIVE on production** ((user), round 214, 2026-12-25): the v150val battery qualified before the flip (the witness identical — the twenty-eighth consecutive, the §2 gates all pass, hardmode 94, the vision 4/4, the hostcache value carried); the store carried UNCHANGED (the zero-conflict fold — the round-trip GREEN first try, no member regen). The flip verified live: the engine `1.4.10` at the binary on both ranks, `Auth: key-protected` on 8000 (200/401), `--prompt-cache-gib 6` in the running argv, the pool "enough for 4" (4,173 pages). SEVEN releases folded in TWELVE days (v1.4.4 → v1.4.10).
-- **Live verification**: the engine `1.4.10` at the binary on both
+- **The v1.5.0 flip is LIVE on production** ((user), round 217, 2026-12-27): the v151val battery qualified before the flip (the witness identical — the thirtieth consecutive, the §2 gates all pass, hardmode 94 ×2, the vision 4/4, the hostcache value carried); the heaviest rebase of the arc (every member re-anchored on v1.5.0) round-trip GREEN. The flip verified live: the engine `1.5.0` at the binary on both ranks, `Auth: key-protected` on 8000 (200/401), the pool "enough for 4" (4,126 pages). EIGHT releases folded in FOURTEEN days (v1.4.4 → v1.5.0).
+- **Live verification**: the engine `1.5.0` at the binary on both
   ranks, `Auth: key-protected` on 8000 (200 with the key, 401
   without) — the receipts:
   [docs/TOOL_EVAL_TESTING.md](docs/TOOL_EVAL_TESTING.md); the
@@ -187,7 +187,7 @@ site's). The ones that matter:
 
 ### The serving stack (`PATCHES`)
 
-The adopted store is **18 patches on the v1.4.10 engine** (the `PATCHES` default in
+The adopted store is **18 patches on the v1.5.0 engine** (the `PATCHES` default in
 `config.sh`).
 
 The image applies the patches **in filename order — the three-digit prefix IS the
