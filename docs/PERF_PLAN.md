@@ -268,22 +268,30 @@ group 13%.
   12.1 s (B, 4096-row chunks) = the doubling REGRESSES ~6% on native +
   GRAPHS; d0 ties. The Mia-1104 +7% does not replicate. The default
   store stays 9 members.
+- **The knob frontier CLOSED (rounds 220 cont./221)**: the full env
+  surface adjudicated (docs/KNOB_SCAN_20261227.md); the one live
+  lever (OVERLAP_PIECES) measured NO — both flips regress prefill in
+  the tight pp band; the default 3 pieces stands.
+- **The row-cap lift (qkvbatch/rows512) is a NO (round 222,
+  campaign-20261227-191435)**: bit-safe (the witness held, g1–g4
+  PASS) but worthless — d12288 −0.9% (inside noise), the bench pp
+  cells −0.3..−0.6%. The projections stage is COMPUTE-FLOOR: the
+  128-row copies were already hidden behind the compute (async +
+  PDL). The 026 member dies; the store stays at 9 members.
 
-**The remaining lever list (ranked by the clean anatomy)**:
-1. **The multi-row top-k select for prompt chunks** — the fused
-   `tf_glm_topk_group` is decode-gated (`select_group_rows = 32` +
-   `!prompt`, cuda_glue.zig); prompt chunks run ONE 32-thread block per
-   row (2,048 tiny blocks × 46 layers). Extending the multi-row form to
-   prompt scale is the first candidate.
-2. **The expert path's prompt-side grouping** (443 ms — the grouped
-   kernels' item plans are decode-gated too).
-3. **The projections stage** (134 ms — the attention's hidden half).
+**The lever list is EXHAUSTED against measurements**: the select was
+a misread (13 ms in the stage rows, not 693), the expert path
+already runs the grouped one-call form (002-exl3prompt), the chunk
+lever NO, the knob frontier closed, the row-cap lift compute-floor.
+The main-stream wall's remaining blocks (experts 444, attention
+~360, fills 185) are at their measured floors for this engine
+generation. The next prefill value requires either a genuinely new
+kernel design (a deeper engine-side investment the user would
+direct) or arrives free via an upstream release fold.
 
-The October levers below stand for their history; the router section's
-"~15 ms/layer" in the old sections was the MIXED bucket (attention +
-glue + select), not the matmul alone — the matmul's own share needs
-the stage-level split (the ffn-scope sub-instrument, lever 2's
-precondition).
+(The ranked list above is RETIRED — see the answered levers: the
+select was a stage-row misread, the expert path is already grouped,
+the projections stage is compute-floor.)
 
 Prompt chunks are 90% router+routed (a 2,048-row chunk: router 910 + routed 793 of
 1,892 gpu ms). Three levers, the first one new tonight:
