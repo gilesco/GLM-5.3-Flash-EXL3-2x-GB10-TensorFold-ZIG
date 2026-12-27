@@ -6247,15 +6247,17 @@ CEOF
     echo "- server: $(serve_line)" >> "$P"
     echo "- $(roce_state)" >> "$P"
     # the arm witness: the member reached the image — PATCHES is
-    # consumed at PREPARE time and never enters the container env
-    # (the round-204 lesson's mechanism, re-learned: the witness must
-    # read the prepared fingerprint, which carries the member list)
+    # consumed at PREPARE time and never enters the container env, and
+    # the campaign log carries the prepared: line ONLY when prepare
+    # actually ran (a cached prepare prints nothing). The always-current
+    # source: the staged overlay dir (prepare.sh re-stages it from the
+    # named PATCHES on every prepare, real or cached) + the image tag's
+    # own build order.
     local EP
-    EP=$(grep -oE "prepared: .*" "$LOG" | tail -1 | grep -c "026-qkvbatch" \
-      || true)
-    echo "- the patch witness: the prepared fingerprint carries 026:" \
+    EP=$(ls image/patches/ 2>/dev/null | grep -c "026-qkvbatch" || true)
+    echo "- the patch witness: the staged overlay carries 026:" \
       "$([ "$EP" -ge 1 ] && echo YES || echo NO)" >> "$P"
-    [ "$EP" -ge 1 ] || die "qkvval: the prepared fingerprint lacks 026" \
+    [ "$EP" -ge 1 ] || die "qkvval: the staged overlay lacks 026" \
       "— the member did not reach the image (the round-204 lesson)"
     local W
     W=$(grep -oE "witness sha holds \\([0-9a-f]{8}" "$LOG" | tail -1)
