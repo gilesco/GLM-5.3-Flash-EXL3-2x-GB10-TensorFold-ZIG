@@ -10201,3 +10201,39 @@ back:
 **The flip remains THE USER'S CALL** (the round-141-cont-50 rule):
 v1.5.0 qualified with the store re-anchored; production serves
 v1.4.10 live and healthy until the user says otherwise.
+
+## (round 217 cont. 3) PACKVAL QUALIFIED — THE MIA 4BPW-TENSORFOLD
+## PACK HOLDS EVERY GATE; THE CHECKPOINT-SWITCH DECISION FRAMES FOR
+## THE USER (2026-12-27, campaign-20261227-120725, rc=0)
+
+The B4 checkpoint arm measured — the Mia-AiLab
+GLM-5.3-Flash-EXL3-4bpw-TensorFold pack (mcg) against our standing
+TR3 pack, on the v1.5.0 engine + the re-anchored store + the
+GRAPHS adoption:
+
+- **The §2 gates g1–g5 ALL PASS on the Mia pack**; hardmode
+  **94 ×2**; the vision **4/4**; the hostcache value carried
+  (turn-2 **2 s**, the context kept).
+- **The witness DIFFERENT (`098f6e35…`) — EXPECTED**: a checkpoint
+  change legitimately moves the greedy sha (the standing rule);
+  the §2 CONTENT equality (g1–g5) is the quality gate, and it
+  held. The Mia pack's own g1 internal determinism passed.
+- **The pack arm verified served** (the serve line carries
+  -4bpw-TensorFold; the engine `tensorfold-native 1.5.0`).
+- The pack arm's load wall: 169 s first load after prepare (the
+  new pack's first fingerprint; the standing pack's reloads stay
+  ~85 s).
+
+**THE TWO-PACK FACT BASE FOR THE USER'S DECISION**:
+- The standing TR3 pack: the line's whole receipt chain (the
+  thirty consecutive witnesses), Quality 94 across every
+  qualification.
+- The Mia pack: EQUAL measured behavior on every gate today +
+  the card's fidelity claim (lower KL than TR3 on all six sets,
+  GSM8K +0.8pt — Mia's own measurements on the same shape).
+- The swap is a config value (MODEL_ID); the store, the engine,
+  the gates all held on both. **The decision is the user's** —
+  both packs are qualified on today's evidence.
+
+**The v1.5.0 flip also awaits the user's call** (round 217 cont.
+2): the engine qualified, production on v1.4.10.
