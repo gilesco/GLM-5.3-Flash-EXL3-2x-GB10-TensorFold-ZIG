@@ -10175,3 +10175,29 @@ The desk gate earned its keep three times on this fold:
 **THE DESK GATE PASSED**: `tensorfold-native 1.5.0` built clean
 from the fixed compose + the re-cut store. The DRY_RUN gates + the
 v151val launch follow in this sitting.
+
+## (round 217 cont. 2) V151VAL QUALIFIED — EVERY GATE HOLDS ON V1.5.0;
+## THE THIRTIETH WITNESS; THE HEAVIEST FOLD LANDED CLEAN (2026-12-27,
+## campaign-20261227-111945, rc=0)
+
+The twenty-seventh bump qualified on the first window — the
+three-defect chain (the compile gate, the rt re-proof, the md5
+probe) cleared the desk BEFORE the window, and the window paid it
+back:
+
+- **The witness `80cc3802…` IDENTICAL — the thirtieth
+  consecutive** — the heaviest rebase of the arc (every member's
+  file set touched) did not move a single greedy token.
+- **The §2 gates g1–g5 ALL PASS**; **hardmode 94 ×2**; the vision
+  **4/4**; the hostcache value carried (turn-2 **2 s**).
+- **The engine `tensorfold-native 1.5.0` at the binary** (the
+  receipt's own evidence; the header wording fixed at the clone —
+  the round-214 class applied, no stale prose this time).
+- **The GRAPHS adoption rode** (`TF_GLM_GRAPHS=1` +
+  `TF_GLM_INDEX_SHARE=0` verified in the test container's env).
+- **The pool holds "enough for 4"**: 4,100 pages (12.47 GiB),
+  286 MiB fixed each — unchanged from v1.4.10.
+
+**The flip remains THE USER'S CALL** (the round-141-cont-50 rule):
+v1.5.0 qualified with the store re-anchored; production serves
+v1.4.10 live and healthy until the user says otherwise.

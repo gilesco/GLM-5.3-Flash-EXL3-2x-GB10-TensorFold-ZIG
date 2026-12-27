@@ -540,3 +540,4 @@
 | [(round 216 cont. 3) THE V2QUAL BRIEF STA] (round 216 cont. 3) THE V2QUAL BRIEF STAGED — THE B1 CHECKPOINT ARM | docs/LAUNCH.md | — | — |
 | [round 217] (round 217) THE V1.5.0 RELEASE READ + THE FOLD — THE HEAVIEST | docs/LAUNCH.md | — | — |
 | [(round 217 cont.) THE DESK GATE'S CATCH ] (round 217 cont.) THE DESK GATE'S CATCH + THE REGEN RE-CUT — THE | docs/LAUNCH.md | — | — |
+| [(round 217 cont. 2) V151VAL QUALIFIED — ] (round 217 cont. 2) V151VAL QUALIFIED — EVERY GATE HOLDS ON V1.5.0; | docs/LAUNCH.md | — | qualified |
