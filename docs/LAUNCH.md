@@ -10678,3 +10678,32 @@ worker. The fix belongs in the next sitting's first commit.
 rsync in flight (396 GB of the hub store moved so far); the
 finisher armed on CHAIN-DONE → symlink → relaunch. Production
 healthy throughout.
+
+## (round 223 cont. 2) THE SNAPSHOT-PATH TRAP CLOSES — THE ABSOLUTE
+## SYMLINK DEFECT; THE RETRY IN FLIGHT (2026-12-27, one void:
+## campaign-220829)
+
+**The void**: the arm refused — the CONTAINER saw
+`snapshots/main` as "neither a directory nor a repo id". The
+mechanism: my `snapshots/main` symlink was ABSOLUTE
+(`/home/giles/.cache/...`), but the container mounts the cache at
+`/root/.cache/huggingface` — the host path dangles inside it.
+**The fix**: relative symlinks (the commit hash alone) on BOTH
+hosts; both verified resolving through the full two-hop chain
+(snapshot/main → commit dir → hub/blobs/xet, 5.59 GB shard-1
+confirmed on each host).
+
+**The void tally on this trial** (each a distinct hf/xet cache
+structural trap): the stub-blob false completion (2x), the
+du/find instrumentation blind spot, the snapshots/main vs
+commit-hash dir, the worker dangle, and now the absolute-symlink
+inside the mount. Six classes, each named in the record — the
+trial finally runs with every layer verified by RESOLVED bytes,
+not path existence.
+
+**The script-fix ledger for the next sitting** (prepare.sh's
+DOWNLOAD block + the snapshot check): (a) the docker line lacks
+`-e HOME`; (b) the snapshot check wants snapshots/$REVISION but hf
+writes the commit-hash dir; (c) the xet-backed blobs live outside
+the model dir (the model-dir rsync dangles); (d) any symlink
+created host-side must be RELATIVE to survive the container mount.
