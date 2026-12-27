@@ -897,8 +897,12 @@ if want prof && ! phase_done prof; then
   log "=== prof (TF_GLM_PROF=1, the concurrency diagnosis)"
   P="$OUT/03e-prof.md"; : > "$P"
   echo "# prof (TF_GLM_PROF=1, dense4fp8 + fp8 KV + 524288, PARALLEL=4)" >> "$P"
+  # the adopted mode rides (the round-204 lesson: the prof section
+  # anatomy must describe the serve the receipts measure — the
+  # GRAPHS adoption + the index-share drop are the standing config
+  # since round 216)
   restart_fb DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 PARALLEL=4 \
-    TF_GLM_PROF=1
+    TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 TF_GLM_PROF=1
   python3 - "$OUT" "$FILL_WORDS" <<'EOF'
 import json, random, sys
 words, seed = sys.argv[2].split(), 4242
