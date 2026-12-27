@@ -6133,9 +6133,15 @@ if want mul1val && ! phase_done mul1val; then
     "module + Pool.moveResident), the copy-policy sampled-request" \
     "refusal, the tensorfold verify CLI; TF_GLM_DSA_COLUMNS stays" \
     "OFF (knobs-qual candidate)" >> "$P"
-  log "packval: explicit prepare (the fingerprint moved: TF_COMMIT" \
-    "+ the patch bodies)"
-  if ! scripts/prepare.sh </dev/null >>"$LOG" 2>&1; then die \
+  log "mul1val: explicit prepare (the fingerprint moved: TF_COMMIT" \
+    "+ the patch bodies + the 027 member)"
+  # the prepare MUST carry the member list too — the bare prepare
+  # builds config.sh's default image and the restart's PATCHES env
+  # then cannot add 027 to an already-built image (the void this fix
+  # closes: the engine refused the mul1 codebook by name because the
+  # binary never carried the admission lift)
+  if ! PATCHES="$QKV_PATCHES" scripts/prepare.sh </dev/null >>"$LOG" \
+      2>&1; then die \
     "mul1val: the image rebuild (prepare) failed - see the log"; fi
   echo "## the standing restart (the v1.4.10 engine + the carried" \
     "store)" >> "$P"
