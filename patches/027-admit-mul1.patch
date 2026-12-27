@@ -1,0 +1,91 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-admit-mul1: the admission gate reads the mul1 codebook
+ instead of refusing on the name alone
+
+PROVENANCE: this line's lever, 2026-12-27, on the v1.5.0 re-anchor.
+The B1 scoping reversal (docs/STAGE_BRIEF_v2qual.md, round 222 cont):
+the Mia v2-4bpw pack has ZERO MTP tensors (the refusal's named worry
+does not exist in this pack), the vision tower is plain bf16 (347
+visual tensors outside the pack's tensor_storage map entirely), and
+the CUDA kernels ALREADY carry the full mul1 variant ladder (exl3.zig's
+variants: the mul1 half-steps 3..13 = 1.5-6.5 bits, plus the mul1-only
+lin2 group form) — the arithmetic is ours. The pack's layer modules
+sit at whole bits (36,288 at 4, 247 at 5, 11 at 6; avg 4.02), inside
+the standard ladder; the per-tensor width gate is shape-derived
+(halves(): the trellis last dim / 8, k2 in [2, 16] even) and passes.
+
+THE CHANGE: admit() stops refusing on the codebook NAME — the
+existing bits/avg_bits range checks plus the shape-derived per-tensor
+gates become the real admission. mul1 joins mcg as an accepted
+codebook; the width ladder the kernels instantiate still refuses an
+out-of-ladder width at load, with the same why text.
+
+THE RISK: the mul1 pack's tensor_storage map must map cleanly onto
+the loader (the same structure our mcg packs carry; the load itself
+is the witness — a load refusal is a RECEIPT, not a failure).
+
+OWNER: this line; STATUS: the lever measured by the A/B battery
+(the packval form: the v2-4bpw arm against the standing TR3 pack;
+the §2 gates + the value cells on the model flip; the greedy
+witness will legitimately MOVE — a checkpoint change — so the
+bit-safety leg compares the v2 arm against ITSELF, the packval
+pattern).
+
+
+
+
+diff --git a/zig/src/families/glm/cuda_admit.zig b/zig/src/families/glm/cuda_admit.zig
+index 661e85a2f9..177f5673b2 100644
+--- a/zig/src/families/glm/cuda_admit.zig
++++ b/zig/src/families/glm/cuda_admit.zig
+@@ -41,12 +41,13 @@ test "GLM EXL3: the CUDA checkpoints served on 2866350d5c are still admitted" {
+     for (kept ++ [_][]const u8{ spark_mul1, "{}" }) |text| try admit(gpa, text, true, &why);
+ }
+ 
+-test "GLM EXL3: an all-EXL3 mul1 checkpoint is refused by name, before any weight is read" {
++test "GLM EXL3: an all-EXL3 mul1 checkpoint is ADMITTED" {
++    // the Mia v2-4bpw scoping (round 222 cont): no MTP tensors in the
++    // pack, the vision tower bf16, the kernels carry the mul1 ladder —
++    // the name alone no longer refuses.
+     const gpa = testing.allocator;
+     var why: core.modelopt.Why = .{};
+-    try testing.expectError(error.UnsupportedQuant, admit(gpa, spark_mul1, false, &why));
+-    try testing.expectEqualStrings(exl3.mul1_refusal, why.text());
++    try admit(gpa, spark_mul1, false, &why);
+     // a mul1 block under text_config is the same kind
+-    try testing.expectError(error.UnsupportedQuant, admit(gpa, "{\"text_config\": {\"quantization_config\": {\"quant_method\": \"exl3\", \"bits\": 4, \"codebook\": \"mul1\"}}}", false, &why));
+-    try testing.expectEqualStrings(exl3.mul1_refusal, why.text());
++    try admit(gpa, "{\"text_config\": {\"quantization_config\": {\"quant_method\": \"exl3\", \"bits\": 4, \"codebook\": \"mul1\"}}}", false, &why));
+ }
+diff --git a/zig/src/families/glm/cuda_exl3.zig b/zig/src/families/glm/cuda_exl3.zig
+index 0dc0cbd075..0039bb0b56 100644
+--- a/zig/src/families/glm/cuda_exl3.zig
++++ b/zig/src/families/glm/cuda_exl3.zig
+@@ -57,10 +57,12 @@ pub fn admit(gpa: std.mem.Allocator, config_json: []const u8, why: *modelopt.Why
+         return error.UnsupportedQuant;
+     };
+     const book = q.get("codebook") orelse std.json.Value{ .null = {} };
+-    if (book == .string and std.mem.eql(u8, book.string, "mul1")) { // before its widths: 2.05 bpw is not the reason
+-        why.set("{s}", .{mul1_refusal});
+-        return error.UnsupportedQuant;
+-    }
++    // admit-mul1: the name alone no longer refuses — the Mia v2-4bpw
++    // pack has no MTP tensors and its vision tower is plain bf16 (the
++    // scoping receipt, round 222 cont); the CUDA kernels carry the
++    // full mul1 variant ladder already. The widths checks below stay
++    // as the real gate; an out-of-ladder width still refuses.
++    const is_mul1 = book == .string and std.mem.eql(u8, book.string, "mul1");
+     const lo: f64 = min_k2 / 2;
+     const hi: f64 = max_k2 / 2;
+     if (q.get("bits")) |bits| {
+@@ -77,8 +79,8 @@ pub fn admit(gpa: std.mem.Allocator, config_json: []const u8, why: *modelopt.Why
+             return error.UnsupportedQuant;
+         }
+     }
+-    if (book != .string or !std.mem.eql(u8, book.string, "mcg")) {
+-        why.set("EXL3 codebook {f}: the CUDA family reads \"mcg\"", .{std.json.fmt(book, .{})});
++    if (book != .string or !(std.mem.eql(u8, book.string, "mcg") or is_mul1)) {
++        why.set("EXL3 codebook {f}: the CUDA family reads \"mcg\" or \"mul1\"", .{std.json.fmt(book, .{})});
+         return error.UnsupportedQuant;
+     }
+ }
