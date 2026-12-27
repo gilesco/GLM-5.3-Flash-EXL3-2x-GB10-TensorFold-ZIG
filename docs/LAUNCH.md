@@ -10707,3 +10707,42 @@ DOWNLOAD block + the snapshot check): (a) the docker line lacks
 writes the commit-hash dir; (c) the xet-backed blobs live outside
 the model dir (the model-dir rsync dangles); (d) any symlink
 created host-side must be RELATIVE to survive the container mount.
+
+## (round 224) THE B1 TRIAL REACHES THE REAL BLOCK — THE MUL1 LOADER
+## HAS NO TP SHARDING; THE PORT IS SCOPED TO ONE FUNCTION (2026-12-27,
+## campaign-231513, rc=1; two staging voids first: the unbound
+## QKV_PATCHES, the doubled paren in the 027 test)
+
+**The progress chain this sitting** (each void caught by its receipt,
+each fix desk-verified):
+1. campaign-220829: the container saw the ABSOLUTE snapshot symlink
+   dangling → the relative-symlink fix on both hosts.
+2. campaign-222450: the pack LOADED, the codebook RECOGNIZED — but
+   the OLD admission refusal fired: the image never carried 027 (the
+   phase's explicit prepare ran bare; the restart's PATCHES env
+   can't add a member to a built image) → the phase now threads
+   MUL1_PATCHES through prepare+restart+gates.
+3. campaign-223352: the 027 member failed to COMPILE (a doubled
+   close paren from my regex-rewritten test — the build gate caught
+   what the round-trip cannot) → fixed, the paren audit added.
+4. campaign-231513: THE REAL BLOCK FINALLY NAMED —
+   `Mul1NeedsSingleRank` (cuda_weights.zig:488). The admission lift
+   WORKED; the codebook is accepted; the loader's mul1 path refuses
+   TP=2 because `mul1.single` loads COMPLETE projections (the qkv,
+   the dense MLP, the shared experts, the head) with no rank cut.
+
+**The scoping reversal completed**: the fork's "dual-path mul1
+dispatch" (the 96-patch fear) reduces to ONE function plus its call
+sites — `mul1.single` must cut the trellis's n-dim (or k-dim) and
+the svh scales exactly as `exl3.loadAs` ALREADY does for the
+experts (the precedent is in our tree: the tile-loop cut at
+cut.lo/16 boundaries, the suh/svh slice, the by_cols form). The
+experts path is TP-ready TODAY; the four dense-projection call
+sites need the same treatment.
+
+**The value question this poses**: the port is now sized as a
+one-afternoon desk job with a clear precedent — but it touches the
+LOAD path (bit-shape risk on every projection), and the ~2× prefill
+claim rides on the pack's fidelity, not the loader. THE DECISION IS
+THE USER'S: fund the mul1 TP-sharding member (028), or park the B1
+arm here with the block precisely named and the port scoped.
