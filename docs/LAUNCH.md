@@ -10282,3 +10282,56 @@ rule) had left the config un-mirrored. The mirror landed
   pages (12.9 GiB — the graphs accounting's +343 pages vs the
   non-graphs 4,126; the pool holds "enough for 4" either way),
   the net armed.
+
+## (round 218) PREFILLPROF — THE CURRENT PROMPT-CHUNK ANATOMY; THE
+## ROUTER/SELECT SECTION IS THE TARGET (2026-12-27,
+## campaign-20261227-135015, rc=0)
+
+The section anatomy on the CURRENT engine (the v1.5.0 + the regen
+store + the GRAPHS adoption), both ranks agreeing:
+
+**The 2,048-row prompt chunk (rank 0, 4 calls averaged):**
+
+| Section | ms | Share |
+|---|---:|---:|
+| **router** (the matmul + the top-k select) | **693.27** | **58%** |
+| routed (the expert path) | 443.46 | 37% |
+| draw | 53.67 | 4% |
+| head | 7.71 | <1% |
+| gate + embed + commit | ~2.2 | <1% |
+| **the chunk total** | **1,200.30** | |
+
+**The movement since the October anchor**: the total chunk cost
+FELL 37% (1,892 → 1,200 ms — the router-MMA kernels, the 012-zmoe-
+fuse fused select, and v1.5.0's reworks all landed), but **the
+router section now DOMINATES at 58%** (October: 48% of a bigger
+number). The routed-expert path the October receipt named as the
+target has been halved (793 → 443 ms); the top-k select path is
+the new bottleneck.
+
+**The mechanism, desk-read from the tree**: the top-k select runs
+ONE 32-THREAD BLOCK PER ROW (`tf_glm_topk`, grid.x=rows) doing
+top_k=8 sequential argmax rounds over 16 registers a warp —
+latency-bound per row, 2,048 tiny blocks per layer. The FUSED
+select (`tf_glm_topk_group`, the 012 member's machinery) is
+DECODE-ONLY: `grouped()` gates on `rows <= select_group_rows`
+(32) and `!prompt`. The prompt chunks take the unfused form at
+every layer.
+
+**The decode windows' shape confirmed healthy**: the 8-row verify
+at 113 ms/call (wall ≈ gpu — zero bubbles), the c4 aggregate
+243 tok/s at d0 (the GRAPHS adoption's concurrency lift visible
+in the aggregate too).
+
+**The lever inventory this receipt names** (the ranked candidates,
+the briefs precede any window):
+1. **The multi-row top-k select for prompt chunks** — extend the
+   fused select's warp-per-row form to a block-per-N-rows kernel
+   serving prompt chunks (the tf_glm_topk_group pattern at
+   prompt scale). The router section's 58% is the prize.
+2. **The routed path's prompt-side grouping** — the 443 ms uses
+   exl3.run's groupRows+core+combine per layer; the grouped
+   kernels' 32-member items are decode-gated. A prompt-scale item
+   plan is the second target.
+3. The 4096-row chunk (the Mia-1104's +7% byte-identical claim) —
+   the compiled chunk size (`cuda_state.zig`), a member edit.

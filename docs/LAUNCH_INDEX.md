@@ -544,3 +544,4 @@
 | [(round 217 cont. 3) PACKVAL QUALIFIED — ] (round 217 cont. 3) PACKVAL QUALIFIED — THE MIA 4BPW-TENSORFOLD | docs/LAUNCH.md | — | qualified |
 | [(round 217 cont. 4) THE V1.5.0 FLIP LAND] (round 217 cont. 4) THE V1.5.0 FLIP LANDED LIVE — VERIFIED AGAINST | docs/LAUNCH.md | — | — |
 | [(round 217 cont. 5) THE CHECKPOINT DECIS] (round 217 cont. 5) THE CHECKPOINT DECISION CLOSED: TR3 STAYS; THE | docs/LAUNCH.md | — | — |
+| [round 218] (round 218) PREFILLPROF — THE CURRENT PROMPT-CHUNK ANATOMY; THE | docs/LAUNCH.md | — | — |
