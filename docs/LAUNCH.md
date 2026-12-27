@@ -10526,3 +10526,65 @@ died at the witness grep — the phase template carried a
 double-backslash + an extra open paren into the grep -E pattern
 ("Unmatched ( or \("); fixed to knobs2's proven form, desk-tested
 both ways, relaunched. One void, one fix, one clean window.
+
+## (round 222) QKVVAL QUALIFIED AS A NO — THE ROW-CAP LIFT IS BIT-SAFE
+## BUT WORTHLESS: THE PROJECTIONS STAGE IS COMPUTE-FLOOR (2026-12-27,
+## campaign-20261227-191435, rc=0; three staging voids first)
+
+**The trial** (the 026 member: the EXL3 linear row cap 128 → 512,
+admission-policy lifts only — the kernels were already row-general;
+the m-aware counter sizing; the mul1 qkv path AND the Dense fills
+path both lifted):
+
+- **Bit-safety HELD**: the boot witness `80cc3802…` IDENTICAL — the
+  thirty-second consecutive; the §2 gates g1–g4 ALL PASS, g5 NOTE
+  (the standing sampled form); hardmode via the battery's standard
+  legs; the bench matrix clean.
+- **THE VALUE READ — flat to slightly negative**: d12288 11.4 →
+  11.3 s (−0.9%, inside noise); d4096/d0 tied; the bench pp cells
+  −0.3..−0.6% (marginally outside the opval order band, DOWNWARD);
+  the tg cells inside their noisy bands. **The kill criterion
+  fired**: bit-safe but no value beyond noise — the member dies,
+  the question closes, the default store stays at 9 members
+  (verified: config.sh untouched).
+
+**The post-mortem** (why the desk arithmetic missed): the brief
+hoped ~80–120 ms/pass of serial-copy savings from the 128-row
+batching's elimination. The receipt delivered ~15% of that
+(~17 ms/pass on d12288). The projections stage is COMPUTE-FLOOR:
+the mul1 GEMM chain at m=2048/d=1536 costs what the fp32-FMA
+arithmetic says, and the 128-row copies were ALREADY hidden behind
+the compute (async issue + PDL overlap). The stage-row arithmetic
+anticipated the floor; the brief's cost model assumed the copies
+were exposed. The lesson: a stage at its compute floor cannot be
+moved by re-batching its launches — only by a faster kernel or a
+smaller problem.
+
+**The staging void chain** (3 voids, each a false negative of the
+same class — the witness reading a layer that doesn't always carry
+the answer):
+1. The container-env PATCHES grep: PATCHES is consumed at prepare
+   time and NEVER enters the container env → the healthy serve
+   voided on a false negative (campaign-182307).
+2. The campaign-log `prepared:` grep: the line exists ONLY when
+   prepare actually RAN; a cached-prepare window prints nothing →
+   the second false negative (campaign-185925).
+3. The landing: the STAGED OVERLAY (`image/patches/`) — prepare.sh
+   re-stages it from the named PATCHES on every prepare, real or
+   cached; always current, log-presence independent
+   (campaign-191435 ran clean end to end).
+Plus phase-lint's pre-launch catch: the phase body's bare `local`
+at top level (the round-220 void class, caught by the lint gate
+this time instead of a burned window).
+
+**The prefill front's state**: the round-218-cont ranked lever list
+is now EXHAUSTED against measurements — the select was a misread
+(13 ms in the stage rows, not 693), the expert path already runs
+the grouped one-call form, the chunk lever measured NO (round 220),
+the knob frontier closed (round 221), and the row-cap lift is
+compute-floor (this round). The main-stream wall's remaining blocks
+(experts 444, attention ~360, fills 185) are at their measured
+floors for this engine generation. The next prefill value on this
+line requires either a genuinely new kernel design (a deeper
+engine-side investment the user would direct) or arrives free via
+an upstream release fold.
