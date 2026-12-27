@@ -10426,3 +10426,60 @@ fourth launch waits for this sitting's commit.
 (user) The user's prefill directive continues: the lever's own receipt
 (Mia-1104's +7% at 4096-row chunks) gets its A/B on this line's
 instrument, multi-chunk now.
+
+## (round 220) CHUNK4096 QUALIFIED AS A NO — THE CHUNK DOUBLING
+## REGRESSES PREFILL ~6% ON THIS LINE (2026-12-27,
+## campaign-20261227-155735, rc=0, both arms measured)
+
+**The A/B** (single-shot probes per arm, identical requests; the
+d0/d4096/d12288 cells; the arm witnesses from the engines' own boot
+lines — A said 2048 rows, B said 4096 rows):
+
+| Cell | tokens | arm A (2048) | arm B (4096) | delta |
+|---|---:|---:|---:|---:|
+| d0 | 34 | 5.4 s | 5.4 s | tie |
+| d4096 | 4,036 | 7.4 s | 7.8 s | B +5.4% |
+| **d12288** | **12,041** | **11.4 s** | **12.1 s** | **B +6.1%** |
+
+**The reading**: the chunk doubling does NOT replicate the Mia-1104
++7% on the native engine + GRAPHS mode — it costs ~6% at both
+multi-chunk cells, consistently, with d0 tying (low noise). The kill
+criterion fired: the lever records its NO and stays out of the
+default PATCHES (production untouched; nothing to flip).
+
+**Receipt-reading honesty**: the d4096 cell was designed as the
+null-cell anchor (~2,035 tokens = one chunk either way), but the
+redesigned probe builder (words = depth//2) made d4096 carry ~4,036
+tokens — 2 chunks on A vs 1 on B. So d4096 is a second multi-chunk
+cell, not a null cell. Both multi-chunk cells agree in direction and
+magnitude, which strengthens the verdict; but the "must tie" null-cell
+check never had a true null cell. The d0 tie (34 tokens) is the only
+null ground, and it ties.
+
+**The anatomy hint at the why**: per-row stage sums on the big chunks —
+arm B's wait_filled per row falls (0.23 vs 0.27 ms/row) but the
+per-pass main-stream work grows: B's 4,096-row chunk pays the ffn
+group in bigger, longer-grained pieces (ffn 1,406 + experts 1,301 ms
+over 4 passes vs A's 2,260 + 2,142 over ~9 passes) — the doubling
+gains less on exchanges than it loses on longer unfused selects and
+piece granularity. (Full stage tables: 43-anatomy-{a,b}.log in the
+campaign dir.)
+
+**The pool line held**: both arms "enough for 4 at a 524288-token
+window"; B's model+scratch footprint grew (82.01 vs 79.78 GiB) with
+the pool pages unchanged (4,100) — the memory cost was real but
+affordable; the SPEED cost killed it.
+
+**The hit-rate watch**: this round ran 4 windows on the chunk4096
+phase — 3 voids, 1 complete. Above half void → the process reviewed:
+each void was a distinct bash trap (quoted continuation; the `local`
+expansion-before-assignment order; an unguarded pipeline on an empty
+log), each fix desk-verified before the next launch, each void got
+monotonically further. The loop resumes: the lever answered NO with a
+clean receipt, which is a completed measurement, not a burn.
+
+**Next on the prefill front**: lever 1 (the multi-row top-k select for
+prompt chunks — the 58%-section target from the round-218 cont
+anatomy). The brief stages next sitting; the desk work (the
+tf_glm_topk per-row warp form, the select_group_rows=32 gate) is
+already mapped.
