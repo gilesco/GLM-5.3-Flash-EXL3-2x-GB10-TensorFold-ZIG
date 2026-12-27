@@ -321,7 +321,7 @@ index 4c1641c407..3918d0664e 100644
      if (e.drafter) |dr| for (parts, own[0..parts.len], 0..) |p, g, i| try dr.noteVerify(p.slot, g.row0, g.rows, g.st.pos, i == 0);
      var picks: [shared_rows]u32 = undefined;
 diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
-index 27acc1d64b..547996959e 100644
+index 27acc1d64b..329d5f0775 100644
 --- a/zig/src/families/glm/cuda_forward.zig
 +++ b/zig/src/families/glm/cuda_forward.zig
 @@ -214,7 +214,10 @@ pub const Forward = struct {
@@ -350,7 +350,7 @@ index 27acc1d64b..547996959e 100644
  
      pub fn moeKernels(f: *const Forward) moe.Kernels {
 -        return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_prompt = f.m.tfq3_prompt, .tfq3_grouped = f.m.tfq3_grouped, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq6 = if (f.m.tfq6) |*x| x else null, .put_slot = f.m.put_slot, .prof = f.prof, .direct = f.m.moe_direct };
-+return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .tfq3_prompt = f.m.tfq3_prompt, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq6 = if (f.m.tfq6) |*x| x else null, .put_slot = f.m.tfq6 = if (f.m.tfq6) |*x| x else null, .put_slot, .prof = f.prof, .side = if (f.ranks[0].b.prefill) null else f.shared_side, .fuse = f.moe_fuse, .direct = f.m.moe_direct };
++return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .tfq3_prompt = f.m.tfq3_prompt, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq6 = if (f.m.tfq6) |*x| x else null, .put_slot = f.m.put_slot, .prof = f.prof, .side = if (f.ranks[0].b.prefill) null else f.shared_side, .fuse = f.moe_fuse, .direct = f.m.moe_direct };
      }
  
      pub const Site = enum { mixer, ffn };
