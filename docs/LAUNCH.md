@@ -10105,3 +10105,50 @@ codebook's native 5/6-bit dense format at all — a clean load
 refusal is a receipt, not a failure. The ~150 GiB download starts
 this sitting's tail (721 GiB free); the window stages next sitting
 on the download's completion.
+
+## (round 217) THE V1.5.0 RELEASE READ + THE FOLD — THE HEAVIEST
+## REBASE OF THE ARC; THE ROUND-TRIP GREEN AFTER ONE SEAM DEFECT
+## (2026-12-27)
+
+**The release** (the eighth poke; the fourth stale-headlines
+repeat — no #2843/#2856/#3064 again): **v1.5.0** (`63932098`,
+2026-12-27 10:05, **494 commits** since v1.4.10; 198 PRs). The
+trust/verification wave (`tensorfold verify` positive-evidence,
+the Ed25519 parity receipts), the streaming loaders + cold-boot
+trimming (#11845 stream_load across 6 families, #11801 single-pass
+safetensors, #12121 per-layer indexing), the host-SIMD wave
+(prompt-cache lookups #12150/#12030/#12096/#12119, sparse KV probes
+#12135/#12137), the per-stream ITL telemetry (#12165) + the
+opt-in autotune governor wired (#10886 — the round-215 watch item
+landed). No GLM-5.3-Flash CUDA decode/prefill kernel item.
+
+**The fold** — the heaviest of the arc (every member's file set
+touched by v1.5.0's GLM-CUDA refactor):
+- The merge: compose-v150 + tag v1.5.0 → 5 conflict hunks in 3
+  files, resolved: cuda_forward/cuda_moe by OUR MACHINERY + their
+  tfq6 branch (the fork-primary rule: the side-fork stream, the
+  runGrouped select and the fused shared row are load-bearing; the
+  tfq6 branch folded beside); tool_parse by THEIRS (#12182's
+  tool_json_close/tool_closers is the generalization of our
+  member's envelopeCloser — the same capability: JSON strings,
+  the data spans, namespaced closers; the member's OTHER hunks
+  (keepName, the argumentsClose) survived the merge untouched and
+  the dead fn def removed).
+- The line-level fidelity: 2,301 `+` lines checked across the 9
+  members; the only misses are the two documented adaptations
+  (001's init line carries tfq6; 010's envelopeCloser body) plus
+  4 comment lines in 002 that upstream's refactor dropped.
+- **THE REGEN** (the round-155 discipline: the compose-commits
+  anchor rule): every member re-cut as diff(v1.5.0 → compose-final)
+  over its disjoint file set. One seam defect caught by the
+  round-trip immediately (my first regen glued the old header's
+  stat block into the new body — "garbage at line 60"; the
+  header/body seam now splits at the FIRST `diff --git` of the
+  PREVIOUS body, the stat block kept whole), one CWD defect caught
+  by the empty-body assert (the git diff ran from the wrong repo
+  root — the assert refused to write empty members).
+- **THE ROUND-TRIP GREEN**: pristine v1.5.0 + the regen store
+  (alphabetical) = the composed tree, **zero diffs**.
+- The desk gate + the v151val battery + DRY_RUN: next.
+- The v2 pack download COMPLETED (150 GiB, all 22 shards — the
+  v2qual window stages next sitting).

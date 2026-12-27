@@ -45,7 +45,7 @@ zero diffs.
 
 diff --git a/zig/kernels/cuda/exl3_group.cuh b/zig/kernels/cuda/exl3_group.cuh
 new file mode 100644
-index 000000000..b354caa33
+index 0000000000..b354caa33e
 --- /dev/null
 +++ b/zig/kernels/cuda/exl3_group.cuh
 @@ -0,0 +1,60 @@
@@ -110,7 +110,7 @@ index 000000000..b354caa33
 +
 +}  // namespace tf_exl3
 diff --git a/zig/kernels/cuda/exl3_grouped.cuh b/zig/kernels/cuda/exl3_grouped.cuh
-index 0e71d3cbf..1ea7f1a11 100644
+index 0e71d3cbfd..1ea7f1a110 100644
 --- a/zig/kernels/cuda/exl3_grouped.cuh
 +++ b/zig/kernels/cuda/exl3_grouped.cuh
 @@ -23,23 +23,38 @@ struct GroupedArgs {
@@ -405,7 +405,7 @@ index 0e71d3cbf..1ea7f1a11 100644
 +
  }  // namespace tf_exl3
 diff --git a/zig/kernels/cuda/glm_glue_moe.cuh b/zig/kernels/cuda/glm_glue_moe.cuh
-index ad4eb35a8..01ed64a3b 100644
+index ad4eb35a85..01ed64a3be 100644
 --- a/zig/kernels/cuda/glm_glue_moe.cuh
 +++ b/zig/kernels/cuda/glm_glue_moe.cuh
 @@ -2,6 +2,7 @@
@@ -475,7 +475,7 @@ index ad4eb35a8..01ed64a3b 100644
 +  tf_exl3::group_rows(sh_pick, n, top_k, ne, rows, uids, ucount, members);
 +}
 diff --git a/zig/src/cuda/exl3_experts.zig b/zig/src/cuda/exl3_experts.zig
-index d47c11a60..eefff6a21 100644
+index d47c11a60d..eefff6a21d 100644
 --- a/zig/src/cuda/exl3_experts.zig
 +++ b/zig/src/cuda/exl3_experts.zig
 @@ -148,6 +148,12 @@ pub const Experts = struct {
@@ -730,10 +730,10 @@ index d47c11a60..eefff6a21 100644
      try std.testing.expectEqual(@as(u32, 4), try plan(4096, 2048, true)); // GLM_GATEUP
      try std.testing.expectEqual(@as(u32, 1), try plan(2048, 4096, false)); // GLM_DOWN
 diff --git a/zig/src/families/glm/cuda_kda_block.zig b/zig/src/families/glm/cuda_kda_block.zig
-index ca7d6788c..6524806f0 100644
+index 4118f69c29..438480370e 100644
 --- a/zig/src/families/glm/cuda_kda_block.zig
 +++ b/zig/src/families/glm/cuda_kda_block.zig
-@@ -153,6 +153,12 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
+@@ -160,6 +160,12 @@ pub fn project(set: glue.Set, stream: cuda.Stream, l: Layer, s: Scratch, x: u64,
              if (!one) try columns(set, stream, s.tmp, w - fa, s.p + fa * 2, w, rows);
          },
      }

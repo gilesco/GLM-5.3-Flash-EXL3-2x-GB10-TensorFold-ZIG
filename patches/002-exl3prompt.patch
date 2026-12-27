@@ -60,7 +60,7 @@ earlier members left; our members carry beside the v1.4.3 native shapes
 The round-trip: pristine v1.4.3 + the store = the compose tree, zero diffs.
 
 diff --git a/zig/kernels/cuda/exl3_experts.cu b/zig/kernels/cuda/exl3_experts.cu
-index 78032667d..bb44a470e 100644
+index 78032667df..4517617d3e 100644
 --- a/zig/kernels/cuda/exl3_experts.cu
 +++ b/zig/kernels/cuda/exl3_experts.cu
 @@ -7,6 +7,7 @@
@@ -272,7 +272,7 @@ index 78032667d..bb44a470e 100644
  }
  
  extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_gu_mul1(const half* __restrict__ Xg, const half* __restrict__ Xu,
-@@ -415,20 +414,90 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_gu_mul1(cons
+@@ -415,20 +414,72 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_gu_mul1(cons
  }
  
  // The same at 3 bits: gate and up both 3-bit mcg (tile_words<6>: 96-byte tiles), the arguments tf_exl3_prompt_gu's.
@@ -343,8 +343,25 @@ index 78032667d..bb44a470e 100644
          const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members, const half* __restrict__ svh_d,
 -        float* __restrict__ y, int K, int D, int skip) {
 +        float* __restrict__ y, int K, int D, int skip, int ys, int yrow) {
-+
+ 
+-    __shared__ __align__(16) unsigned char smem_raw[tsmem_bytes<K2>()];
 +    __shared__ __align__(16) unsigned char smem_raw[tsmem_bytes<8>()];
+     __shared__ int rows_sh[TPM];
+     const int cb = blockIdx.x, item = blockIdx.y;
+     if (item >= counts[0]) return;
+@@ -438,12 +489,58 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
+     if (threadIdx.x < TPM) rows_sh[threadIdx.x] = (int)threadIdx.x < cnt ? members[first + threadIdx.x] : -1;
+     __syncthreads();
+     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
++    prompt_down<8>(Xd, Td, svh_d, y, K, D, ys, yrow, smem_raw, rows_sh, cb, e, cnt, warp, lane);
++}
++
++// The same at 3 bits (upstream #3249's k6), the arguments tf_exl3_prompt_down's.
++extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_k6(const half* __restrict__ Xd, const uint64_t* __restrict__ Td,
++        const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members, const half* __restrict__ svh_d,
++        float* __restrict__ y, int K, int D, int skip, int ys, int yrow) {
++
++    __shared__ __align__(16) unsigned char smem_raw[tsmem_bytes<6>()];
 +    __shared__ int rows_sh[TPM];
 +    const int cb = blockIdx.x, item = blockIdx.y;
 +    if (item >= counts[0]) return;
@@ -354,23 +371,6 @@ index 78032667d..bb44a470e 100644
 +    if (threadIdx.x < TPM) rows_sh[threadIdx.x] = (int)threadIdx.x < cnt ? members[first + threadIdx.x] : -1;
 +    __syncthreads();
 +    const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
-+    prompt_down<8>(Xd, Td, svh_d, y, K, D, ys, yrow, smem_raw, rows_sh, cb, e, cnt, warp, lane);
-+}
- 
--    __shared__ __align__(16) unsigned char smem_raw[tsmem_bytes<K2>()];
-+// The same at 3 bits (upstream #3249's k6), the arguments tf_exl3_prompt_down's.
-+extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_k6(const half* __restrict__ Xd, const uint64_t* __restrict__ Td,
-+        const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members, const half* __restrict__ svh_d,
-+        float* __restrict__ y, int K, int D, int skip, int ys, int yrow) {
-+
-+    __shared__ __align__(16) unsigned char smem_raw[tsmem_bytes<6>()];
-     __shared__ int rows_sh[TPM];
-     const int cb = blockIdx.x, item = blockIdx.y;
-     if (item >= counts[0]) return;
-@@ -438,12 +507,40 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
-     if (threadIdx.x < TPM) rows_sh[threadIdx.x] = (int)threadIdx.x < cnt ? members[first + threadIdx.x] : -1;
-     __syncthreads();
-     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
 +    prompt_down<6>(Xd, Td, svh_d, y, K, D, ys, yrow, smem_raw, rows_sh, cb, e, cnt, warp, lane);
 +}
 +
@@ -410,7 +410,7 @@ index 78032667d..bb44a470e 100644
          __syncthreads();
          for (int i = warp; i < TPH && hf * TPH + i < cnt; i += TNW) {
              const int p = rows_sh[hf * TPH + i];
-@@ -462,11 +559,15 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
+@@ -462,24 +559,28 @@ __device__ __forceinline__ void prompt_down(const half* __restrict__ Xd, const u
      }
  }
  
@@ -419,19 +419,25 @@ index 78032667d..bb44a470e 100644
 -        float* __restrict__ y, int K, int D, int skip) {
 -    prompt_down<8>(Xd, Td, items, counts, members, svh_d, y, K, D, skip);
 -}
-+// The mixed kernels' widths template: gate and up of a layer's K2-bit experts, the
-+// tf_exl3_prompt_gu body with the fork's tgateup ground (the K2's tiles/lanes are
-+// tgateup's own template work; the skip guard is the caller's — the _m kernels call
-+// this after their other_width gate).
 +template <int K2>
 +__device__ __forceinline__ void prompt_gu(const half* __restrict__ Xg, const half* __restrict__ Xu,
 +        const uint64_t* __restrict__ Tg, const uint64_t* __restrict__ Tu, const int* __restrict__ items, const int* __restrict__ counts,
 +        const int* __restrict__ members, const half* __restrict__ svh_g, const half* __restrict__ svh_u, const half* __restrict__ suh_d,
 +        half* __restrict__ xd, int K, int N, int xdiv, float limit, int act_mode, int skip) {
  
++    const int item = blockIdx.y;
++    if (item >= counts[0]) return;
++    const int e = items[3 * item];
++    if (e == skip) return;
++
++    __shared__ __align__(16) unsigned char smem_raw[tsmem_bytes<K2>()];   // one buffer for either instantiation
++    __shared__ int rows_sh[TPM];
++    if (xdiv > 1) tgateup<TPM, K2>(Xg, Xu, Tg, Tu, items, counts, members, svh_g, svh_u, suh_d, xd, K, N, xdiv, limit, act_mode, smem_raw, rows_sh);
++    else tgateup<2 * TPM, K2>(Xg, Xu, Tg, Tu, items, counts, members, svh_g, svh_u, suh_d, xd, K, N, 1, limit, act_mode, smem_raw, rows_sh);
++}
  extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_mul1(const half* __restrict__ Xd, const uint64_t* __restrict__ Td,
          const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members, const half* __restrict__ svh_d,
-@@ -474,12 +575,6 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_mul1(co
+         float* __restrict__ y, int K, int D, int skip) {
      tdown_exact<8, CB_MUL1>(Xd, Td, items, counts, members, svh_d, y, K, D, skip);
  }
  
@@ -444,7 +450,7 @@ index 78032667d..bb44a470e 100644
  
  // Mixed widths (a K2 an expert: full GLM-5.3's EXL3): one launch a width over every item, the others' items left alone.
  template <int K2>
-@@ -517,20 +612,56 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_gu_m8(const
+@@ -517,20 +618,56 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_gu_m8(const
  // Down of the layer's 2-bit experts (tf_exl3_prompt_down's arguments, then each expert's width).
  extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_m4(const half* __restrict__ Xd, const uint64_t* __restrict__ Td,
          const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members, const half* __restrict__ svh_d,
@@ -508,7 +514,7 @@ index 78032667d..bb44a470e 100644
 +    }
  }
 diff --git a/zig/src/cuda/exl3_prompt.zig b/zig/src/cuda/exl3_prompt.zig
-index e31d0707f..1209564a4 100644
+index e31d0707f0..1209564a43 100644
 --- a/zig/src/cuda/exl3_prompt.zig
 +++ b/zig/src/cuda/exl3_prompt.zig
 @@ -9,7 +9,7 @@ const Stream = @import("stream.zig").Stream;
@@ -571,10 +577,10 @@ index e31d0707f..1209564a4 100644
              try go(k.down_mul1.?, s, .{ l.dims / 256, items, 1 }, 256, dn);
          } else if (built(w.d)) {
 diff --git a/zig/src/families/glm/cuda_exl3.zig b/zig/src/families/glm/cuda_exl3.zig
-index c46e5d47e..57963bb6a 100644
+index 11e2004e8c..0dc0cbd075 100644
 --- a/zig/src/families/glm/cuda_exl3.zig
 +++ b/zig/src/families/glm/cuda_exl3.zig
-@@ -367,6 +367,31 @@ fn compact(k: *const Kernels, stream: cuda.Stream, w: Experts, sc: Scratch, x: u
+@@ -368,6 +368,31 @@ fn compact(k: *const Kernels, stream: cuda.Stream, w: Experts, sc: Scratch, x: u
      }
  }
  
@@ -606,34 +612,3 @@ index c46e5d47e..57963bb6a 100644
  test {
      _ = @import("cuda_exl3_test.zig");
      _ = @import("cuda_admit.zig");
-diff --git a/zig/kernels/cuda/exl3_experts.cu b/zig/kernels/cuda/exl3_experts.cu
-index bb44a470e..4517617d3 100644
---- a/zig/kernels/cuda/exl3_experts.cu
-+++ b/zig/kernels/cuda/exl3_experts.cu
-@@ -559,16 +559,22 @@ extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_cl(cons
-     }
- }
- 
--// The mixed kernels' widths template: gate and up of a layer's K2-bit experts, the
--// tf_exl3_prompt_gu body with the fork's tgateup ground (the K2's tiles/lanes are
--// tgateup's own template work; the skip guard is the caller's — the _m kernels call
--// this after their other_width gate).
- template <int K2>
- __device__ __forceinline__ void prompt_gu(const half* __restrict__ Xg, const half* __restrict__ Xu,
-         const uint64_t* __restrict__ Tg, const uint64_t* __restrict__ Tu, const int* __restrict__ items, const int* __restrict__ counts,
-         const int* __restrict__ members, const half* __restrict__ svh_g, const half* __restrict__ svh_u, const half* __restrict__ suh_d,
-         half* __restrict__ xd, int K, int N, int xdiv, float limit, int act_mode, int skip) {
- 
-+    const int item = blockIdx.y;
-+    if (item >= counts[0]) return;
-+    const int e = items[3 * item];
-+    if (e == skip) return;
-+
-+    __shared__ __align__(16) unsigned char smem_raw[tsmem_bytes<K2>()];   // one buffer for either instantiation
-+    __shared__ int rows_sh[TPM];
-+    if (xdiv > 1) tgateup<TPM, K2>(Xg, Xu, Tg, Tu, items, counts, members, svh_g, svh_u, suh_d, xd, K, N, xdiv, limit, act_mode, smem_raw, rows_sh);
-+    else tgateup<2 * TPM, K2>(Xg, Xu, Tg, Tu, items, counts, members, svh_g, svh_u, suh_d, xd, K, N, 1, limit, act_mode, smem_raw, rows_sh);
-+}
- extern "C" __global__ void __launch_bounds__(256, 2) tf_exl3_prompt_down_mul1(const half* __restrict__ Xd, const uint64_t* __restrict__ Td,
-         const int* __restrict__ items, const int* __restrict__ counts, const int* __restrict__ members, const half* __restrict__ svh_d,
-         float* __restrict__ y, int K, int D, int skip) {

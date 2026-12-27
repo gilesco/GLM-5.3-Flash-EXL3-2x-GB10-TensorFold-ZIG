@@ -53,7 +53,7 @@ kernels, the request-start snapshots, TF_GLM_KEPT_SLOT). The round-trip:
 pristine v1.4.3 + the store = the compose tree, zero diffs.
 
 diff --git a/zig/kernels/cuda/glm_mm.cu b/zig/kernels/cuda/glm_mm.cu
-index e0824852a..57a1be185 100644
+index e0824852a8..57a1be1850 100644
 --- a/zig/kernels/cuda/glm_mm.cu
 +++ b/zig/kernels/cuda/glm_mm.cu
 @@ -56,6 +56,19 @@ __device__ __forceinline__ int frag_k(int lane, int v) {
@@ -269,7 +269,7 @@ index e0824852a..57a1be185 100644
  // -- tiling at load: ops.cu's packed rows and fp16 scales [N][K / 64] -> the tiled chunks and scales ---------------
  template <int BITS>
 diff --git a/zig/src/families/glm/cuda_mm.zig b/zig/src/families/glm/cuda_mm.zig
-index d1f8dfe11..2813eef9c 100644
+index d1f8dfe117..2813eef9c5 100644
 --- a/zig/src/families/glm/cuda_mm.zig
 +++ b/zig/src/families/glm/cuda_mm.zig
 @@ -38,9 +38,16 @@ pub const Packed = struct {
