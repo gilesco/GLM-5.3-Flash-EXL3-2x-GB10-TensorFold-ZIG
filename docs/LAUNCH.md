@@ -10483,3 +10483,46 @@ prompt chunks — the 58%-section target from the round-218 cont
 anatomy). The brief stages next sitting; the desk work (the
 tf_glm_topk per-row warp form, the select_group_rows=32 gate) is
 already mapped.
+
+## (round 221) OPVAL QUALIFIED AS A NO — THE PIECE COUNT'S DEFAULT
+## IS ALREADY THE OPTIMUM (2026-12-27, campaign-20261227-165729,
+## rc=0, all four arms measured; one prior void: the witness grep's
+## over-escaped pattern, fixed + relaunched same day)
+
+**The A/B/C** (TF_GLM_OVERLAP_PIECES 2 vs 3 vs 6; order-matched with
+the BASE bracket; the GRAPHS ground; the container-env arm witness
+green on all arms; the boot witness `80cc3802…` held on ALL FOUR
+arms — the exchange re-cut is BIT-NEUTRAL, the piece count doesn't
+move the greedy content):
+
+| Cell (tight-band) | base-first | pieces2 | pieces6 | base-last |
+|---|---:|---:|---:|---:|
+| pp d0 | 1,542 | **1,492 (−3.2%)** | **1,524 (−1.2%)** | 1,549 |
+| pp d8192 | 1,590 | **1,580 (−0.6%)** | **1,568 (−1.4%)** | 1,589 |
+| tg d0 (noisy) | 52.3 | 55.8 | 55.0 | 52.0 |
+
+**The reading**: both flips REGRESS prefill in the reliable
+instrument (the pp cells' band is 0.1-0.5% wide; both flips fall
+outside it, downward). The tg_d0 "gains" (+7%) ride cells whose
+BASE bracket itself spreads 15-21% (the documented restart-noise
+class) — not evidence. The kill criterion fired: **the lever records
+its NO; pieces=3 stands; the config default untouched; production
+never flipped.**
+
+**The value of the receipt**: the round-152 triage's "already-on
+upstream default" classification is now MEASURED, not assumed — the
+re-open's question (did the GRAPHS mode move the piece optimum?) is
+answered no, on the current base, with the order bracket.
+
+**The knob frontier closes**: the round-220 cont. scan's one live
+lever is measured. Every knob on the engine's env surface is now
+measured-closed, structurally dead on this line, or diagnostic —
+the next perf value on this line is ENGINE-side work (the multi-row
+top-k select for prompt chunks, lever 1 of the round-218-cont
+anatomy's ranked list).
+
+**The void note**: the first opval launch (campaign-164257, rc=2)
+died at the witness grep — the phase template carried a
+double-backslash + an extra open paren into the grep -E pattern
+("Unmatched ( or \("); fixed to knobs2's proven form, desk-tested
+both ways, relaunched. One void, one fix, one clean window.

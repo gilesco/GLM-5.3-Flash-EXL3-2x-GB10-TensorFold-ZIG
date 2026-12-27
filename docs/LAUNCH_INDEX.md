@@ -548,3 +548,4 @@
 | [(round 218 cont.) THE CLEAN PREFILL ANAT] (round 218 cont.) THE CLEAN PREFILL ANATOMY — THE PROMPT-TRACE | docs/LAUNCH.md | — | — |
 | [round 219] (round 219) CHUNK4096 — THREE VOIDED WINDOWS BEFORE THE FOURTH; THE | docs/LAUNCH.md | — | — |
 | [round 220] (round 220) CHUNK4096 QUALIFIED AS A NO — THE CHUNK DOUBLING | docs/LAUNCH.md | — | qualified |
+| [round 221] (round 221) OPVAL QUALIFIED AS A NO — THE PIECE COUNT'S DEFAULT | docs/LAUNCH.md | — | qualified |
