@@ -6236,6 +6236,7 @@ CEOF
 003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
 010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
 023-launchsync.patch,026-qkvbatch.patch"
+  qkv_arm() {
   S=$(date +%s)
   if restart DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
       PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
@@ -6283,6 +6284,8 @@ CEOF
     tail -6 "$LOG" | sed 's/^/  /' >> "$P"
     die "qkvval: the ON arm's serve refused"
   fi
+  }
+  qkv_arm
   touch "$OUT/.qkvval.done"
 fi
 
