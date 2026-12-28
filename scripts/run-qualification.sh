@@ -638,7 +638,7 @@ run_gates() {      # $1 tag (receipt file prefix), then the gated config's
   # campaign's version
   # wrongly compared two DIFFERENT prompts — turn 2 alone vs turn 1+2 —
   # unrunnable by design.)
-  if ! restart_fb "${GATES_CFG[@]}"; then
+  if ! restart_fb "${GATES_CFG[@]}" DRAFTS="${MUL1_DRAFTS:-1}"; then
     echo "- SKIP g3 resumed=fresh: server refused to start" >> "$P"
     return 1
   fi
