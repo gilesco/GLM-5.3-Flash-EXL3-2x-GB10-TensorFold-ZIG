@@ -316,7 +316,7 @@ index bc41efe66a..252eac58c9 100644
              },
 +            .exl3 => |w| { // mul1-tp: the head's own linear drafts
 +                const r = set.mul1 orelse return error.FormatNotLoaded;
-+                try r.run(stream, w, x, w.k, out, w.n, rows, false, false, false);
++                try r.run(stream, w, x, w.k, out, w.n, rows, false, false);
 +            },
          }
      }
