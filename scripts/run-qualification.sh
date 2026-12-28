@@ -6404,37 +6404,40 @@ if want boottest && ! phase_done boottest; then
 import json, os, sys
 n = int(os.environ["BM_VARIANT"])
 variants = {
-    1: ("prime (the green control)",
+    1: ("the bisect ~35 engine tokens (green if "
+        "boundary >34)",
+        "Remember these three codes: alpha, bravo, "
+        "charlie. Reply with exactly: codes noted. "
+        "calmly."),
+    2: ("the bisect ~37 engine tokens",
+        "Remember these three codes: alpha, bravo, "
+        "charlie. Reply with exactly: codes noted. "
+        "calmly quietly slowly."),
+    3: ("the bisect ~39 engine tokens",
+        "Remember these three codes: alpha, bravo, "
+        "charlie. Reply with exactly: codes noted. "
+        "calmly quietly slowly gently softly."),
+    4: ("the bisect ~41 engine tokens",
+        "Remember these three codes: alpha, bravo, "
+        "charlie. Reply with exactly: codes noted. "
+        "calmly quietly slowly gently softly briefly "
+        "neatly."),
+    5: ("T1 exact (the positive control)",
+        "Remember these three codes: alpha-7391, "
+        "bravo-2250, charlie-8118. Reply with exactly: "
+        "codes noted."),
+    6: ("T1 no digits (the green shape control, "
+        "33 total)",
+        "Remember these three codes: alpha, bravo, "
+        "charlie. Reply with exactly: codes noted."),
+    7: ("the bisect ~42 engine tokens",
+        "Remember these three codes: alpha, bravo, "
+        "charlie. Reply with exactly: codes noted. "
+        "calmly quietly slowly gently softly briefly "
+        "neatly proudly."),
+    8: ("prime (the green control)",
         "List the first eight prime numbers in order, "
         "comma separated, then state the sum."),
-    2: ("T1 exact (the positive control — kills)",
-        "Remember these three codes: alpha-7391, "
-        "bravo-2250, charlie-8118. Reply with exactly: "
-        "codes noted."),
-    3: ("LONG no digits (44 tokens, no hi-band ids)",
-        "List the first sixteen prime numbers in "
-        "order, comma separated, then state their "
-        "sum, and then explain briefly how you "
-        "computed the sum, listing every step of "
-        "your work along the way, no summarizing."),
-    4: ("T1 length, low-band digits 42 87 63",
-        "Remember these three codes: alpha-42, "
-        "bravo-87, charlie-63. Reply with exactly: "
-        "codes noted."),
-    5: ("T1 shape, letters instead of digits",
-        "Remember these three codes: alpha-abcd, "
-        "bravo-efgh, charlie-ijkl. Reply with exactly: "
-        "codes noted."),
-    6: ("bare four-digit strings (no sentence)",
-        "7391, 2250, 8118"),
-    7: ("T1 reordered (reply line first)",
-        "Reply with exactly: codes noted. Remember "
-        "these three codes: alpha-7391, bravo-2250, "
-        "charlie-8118."),
-    8: ("T1 exact again (kill repeatability)",
-        "Remember these three codes: alpha-7391, "
-        "bravo-2250, charlie-8118. Reply with exactly: "
-        "codes noted."),
 }
 label, text = variants[n]
 json.dump({"model": os.environ["SERVED_MODEL"],
