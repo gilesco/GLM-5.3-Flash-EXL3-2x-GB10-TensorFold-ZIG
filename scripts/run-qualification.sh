@@ -638,7 +638,8 @@ run_gates() {      # $1 tag (receipt file prefix), then the gated config's
   # campaign's version
   # wrongly compared two DIFFERENT prompts — turn 2 alone vs turn 1+2 —
   # unrunnable by design.)
-  if ! restart_fb "${GATES_CFG[@]}" DRAFTS="${MUL1_DRAFTS:-1}"; then
+  GATES_CFG+=("${CD_PAIRS[@]}" DRAFTS="${MUL1_DRAFTS:-1}")
+  if ! restart_fb "${GATES_CFG[@]}"; then
     echo "- SKIP g3 resumed=fresh: server refused to start" >> "$P"
     return 1
   fi
@@ -6153,11 +6154,17 @@ if want mul1val && ! phase_done mul1val; then
   echo "## the standing restart (the v1.4.10 engine + the carried" \
     "store)" >> "$P"
   S=$(date +%s)
+  CD_PAIRS=()
+  if [[ "${MUL1_CD:-0}" == 1 ]]; then
+    CD_PAIRS+=(CUDA_ENABLE_COREDUMP_ON_EXCEPTION=1 \
+      CUDA_COREDUMP_FILE=/tmp/tf-cd-%p)
+  fi
   if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
       DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
       PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
       TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
       TF_GLM_GRAPHS=${MUL1_GRAPHS:-1} TF_GLM_INDEX_SHARE=0 \
+      "${CD_PAIRS[@]}" \
       "PATCHES=$MUL1_PATCHES"; then
     echo "- load $(( $(date +%s) - S )) s (first load after prepare)" \
       >> "$P"
