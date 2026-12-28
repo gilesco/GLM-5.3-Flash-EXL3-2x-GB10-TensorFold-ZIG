@@ -6399,7 +6399,8 @@ if want boottest && ! phase_done boottest; then
       # control (T1 exact kills); variant 1 the green control.
       if [[ "${MUL1_BOOT_MATRIX:-0}" == 1 ]]; then
         MBF="$OUT/g-boot-matrix-$n.json"
-        BM_VARIANT="$n" python3 - "$MBF" <<'BMPY'
+        SERVED_MODEL="$SERVED_NAME" BM_VARIANT="$n" \
+          python3 - "$MBF" <<'BMPY'
 import json, os, sys
 n = int(os.environ["BM_VARIANT"])
 variants = {
