@@ -10955,3 +10955,54 @@ WORD probe — not a digit; the single-digit-only prompt; V8 prime
 padded) plus the desk read of the embed slice path on rank 1. The
 flip decision stays the user's.
 
+
+## (round 229) THE BOUNDARY NAMED, THEN THE ROUND REFRAMED: THE MUL1
+## PACK HAS NEVER PRODUCED A COHERENT TOKEN ON THIS LINE — THE GREEN
+## GATES COMPARED IDENTICAL GARBAGE (2026-12-28, campaigns
+## 163816→194450, the boundary chain + the production contrast)
+
+**The boundary chain (five windows):**
+- The length bisect: 30/33/35 green, 37/39 kill — the bracket
+  narrowed one rung at a time (35 green, 37 kill).
+- The 36 rung is DETERMINISTIC GARBAGE: "calmly quietly" at 36
+  produced byte-identical [gMASK]-fragment output across THREE
+  independent boots AND on GRAPHS=0 — the model computes wrong but
+  reproducibly.
+- The 2x2 {content} x {length}: both 37-token cells CRASH
+  (CudaContextLost, Xid-31, rank 1 dies) regardless of content;
+  both 36-token cells survive (one garbage, one all-reasoning).
+  LENGTH DOMINATES at the fatal boundary: 37 engine tokens is
+  fatal, 36 is corrupt-or-normal by content.
+- Graphs exonerated (the boundary reproduces on GRAPHS=0).
+
+**The reframing (the production contrast):** the desk-read of every
+saved response across all boundary windows found NO output ever
+contained "codes noted" — the prime control at 30 tokens, the 35
+rungs, ALL incoherent [gMASK] fragments. The four green gates
+compared identical garbage (the vacuous-gate class, again — the
+non-empty guard caught empties, not wrongs). Then production itself
+answered the SAME prompt on the SAME desk: TR3 returns
+"2, 3, 5, 7, 11, 13, 17, 19 … Sum: 77", coherent, finish=stop.
+
+**The verdict this forces:**
+1. The mul1 pack's serve has never emitted a truthful token on
+   this line. The corruption starts at token one, not at 36.
+2. The boundary (36/37) is where silent corruption escalates to
+   visible garbage (36) and to the CUDA illegal-address crash
+   (37) — an off-by-one class walking off an edge.
+3. The B1 flip evidence (the witness sha, the four green gates)
+   is INVALID at its root: equal-garbage comparisons. The flip
+   decision does NOT go to the user on this evidence.
+4. The pack itself serves green on stock ExLlamaV3 (the card's
+   own benchmarks) — the suspect is OUR PORT: the 028 member
+   stack (the sharded mul1 loader) or its interaction with the
+   packed-dense path. The hi-band-heavy garbage output fits a
+   broken head/embed read path.
+
+NEXT: the desk diff of the 028 members against the exllamav3
+reference loader for the mul1 head path (the .width/.svh/trellis
+read), and a TR3-vs-v2 SAME-SERVE comparison: the v2 pack run on
+ONE rank (TP=1) — if TP=1 serves green, the defect is the
+sharding; if TP=1 also garbles, the defect is the mul1 member
+set itself.
+
