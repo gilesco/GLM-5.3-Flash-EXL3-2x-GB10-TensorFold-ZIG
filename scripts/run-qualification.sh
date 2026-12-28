@@ -6391,6 +6391,67 @@ if want boottest && ! phase_done boottest; then
       if [[ "${MUL1_BOOT_DRAFTS:-1}" == 0 ]]; then
         BOOT_DRAFTS=(DRAFTS=0)
       fi
+            # MUL1_BOOT_MATRIX=1: one prompt variant per boot — the T1 request
+      # kills every serve on every boot (the round-228 receipt) while the
+      # prime prompt is green on every boot; these variants split WHICH
+      # part of T1's text is the trigger: the hyphens, the digits, the
+      # task shape, or the exact string. Variant 2 is the positive
+      # control (T1 exact kills); variant 1 the green control.
+      if [[ "${MUL1_BOOT_MATRIX:-0}" == 1 ]]; then
+        MBF="$OUT/g-boot-matrix-$n.json"
+        BM_VARIANT="$n" python3 - "$MBF" <<'BMPY'
+import json, os, sys
+n = int(os.environ["BM_VARIANT"])
+variants = {
+    1: ("prime (the green control)",
+        "List the first eight prime numbers in order, "
+        "comma separated, then state the sum."),
+    2: ("T1 exact (the positive control — kills)",
+        "Remember these three codes: alpha-7391, "
+        "bravo-2250, charlie-8118. Reply with exactly: "
+        "codes noted."),
+    3: ("T1 no digits",
+        "Remember these three codes: alpha, bravo, "
+        "charlie. Reply with exactly: codes noted."),
+    4: ("T1 digits, no hyphens",
+        "Remember these three codes: alpha 7391, "
+        "bravo 2250, charlie 8118. Reply with exactly: "
+        "codes noted."),
+    5: ("T1 other digits, hyphens kept",
+        "Remember these three codes: alpha-2468, "
+        "bravo-1357, charlie-9012. Reply with exactly: "
+        "codes noted."),
+    6: ("T1 digits first (hyphen flipped)",
+        "Remember these three codes: 7391-alpha, "
+        "2250-bravo, 8118-charlie. Reply with exactly: "
+        "codes noted."),
+    7: ("T2 alone (the second turn's prompt)",
+        "What were the three codes? Answer with just "
+        "the three codes, comma separated."),
+    8: ("prime padded long (length-matched to T1)",
+        "List the first sixteen prime numbers in order, "
+        "comma separated, then state their sum. Then "
+        "list them again in reverse order, comma "
+        "separated."),
+}
+label, text = variants[n]
+json.dump({"model": os.environ["SERVED_MODEL"],
+           "messages": [{"role": "user", "content": text}],
+           "temperature": 0, "max_tokens": 512},
+          open(sys.argv[1], "w"))
+BMPY
+        RC=0
+        chat "$MBF" > "$OUT/g-boot-matrix-$n-resp" || RC=$?
+        MB=$(content_of "$OUT/g-boot-matrix-$n-resp")
+        DL=$(docker logs "$CONTAINER_NAME" 2>&1 | tail -c 3000 \
+          | grep -oE "done chatcmpl-[a-f0-9]+ prompt=[0-9]+" \
+          | tail -1 | grep -oE "prompt=[0-9]+")
+        XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
+        echo "- boot $n: variant $n: rc=$RC" \
+          "${DL:-no-done-line}" \
+          "content '${MB:0:32}' Xid total $XS" >> "$P"
+        rm -f "$MBF"
+      fi
       # MUL1_BOOT_SEQ=1: the full g3 gate sequence after each smoke
       # (turn1 -> conv -> conv) — the kept-state/resume path is the one
       # structural difference left between the green boottest arms and
