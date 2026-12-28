@@ -6378,7 +6378,8 @@ if want mul1tp1 && ! phase_done mul1tp1; then
         4) L="T1 exact 44 (the original kill prompt)";;
       esac
       MBF="$OUT/mul1tp1-$i.json"
-      BM_VARIANT="$i" python3 - "$MBF" <<'T1PY'
+      SERVED_MODEL="$SERVED_NAME" BM_VARIANT="$i" \
+        python3 - "$MBF" <<'T1PY'
 import json, os, sys
 i = int(os.environ["BM_VARIANT"])
 prompts = {
@@ -6404,7 +6405,10 @@ T1PY
       chat "$MBF" > "$OUT/mul1tp1-$i-resp" || RC=$?
       python3 - "$OUT/mul1tp1-$i-resp" "$i" "$L" "$RC" >> "$P" <<'RSPY'
 import json, sys
-d = json.load(open(sys.argv[1]))
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    d = {"error": {"message": "unreadable/empty response"}}
 rc = sys.argv[4]
 if "error" in d:
     print(f"- probe {sys.argv[2]} ({sys.argv[3]}): rc={rc} "
