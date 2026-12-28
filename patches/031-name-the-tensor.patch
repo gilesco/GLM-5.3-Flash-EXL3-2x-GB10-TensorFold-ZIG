@@ -1,0 +1,41 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-diagnostics: a load refusal names the last tensor it
+ read — the silent UnexpectedTensor class ends here
+
+PROVENANCE: this line's lever, 2026-12-28, on the v1.5.0 re-anchor.
+The v2-4bpw pack refused UnexpectedTensor on BOTH ranks with no log
+line between "entering weights" and the refusal (campaigns 032259,
+043110, 053117): the loader's errdefer chain swallows the name and
+the engine prints only the error tag. Members 029 (the f16 widen in
+Loader.add) and 030 (f16 reads as the bf16 format at both validators)
+covered every silent raise the desk walk could name — yet the
+refusal recurs, timing-dependent on which rank fails first.
+
+THE FIX IS DIAGNOSTIC ONLY: weights.load gains an errdefer that
+logs the loader's last-read tensor name before the error escapes.
+The Loader already tracks L.last (the name L.get stored) for
+exactly this contract — line 201's InexactBf16 message uses it —
+but the silent raises elsewhere (the dtype gates, the shape
+checks, the readers) escape without it. One errdefer at the top of
+load() covers every exit: the next window's refusal NAMES its
+tensor, and the round-225 process rule (grep the raise sites BEFORE
+the next window) becomes mechanical.
+
+No behavior changes: the log fires only on the error path.
+
+OWNER: this line; STATUS: the diagnostic member — expected to ride
+every future v2-pack window until the pack loads clean, then retire.
+\ndiff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
+index 599c98528c..c9b6d6b610 100644
+--- a/zig/src/families/glm/cuda_weights.zig
++++ b/zig/src/families/glm/cuda_weights.zig
+@@ -498,6 +498,9 @@ pub fn load(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, stream: c
+     var L: Loader = .{ .gpa = gpa, .d = d, .stream = stream, .pack_dense = tools.pack_dense, .tools = tools, .w = &w, .ck = &ck, .prefix = prefix };
+     defer L.host.deinit(gpa);
+     defer L.staging.deinit();
++    // diagnostics: a refused load names the last tensor it read (the
++    // silent dtype/shape gates escape without a name otherwise).
++    errdefer std.log.err("weights.load refused after reading {s}", .{L.last});
+     var recipes = try formats.readRecipes(gpa, io, dir);
+     defer if (recipes) |*r| r.deinit();
+     if (recipes) |*r| L.recipes = recipeTable(r);
