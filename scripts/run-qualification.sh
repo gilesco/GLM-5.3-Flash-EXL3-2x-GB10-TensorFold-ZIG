@@ -99,7 +99,11 @@ LOG="$OUT/campaign.log"
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$LOG"; }
 phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val}"
+# the dispatch table: every phase name `want` may request. boottest rides
+# the same table (round 227: the 4th-boot discriminator). One line: the
+# guard's phase-name check parses it whole (the round-150 ratchet
+# grandfathered its length; the line count does not grow).
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val boottest}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
@@ -6341,6 +6345,37 @@ except Exception as e:
     "kept/resumed and refused 0" >> "$P" || true
   touch "$OUT/.mul1val.done"
 fi
+
+# boottest: N restarts of the mul1 stack with a smoke each — the
+# 4th-boot CudaContextLost discriminator (round 227). MUL1_BOOT_N=4.
+if want boottest && ! phase_done boottest; then
+  P="$OUT/boottest.md"
+  echo "# boottest: the mul1 pack restarted MUL1_BOOT_N=" \
+    "${MUL1_BOOT_N:-4} times (one smoke each; no battery)" >> "$P"
+  n=0
+  while [ "$n" -lt "${MUL1_BOOT_N:-4}" ]; do
+    n=$((n + 1))
+    S=$(date +%s)
+    if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
+        DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+        TF_GLM_GRAPHS=${MUL1_GRAPHS:-1} TF_GLM_INDEX_SHARE=0 \
+        "${CD_PAIRS[@]}" \
+        "PATCHES=$MUL1_PATCHES"; then
+      echo "- boot $n: up in $(( $(date +%s) - S )) s" >> "$P"
+      SM=$(docker logs "$CONTAINER_NAME" 2>&1 | tail -c 4000 \
+        | grep -cE "error" || true)
+      echo "- boot $n: $SM error line(s) in the serve log" >> "$P"
+      XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
+      echo "- boot $n: dmesg Xid total: $XS" >> "$P"
+    else
+      echo "- boot $n: REFUSED" >> "$P"
+      break
+    fi
+  done
+fi
+
 
 if want opval && ! phase_done opval; then
   log "=== opval (the knob scan's one live lever: TF_GLM_OVERLAP_PIECES"
