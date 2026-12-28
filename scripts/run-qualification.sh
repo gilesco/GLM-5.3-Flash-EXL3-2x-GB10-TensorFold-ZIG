@@ -6369,7 +6369,7 @@ if want boottest && ! phase_done boottest; then
         PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
         TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
         TF_GLM_GRAPHS=${MUL1_GRAPHS:-1} TF_GLM_INDEX_SHARE=0 \
-        "${CD_PAIRS[@]}" \
+        "${CD_PAIRS[@]}" "${BOOT_DRAFTS[@]}" \
         "PATCHES=$MUL1_PATCHES"; then
       echo "- boot $n: up in $(( $(date +%s) - S )) s" >> "$P"
       SM=$(docker logs "$CONTAINER_NAME" 2>&1 | tail -c 4000 \
@@ -6381,6 +6381,13 @@ if want boottest && ! phase_done boottest; then
       # smoke race and the boot count in one receipt (the g3 fault's
       # remaining discriminating variables; round 227 cont.).
       if [[ "${MUL1_BOOT_CHAT:-0}" == 1 ]]; then
+    # MUL1_BOOT_DRAFTS: DRAFTS=0 on the boot-test arms too (the g3 arm's
+    # config; the fault's last discriminating variable vs the green
+    # boottest: DRAFTS on the 4th boot).
+    BOOT_DRAFTS=""
+    if [[ "${MUL1_BOOT_DRAFTS:-1}" == 0 ]]; then
+      BOOT_DRAFTS=(DRAFTS=0)
+    fi
         CH=$(mktemp)
         SERVED_MODEL="$SERVED_NAME" python3 - "$CH" <<'CHPY'
 import json, os, sys
