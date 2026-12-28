@@ -6404,25 +6404,37 @@ if want boottest && ! phase_done boottest; then
 import json, os, sys
 n = int(os.environ["BM_VARIANT"])
 variants = {
-    1: ("hi-band WORD mid-sentence: ' Turing'",
-        "The mathematician Turing once wrote."),
-    2: ("hi-band WORD mid-sentence: ' Nope'",
-        "The answer was simply Nope today."),
-    3: ("LOW-band digits 1-8 (green control)",
-        "Count up: 1, 2, 3, 4, 5, 6, 7, 8. Then stop."),
-    4: ("hi-band digits '39 225 11' alone",
-        "39, 225, 11"),
-    5: ("prime (the green control)",
+    1: ("prime (the green control)",
         "List the first eight prime numbers in order, "
         "comma separated, then state the sum."),
-    6: ("T1 exact (the positive control — kills)",
+    2: ("T1 exact (the positive control — kills)",
         "Remember these three codes: alpha-7391, "
         "bravo-2250, charlie-8118. Reply with exactly: "
         "codes noted."),
-    7: ("single hi-band digit '11' alone",
-        "11"),
-    8: ("single low-band digit '7' alone",
-        "7"),
+    3: ("LONG no digits (44 tokens, no hi-band ids)",
+        "List the first sixteen prime numbers in "
+        "order, comma separated, then state their "
+        "sum, and then explain briefly how you "
+        "computed the sum, listing every step of "
+        "your work along the way, no summarizing."),
+    4: ("T1 length, low-band digits 42 87 63",
+        "Remember these three codes: alpha-42, "
+        "bravo-87, charlie-63. Reply with exactly: "
+        "codes noted."),
+    5: ("T1 shape, letters instead of digits",
+        "Remember these three codes: alpha-abcd, "
+        "bravo-efgh, charlie-ijkl. Reply with exactly: "
+        "codes noted."),
+    6: ("bare four-digit strings (no sentence)",
+        "7391, 2250, 8118"),
+    7: ("T1 reordered (reply line first)",
+        "Reply with exactly: codes noted. Remember "
+        "these three codes: alpha-7391, bravo-2250, "
+        "charlie-8118."),
+    8: ("T1 exact again (kill repeatability)",
+        "Remember these three codes: alpha-7391, "
+        "bravo-2250, charlie-8118. Reply with exactly: "
+        "codes noted."),
 }
 label, text = variants[n]
 json.dump({"model": os.environ["SERVED_MODEL"],
