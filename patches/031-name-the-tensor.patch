@@ -25,7 +25,8 @@ No behavior changes: the log fires only on the error path.
 
 OWNER: this line; STATUS: the diagnostic member — expected to ride
 every future v2-pack window until the pack loads clean, then retire.
-\ndiff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
+
+diff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
 index 599c98528c..c9b6d6b610 100644
 --- a/zig/src/families/glm/cuda_weights.zig
 +++ b/zig/src/families/glm/cuda_weights.zig

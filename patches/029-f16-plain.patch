@@ -34,8 +34,9 @@ the dtype doc line on add() updates to say what it now converts.
 OWNER: this line; STATUS: the v2 pack's admission member — measured
 by the mul1val battery's §2 gates (the v2 arm vs ITSELF: the bit
 safety across restarts) against the opval BASE value ground.
-\ndiff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
-index 599c98528c..c5e20e253f 100644
+
+diff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
+index 599c98528c..c9155bccaf 100644
 --- a/zig/src/families/glm/cuda_weights.zig
 +++ b/zig/src/families/glm/cuda_weights.zig
 @@ -179,7 +179,7 @@ const Loader = struct {

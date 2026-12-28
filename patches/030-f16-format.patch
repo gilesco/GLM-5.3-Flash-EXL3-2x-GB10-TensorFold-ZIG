@@ -33,7 +33,8 @@ where TR3 stores BF16; 0 inexact values; the load then proceeds.
 
 OWNER: this line; STATUS: the v2 pack's admission member — measured
 by the mul1val battery's §2 gates against the opval BASE ground.
-\ndiff --git a/zig/src/families/glm/cuda_formats.zig b/zig/src/families/glm/cuda_formats.zig
+
+diff --git a/zig/src/families/glm/cuda_formats.zig b/zig/src/families/glm/cuda_formats.zig
 index 689fc98f3e..be7f98b43f 100644
 --- a/zig/src/families/glm/cuda_formats.zig
 +++ b/zig/src/families/glm/cuda_formats.zig
