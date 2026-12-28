@@ -6404,26 +6404,27 @@ if want boottest && ! phase_done boottest; then
 import json, os, sys
 n = int(os.environ["BM_VARIANT"])
 variants = {
-    1: ("36 tokens on GRAPHS=0 (the garbage rung "
-        "eager)",
+    1: ("36 CORRUPT-content control (calmly "
+        "quietly — expect the garbage)",
         "Remember these three codes: alpha, bravo, "
         "charlie. Reply with exactly: codes noted. "
         "calmly quietly."),
-    2: ("37 tokens on GRAPHS=0 (the kill rung "
-        "eager)",
+    2: ("37 CLEAN-content (softly proudly "
+        "slowly — the decisive cell: content vs "
+        "length at the crash rung)",
         "Remember these three codes: alpha, bravo, "
         "charlie. Reply with exactly: codes noted. "
-        "calmly quietly slowly."),
-    3: ("36 tokens, different words (is the "
-        "garbage content-dependent?)",
+        "softly proudly slowly."),
+    3: ("36 CLEAN-content control (softly "
+        "proudly — expect normal)",
         "Remember these three codes: alpha, bravo, "
         "charlie. Reply with exactly: codes noted. "
         "softly proudly."),
-    4: ("35 tokens on GRAPHS=0 (the green rung "
-        "eager)",
+    4: ("37 CORRUPT-content control (calmly "
+        "quietly slowly — expect the crash)",
         "Remember these three codes: alpha, bravo, "
         "charlie. Reply with exactly: codes noted. "
-        "calmly."),
+        "calmly quietly slowly."),
 }
 label, text = variants[n]
 json.dump({"model": os.environ["SERVED_MODEL"],
