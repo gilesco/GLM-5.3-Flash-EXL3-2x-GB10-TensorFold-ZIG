@@ -11006,3 +11006,41 @@ ONE rank (TP=1) — if TP=1 serves green, the defect is the
 sharding; if TP=1 also garbles, the defect is the mul1 member
 set itself.
 
+
+## (round 230) THE TP=1 DISCRIMINATOR: THE SHARDING IS EXONERATED —
+## THE CORRUPTION IS IN THE MUL1 FORWARD ITSELF (campaign 202337,
+## plus the 200723 void on the way)
+
+**The void first:** 200723 rc=1 — the T1PY builder heredoc read
+SERVED_MODEL but only BM_VARIANT was prefixed on the invocation;
+the SECOND burn of this exact defect class (174037 was the first).
+Fixed + the RSPY reader hardened against unreadable responses.
+
+**The decisive receipt (202337, TP=1, DRAFTS=0, up in 75 s):**
+
+| Probe | Prompt | Result |
+| --- | --- | --- |
+| 1 | prime 30 (production-correct control) | rc=0 **GARBAGE** (empty content) |
+| 2 | boundary 36 "calmly quietly" | rc=0 **the SAME garbage** as TP=2 (`antsorboth. |[gMASK]…`) |
+| 3 | boundary 37 | rc=52 — **the crash reproduces on ONE rank** |
+| 4 | T1 exact 44 | rc=7 — died |
+
+**The verdict: member 028's sharding is EXONERATED.** The corruption
+and the 37-token crash reproduce identically without any sharding.
+The defect is in the mul1 FORWARD ITSELF — the member set's kernels
+(the .width slice from 033, the f16 format from 029/030, the packed
+dense path), not how the weights split. The TP=2 boundary arithmetic
+(36 garbage / 37 crash) is rank-independent.
+
+**The suspects now, in order:**
+1. The mul1 head path (the .exl3 head from member 028; the
+   lm_head.mul1/trellis read) — the hi-band-heavy garbage output.
+2. The f16 plain-tensor members (029/030) — the Loader.add widening.
+3. The dense .width member (033) — the rank slice on the packed
+   dense weights.
+
+The bisect instrument: the member stack is modular — a window
+serving with 027+028-only (no 029-034) and the same probes narrows
+the member. NEXT: the member-bisect matrix (the full stack vs
+027+028 vs no-mul1-members), one serve each, the prime + T1 probes.
+

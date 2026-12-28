@@ -103,7 +103,7 @@ phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 # the same table (round 227: the 4th-boot discriminator). One line: the
 # guard's phase-name check parses it whole (the round-150 ratchet
 # grandfathered its length; the line count does not grow).
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val boottest mul1tp1}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val boottest mul1tp1 mul1members}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
@@ -6429,6 +6429,101 @@ RSPY
   fi
   touch "$OUT/.mul1tp1.done"
 fi
+# mul1members: the member bisect — the full 028-era member stack vs
+# 027+028-only vs no-mul1-extensions, one serve each, the prime
+# control + T1 probes per serve (round 230; the corruption is in the
+# mul1 forward itself, TP exonerated). MUL1_MEMBERS=1 opts in.
+if want mul1members && ! phase_done mul1members; then
+  P="$OUT/mul1members.md"
+  echo "# mul1members: the member bisect — which member corrupts?" \
+    >> "$P"
+  BASE_MEMBERS="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch"
+  declare -a SETS=() LABELS=()
+  SETS+=("$BASE_MEMBERS,027-admit-mul1.patch,028-mul1-tp.patch")
+  LABELS+=("027+028 (the sharded loader, no f16/width members)")
+  SETS+=("$BASE_MEMBERS,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch,030-f16-format.patch")
+  LABELS+=("027+028+029+030 (+the f16 plain/format members)")
+  SETS+=("$BASE_MEMBERS,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch,030-f16-format.patch,\
+031-name-the-tensor.patch,032-name-the-shape.patch")
+  LABELS+=("027-032 (+the naming diagnostics)")
+  SETS+=("$BASE_MEMBERS,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch,030-f16-format.patch,\
+031-name-the-tensor.patch,032-name-the-shape.patch,\
+033-dense-width.patch,034-draft-set-mul1.patch")
+  LABELS+=("027-034 (the full stack — the known-garbage control)")
+  s=0
+  for SET in "${SETS[@]}"; do
+    s=$((s+1))
+    L="${LABELS[$((s-1))]}"
+    echo "- serve $s: $L" >> "$P"
+    S=$(date +%s)
+    if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
+        DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+        PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+        TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+        TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 DRAFTS=0 \
+        "PATCHES=$SET"; then
+      echo "  - up in $(( $(date +%s) - S )) s" >> "$P"
+      for i in 1 2; do
+        case $i in
+          1) LP="prime 30";;
+          2) LP="T1 exact 44";;
+        esac
+        MBF="$OUT/mul1members-$s-$i.json"
+        SERVED_MODEL="$SERVED_NAME" PROBE="$i" \
+          python3 - "$MBF" <<'MPY'
+import json, os, sys
+p = int(os.environ["PROBE"])
+prompts = {
+    1: "List the first eight prime numbers in order, "
+       "comma separated, then state the sum.",
+    2: "Remember these three codes: alpha-7391, "
+       "bravo-2250, charlie-8118. Reply with exactly: "
+       "codes noted.",
+}
+json.dump({"model": os.environ["SERVED_MODEL"],
+           "messages": [{"role": "user",
+                         "content": prompts[p]}],
+           "temperature": 0, "max_tokens": 512},
+          open(sys.argv[1], "w"))
+MPY
+        RC=0
+        chat "$MBF" > "$OUT/mul1members-$s-$i-resp" || RC=$?
+        python3 - "$OUT/mul1members-$s-$i-resp" "$s" "$i" \
+          "$LP" "$RC" >> "$P" <<'MRPY'
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception:
+    d = {"error": {"message": "unreadable/empty response"}}
+if "error" in d:
+    print(f"  - serve {sys.argv[2]} probe {sys.argv[3]} "
+          f"({sys.argv[4]}): rc={sys.argv[5]} ERROR "
+          f"{d['error']['message'][:40]}")
+else:
+    m = d["choices"][0]["message"]
+    c = m.get("content") or ""
+    r = m.get("reasoning_content") or ""
+    hit = "codes noted" in c or "codes noted" in r
+    prime = "77" in c or "77" in r
+    mark = ("COHERENT" if (hit or prime) else "GARBAGE")
+    print(f"  - serve {sys.argv[2]} probe {sys.argv[3]} "
+          f"({sys.argv[4]}): rc={sys.argv[5]} {mark} "
+          f"content[:50]={repr(c[:50])}")
+MRPY
+      done
+    else
+      echo "  - serve $s REFUSED" >> "$P"
+    fi
+  done
+  touch "$OUT/.mul1members.done"
+fi
+
 
 if want boottest && ! phase_done boottest; then
   P="$OUT/boottest.md"

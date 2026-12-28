@@ -559,3 +559,4 @@
 | [round 227] (round 227) THE BOOT-TEST CHAIN + THE T1 REQUEST ARRIVES ON BOOT #1 | docs/LAUNCH.md | — | — |
 | [round 228] (round 228) THE VARIANT MATRIX: THE PROMPT'S TOKEN BAND IS THE | docs/LAUNCH.md | — | — |
 | [round 229] (round 229) THE BOUNDARY NAMED, THEN THE ROUND REFRAMED: THE MUL1 | docs/LAUNCH.md | — | — |
+| [round 230] (round 230) THE TP=1 DISCRIMINATOR: THE SHARDING IS EXONERATED — | docs/LAUNCH.md | — | — |
