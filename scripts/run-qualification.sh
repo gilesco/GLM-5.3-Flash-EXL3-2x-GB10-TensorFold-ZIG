@@ -6372,11 +6372,25 @@ if want boottest && ! phase_done boottest; then
         "${CD_PAIRS[@]}" "${BOOT_DRAFTS[@]}" \
         "PATCHES=$MUL1_PATCHES"; then
       echo "- boot $n: up in $(( $(date +%s) - S )) s" >> "$P"
+      # the round-181 class: verify the env on the RUNNING container,
+      # not the config files (a knob can read fine and forward nowhere).
+      DV=$(docker inspect "$CONTAINER_NAME" --format '{{json .Config.Env}}' \
+        2>/dev/null | grep -oE '"DRAFTS=[01]"' || true)
+      echo "- boot $n: the container env DRAFTS: ${DV:-unset}" >> "$P"
       SM=$(docker logs "$CONTAINER_NAME" 2>&1 | tail -c 4000 \
         | grep -cE "error" || true)
       echo "- boot $n: $SM error line(s) in the serve log" >> "$P"
       XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
       echo "- boot $n: dmesg Xid total: $XS" >> "$P"
+      # MUL1_BOOT_DRAFTS: DRAFTS=0 on the boot-test arms too — declared
+      # HERE, before the seq/chat branch fork: the round-228 relaunch ran
+      # DRAFTS=1 by accident because the declaration sat inside the
+      # MUL1_BOOT_CHAT elif branch, which MUL1_BOOT_SEQ windows never
+      # execute (the dflash2: 512-rounds lines in rank 1's log proved it).
+      BOOT_DRAFTS=""
+      if [[ "${MUL1_BOOT_DRAFTS:-1}" == 0 ]]; then
+        BOOT_DRAFTS=(DRAFTS=0)
+      fi
       # MUL1_BOOT_SEQ=1: the full g3 gate sequence after each smoke
       # (turn1 -> conv -> conv) — the kept-state/resume path is the one
       # structural difference left between the green boottest arms and
@@ -6397,7 +6411,9 @@ json.dump({"model": os.environ["SERVED_MODEL"],
            "temperature": 0, "max_tokens": 1024},
           open(f"{sys.argv[1]}/g-boot-seq-turn1.json", "w"))
 SEQ1
-        chat "$OUT/g-boot-seq-turn1.json" > "$OUT/g-boot-seq-turn1-resp"
+        RC=0
+        chat "$OUT/g-boot-seq-turn1.json" > "$OUT/g-boot-seq-turn1-resp" \
+          || RC=$?
         R1=$(content_of "$OUT/g-boot-seq-turn1-resp")
         SERVED_MODEL="$SERVED_NAME" T1="$T1" T2="$T2" R1="$R1" \
           python3 - "$OUT" <<'SEQ2'
@@ -6409,12 +6425,17 @@ json.dump({"model": os.environ["SERVED_MODEL"], "messages": msgs,
            "temperature": 0, "max_tokens": 1024},
           open(f"{sys.argv[1]}/g-boot-seq-conv.json", "w"))
 SEQ2
-        chat "$OUT/g-boot-seq-conv.json" > "$OUT/g-boot-seq-computed"
-        chat "$OUT/g-boot-seq-conv.json" > "$OUT/g-boot-seq-cached"
+        RC2=0
+        chat "$OUT/g-boot-seq-conv.json" > "$OUT/g-boot-seq-computed" \
+          || RC2=$?
+        RC3=0
+        chat "$OUT/g-boot-seq-conv.json" > "$OUT/g-boot-seq-cached" \
+          || RC3=$?
         C=$(content_of "$OUT/g-boot-seq-computed")
         D=$(content_of "$OUT/g-boot-seq-cached")
-        echo "- boot $n: the g3 sequence: turn1 '${R1:0:24}'" \
-          "computed '${C:0:24}' cached '${D:0:24}'" >> "$P"
+        echo "- boot $n: the g3 sequence (rcs $RC/$RC2/$RC3):" \
+          "turn1 '${R1:0:24}' computed '${C:0:24}'" \
+          "cached '${D:0:24}'" >> "$P"
         if [[ -z "$R1" || -z "$C" || -z "$D" ]]; then
           echo "- boot $n: the g3 sequence INCOMPLETE" \
             "(an empty response — the arm's fault signature)" >> "$P"
@@ -6422,13 +6443,6 @@ SEQ2
         XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
         echo "- boot $n: dmesg Xid total after the seq: $XS" >> "$P"
       elif [[ "${MUL1_BOOT_CHAT:-0}" == 1 ]]; then
-    # MUL1_BOOT_DRAFTS: DRAFTS=0 on the boot-test arms too (the g3 arm's
-    # config; the fault's last discriminating variable vs the green
-    # boottest: DRAFTS on the 4th boot).
-    BOOT_DRAFTS=""
-    if [[ "${MUL1_BOOT_DRAFTS:-1}" == 0 ]]; then
-      BOOT_DRAFTS=(DRAFTS=0)
-    fi
         CH=$(mktemp)
         SERVED_MODEL="$SERVED_NAME" python3 - "$CH" <<'CHPY'
 import json, os, sys

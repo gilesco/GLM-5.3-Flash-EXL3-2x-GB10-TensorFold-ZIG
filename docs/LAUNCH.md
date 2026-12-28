@@ -10846,3 +10846,49 @@ variables. The next move (the multi-request gate sequence as the
 remaining structural difference, or the arm-reorder test) is staged as
 the round-228 window.
 
+
+## (round 227) THE BOOT-TEST CHAIN + THE T1 REQUEST ARRIVES ON BOOT #1
+## AND THE SERVE DIES — THE BOOT-POSITION THEORY DIES WITH IT
+## (2026-12-28, campaigns 151303/152056/153627/155615/163816/165221)
+
+**The boottest chain (three green receipts):**
+- 152056 (pure boots ×4, no battery): Xid-free, all four boots green.
+- 153627 (boots + one prime chat after each smoke): Xid-free ×4 — the
+  request-after-smoke race is dead.
+- 155615 (boots + prime chat + DRAFTS=0): Xid-free ×4 — the
+  4th-boot × DRAFTS=0 class is dead.
+
+**Two voids on the round's own phase edits:**
+- 163816 rc=127: the MUL1_BOOT_SEQ strings were written Python-style
+  (`T1="…" \ "…"` — bash has no implicit join across a backslash); the
+  second fragment executed as a command. Fixed with `+=`.
+- 165221 rc=52: the T1 request fired at boot #1 and rank 1 died
+  CudaContextLost ~0.15 s after its arrival (the Xid-31 at :47 during
+  the smoke's final windows, the done at :49.799, rank 0's pass-on at
+  :49.944); curl got an empty reply (exit 52) and the un-hardened
+  `chat` call killed the phase under set -e. ALSO: the window ran
+  DRAFTS=1 BY ACCIDENT — the BOOT_DRAFTS declaration sat inside the
+  MUL1_BOOT_CHAT elif branch, which MUL1_BOOT_SEQ windows never
+  execute (the dflash2: 512-rounds lines in rank 1's log prove DRAFTS
+  ran); the intended DRAFTS=0 test did not run.
+
+**Why the void is the discovery:** the T1 request (the g3 gate's
+turn-1 prompt, "Remember these three codes: alpha-7391, bravo-2250,
+charlie-8118…", 44 tokens) is present in EVERY faulting window and
+absent from every green one. The green windows' post-smoke chats were
+all the prime prompt (~30 tokens). The g3 arm's position (the 4th
+restart) was a red herring — the battery order just placed the FIRST
+T1 request on the 4th boot. The fault follows the request, not the
+boot.
+
+**The DRAFTS plumbing defect is the round-181 class** (the knob must be
+verified against the container's env, not the config files) — recorded
+in the verify-shell-config-edits lessons log.
+
+NEXT: the boot ladder fires the known-green prime control, a
+long-benign probe (the length-vs-content cut), and the exact T1
+sequence on every boot — the first arm that kills the serve names the
+trigger. Every chat hardened (`|| true` + the rc captured); the serve
+env verified by docker inspect per boot; the worker's dmesg counted
+beside the head's.
+
