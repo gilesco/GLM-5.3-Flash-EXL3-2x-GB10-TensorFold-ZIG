@@ -1,0 +1,275 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-mul1-tp: the mul1 loader shards its projections like the
+ mcg path — the TP=2 gate lifts
+
+PROVENANCE: this line's lever, 2026-12-28, on the v1.5.0 re-anchor.
+The B1 scoping (round 224): Mul1NeedsSingleRank exists because
+mul1.single loads COMPLETE projections — the qkv, the o_proj, the
+dense MLP's gate/up/down, the shared experts, the head — while the
+engine's consumers expect the RANK's slice (the qkv's r.run writes
+s.p[0..matWidth], matWidth = the rank's heads; the non-mul1 path
+rows/cols-shards every one of these). The cut precedent is IN OUR
+TREE: exl3.loadAs's tile loop (cuda_exl3.zig:182+) cuts the mul1
+experts' trellises [k/16][n/16][last] at 128-aligned tile
+boundaries and slices suh/svh — the same layout, the same scales.
+
+THE CUT TABLE (each matches its non-mul1 counterpart exactly):
+  qkv     n-cut, THREE pieces (the [q|k|v] segments' per-head rows;
+          the rank owns heads [h.lo..h.hi) of EACH segment), suh
+          whole, svh per-piece concat
+  o       k-cut (the rank's heads' input rows), suh cut, svh whole
+  gate/up n-cut (the rank's intermediate rows), suh whole, svh cut
+  down    k-cut (the rank's intermediate cols), suh cut, svh whole
+  shared  same as gate/up/down
+  head    n-cut (the rank's vocab rows), suh whole, svh cut
+
+THE MEMBERSHIP: the head at 154,880 vocab rows: the n-cut at 128
+alignment: 154880/2 = 77440 = 605 tiles — clean. The kda heads:
+64 total, 32 a rank, dk=128: the per-segment slice 4096 = 32 tiles.
+
+THE RISK: the trellis cut is byte-exact tile arithmetic (the same
+code shape as loadAs's); a wrong offset moves BITS — the witness
+gate (the v2 arm's own greedy sha vs ITSELF across restarts, the
+packval pattern) plus the engine's own checkpoint digest
+(ranks.Fingerprint's checkpoint hash covers the load).
+
+OWNER: this line; STATUS: the lever measured by the mul1val battery
+(the v2-4bpw arm vs the standing TR3 ground; the §2 gates).
+
+diff --git a/zig/src/families/glm/cuda_dsa_load.zig b/zig/src/families/glm/cuda_dsa_load.zig
+index 10fff58dc9..81d5aa348d 100644
+--- a/zig/src/families/glm/cuda_dsa_load.zig
++++ b/zig/src/families/glm/cuda_dsa_load.zig
+@@ -51,13 +51,14 @@ pub fn dsa(L: anytype, i: u32) !dsa_block.Layer {
+     const ps: ?shard.Span = if (columns) try shard.Share.outputColumns(c.q_lora + c.latentRow(), L.w.share.rank, L.w.share.world) else null;
+     var proj_parts: [2]formats.Part = undefined;
+     const proj_count = projectionParts(ps, c.q_lora, &proj_parts);
+-    const proj = if (c.exl3_mul1 and ps == null) try mul1.pair(L, "layers.{d}.self_attn.q_a_proj", "layers.{d}.self_attn.kv_a_proj_with_mqa", .{i}, c.hidden, c.q_lora, c.kv_lora) else try formats.cutProj(L, L.prefix, i, proj_parts[0..proj_count], if (ps != null) split_wants else wants, "layers.{d}.dsa.proj");
++    const proj = if (c.exl3_mul1 and ps == null) try mul1.pair(L, "layers.{d}.self_attn.q_a_proj", "layers.{d}.self_attn.kv_a_proj_with_mqa", .{i}, c.hidden, c.q_lora, c.kv_lora, null) else try formats.cutProj(L, L.prefix, i, proj_parts[0..proj_count], if (ps != null) split_wants else wants, "layers.{d}.dsa.proj");
+     try L.whole(try L.get("layers.{d}.self_attn.q_a_layernorm.weight", .{i}), .bf16);
+     const q_norm = try L.put("layers.{d}.dsa.q_norm", .{i});
+     try L.whole(try L.get("layers.{d}.self_attn.kv_a_layernorm.weight", .{i}), .bf16);
+     const kv_norm = try L.put("layers.{d}.dsa.kv_norm", .{i});
+     const qh = qk + c.rope; // a q head's rows: its latent-path dims, then its roped ones
+-    const q_b: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.q_b_proj", .{i}, c.q_lora, c.mla_heads * qh) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.q_b_proj", .rows = .{ h.lo * qh, h.hi * qh } }}, wants, "layers.{d}.dsa.q_b");
++    const qh_spans = [_][2]usize{ .{ h.lo * qh, h.hi * qh } };
++    const q_b: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.q_b_proj", .{i}, c.q_lora, c.mla_heads * qh, &qh_spans, null) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.q_b_proj", .rows = .{ h.lo * qh, h.hi * qh } }}, wants, "layers.{d}.dsa.q_b");
+     const kv_b = try L.get("layers.{d}.self_attn.kv_b_proj.weight", .{i});
+     const per = qk + c.v_dim; // a head's kv_b rows: its keys, then its values
+     const total = c.mla_heads * per;
+@@ -65,7 +66,7 @@ pub fn dsa(L: anytype, i: u32) !dsa_block.Layer {
+     const wk = try L.put("layers.{d}.dsa.absorb.wk", .{i});
+     for (h.lo..h.hi) |head| try absorbRows(L, kv_wide, kv_b, kv_name, head * per + qk, (head + 1) * per, total);
+     const wv = try L.put("layers.{d}.dsa.absorb.wv", .{i});
+-    const o: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.o_proj", .{i}, c.mla_heads * c.v_dim, c.hidden) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.o_proj", .cols = .{ h.lo * c.v_dim, h.hi * c.v_dim } }}, wants, "layers.{d}.dsa.o");
++    const o: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.o_proj", .{i}, c.mla_heads * c.v_dim, c.hidden, null, .{ h.lo * c.v_dim, h.hi * c.v_dim }) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.o_proj", .cols = .{ h.lo * c.v_dim, h.hi * c.v_dim } }}, wants, "layers.{d}.dsa.o");
+     const inv = try ropeInv(L);
+     return .{
+         .proj = proj,
+@@ -115,7 +116,7 @@ fn index(L: anytype, i: u32, mtp: bool, inv: u64) !dsa_block.Index {
+     // full GLM's wq_b stays whole: its gather would stage in the q rows ropeQueries still reads
+     const qs: ?shard.Span = if (L.w.share.dsa_columns and !mtp and !c.dsa) try shard.Share.outputColumns(c.i_heads * c.i_dim, L.w.share.rank, L.w.share.world) else null;
+     if (qs != null) try L.format("layers.{d}.self_attn.indexer.wq_b", .{i}, .bf16);
+-    const qb: projection.Proj = if (c.exl3_mul1 and qs == null) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.indexer.wq_b", .{i}, c.q_lora, c.i_heads * c.i_dim) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.indexer.wq_b", .rows = if (qs) |sp| .{ sp.lo, sp.hi } else null }}, if (qs != null) &.{.bf16} else iw, "layers.{d}.dsa.index.qb");
++    const qb: projection.Proj = if (c.exl3_mul1 and qs == null) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.indexer.wq_b", .{i}, c.q_lora, c.i_heads * c.i_dim, null, null) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.indexer.wq_b", .rows = if (qs) |sp| .{ sp.lo, sp.hi } else null }}, if (qs != null) &.{.bf16} else iw, "layers.{d}.dsa.index.qb");
+     try L.whole(try L.get("layers.{d}.self_attn.indexer.k_norm.weight", .{i}), .bf16);
+     const ln_w = try L.put("layers.{d}.dsa.index.ln_w", .{i});
+     try L.whole(try L.get("layers.{d}.self_attn.indexer.k_norm.bias", .{i}), .bf16);
+diff --git a/zig/src/families/glm/cuda_kda_load.zig b/zig/src/families/glm/cuda_kda_load.zig
+index a03b6b6fb2..bdee6e929e 100644
+--- a/zig/src/families/glm/cuda_kda_load.zig
++++ b/zig/src/families/glm/cuda_kda_load.zig
+@@ -16,7 +16,16 @@ pub fn kda(L: anytype, i: u32) !kda_block.Layer {
+     if (!has_mul1) inline for (.{ "q", "k", "v" }) |x| try L.format("layers.{d}.self_attn." ++ x ++ "_proj", .{i}, if (mx) .mxfp8 else .bf16);
+     const hr: [2]usize = .{ h.lo * dk, h.hi * dk }; // the rank's heads' rows
+     var qkv: ?cuda.qmmf.Weight = null; // [q | k | v] as one lane weight, then the stack's bf16 rest
+-    const qkv_mul1 = if (has_mul1) try mul1.single(L, "layers.{d}.self_attn.qkv_proj", .{i}, c.hidden, 3 * all) else null;
++    // mul1-tp: the fused qkv's rank slice is THREE spans (the rank's
++    // heads' rows of each of the [q|k|v] segments); the engine's
++    // r.run reads w.n = the rank's 3 * all / world
++    const qk_span: [2]usize = .{ h.lo * dk, h.hi * dk };
++    const qkv_spans = [_][2]usize{
++        .{ qk_span[0], qk_span[1] },
++        .{ all + qk_span[0], all + qk_span[1] },
++        .{ 2 * all + qk_span[0], 2 * all + qk_span[1] },
++    };
++    const qkv_mul1 = if (has_mul1) try mul1.single(L, "layers.{d}.self_attn.qkv_proj", .{i}, c.hidden, 3 * all, &qkv_spans, null) else null;
+     if (mx) {
+         const parts = [_]formats.Part{ .{ .rel = "self_attn.q_proj", .rows = hr }, .{ .rel = "self_attn.k_proj", .rows = hr }, .{ .rel = "self_attn.v_proj", .rows = hr } };
+         qkv = (try formats.cutProj(L, L.prefix, i, &parts, &.{.mxfp8}, "layers.{d}.kda.qkv")).mxfp8;
+@@ -36,6 +45,6 @@ pub fn kda(L: anytype, i: u32) !kda_block.Layer {
+     const dt = try L.put("layers.{d}.kda.dt_bias", .{i});
+     try L.whole(try L.get("layers.{d}.self_attn.o_norm.weight", .{i}), .bf16);
+     const o_norm = try L.put("layers.{d}.kda.norm", .{i});
+-    const o: projection.Proj = if (has_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.o_proj", .{i}, all, c.hidden) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.o_proj", .cols = hr }}, &.{ .bf16, .mxfp8 }, "layers.{d}.kda.o");
++    const o: projection.Proj = if (has_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.o_proj", .{i}, all, c.hidden, null, .{ h.lo * dk, h.hi * dk }) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.o_proj", .cols = hr }}, &.{ .bf16, .mxfp8 }, "layers.{d}.kda.o");
+     return .{ .proj = proj, .fb = fb, .gb = gb, .o = o, .conv_w = conv, .a_log = a_log, .dt_bias = dt, .norm_w = o_norm, .eps = c.eps, .lower = c.lower_bound, .heads = h.len(), .dims = c.hidden };
+ }
+diff --git a/zig/src/families/glm/cuda_mul1_load.zig b/zig/src/families/glm/cuda_mul1_load.zig
+index 012ac9f97d..2fa187614f 100644
+--- a/zig/src/families/glm/cuda_mul1_load.zig
++++ b/zig/src/families/glm/cuda_mul1_load.zig
+@@ -5,8 +5,29 @@ const cuda = @import("cuda");
+ const projection = @import("cuda_proj.zig");
+ 
+ /// Upload a complete projection, retaining its stored K-major tile order and its own Hadamard scales.
+-pub fn single(L: anytype, comptime name: []const u8, args: anytype, k: usize, n: usize) !cuda.exl3.Weight {
++/// The cut form: `n_spans` are [lo, hi) column spans of the projection's
++/// output (the rank's slices; one span for every whole form, three for
++/// the fused qkv's [q|k|v] segments). The trellis cut follows
++/// exl3.loadAs's tile loop: [k/16][n/16][last] i16, 128-aligned
++/// boundaries, the svh scales sliced per span, the suh input scales
++/// whole (the input is never cut on an n-cut). A k-cut form (the o's
++/// and the down's input rows) passes the span in `k_span` instead.
++pub fn single(L: anytype, comptime name: []const u8, args: anytype, k: usize, n: usize,
++    n_spans: ?[]const [2]usize, k_span: ?[2]usize) !cuda.exl3.Weight {
+     if (k == 0 or n == 0 or k % 128 != 0 or n % 128 != 0) return error.Exl3Shape;
++    if (n_spans == null) if (k_span == null) {
++        // the whole-projection form: the single-rank path, unchanged
++        const t0 = try L.get(name ++ ".trellis", args);
++        if (t0.rank != 3 or t0.dtype != .i16 or t0.dim(0) != k / 16 or t0.dim(1) != n / 16)
++            return error.BadTrellis;
++        const last0 = t0.dim(2);
++        const halves0 = last0 / 8;
++        if (last0 % 8 != 0 or halves0 < 2 or halves0 > 16 or
++            cuda.exl3.variantIndex(@intCast(halves0), .mul1, 4) == null) return error.UnsupportedExl3Width;
++        const bytes0 = try std.math.mul(usize, try std.math.mul(usize, k / 16, n / 16), last0 * 2);
++        if (t0.bytes.len != bytes0) return error.BadTrellis;
++    }
++    // the width checks against the FULL checkpoint shape (the spans cut)
+     const t = try L.get(name ++ ".trellis", args);
+     if (t.rank != 3 or t.dtype != .i16 or t.dim(0) != k / 16 or t.dim(1) != n / 16)
+         return error.BadTrellis;
+@@ -16,6 +37,13 @@ pub fn single(L: anytype, comptime name: []const u8, args: anytype, k: usize, n:
+         cuda.exl3.variantIndex(@intCast(halves), .mul1, 4) == null) return error.UnsupportedExl3Width;
+     const bytes = try std.math.mul(usize, try std.math.mul(usize, k / 16, n / 16), last * 2);
+     if (t.bytes.len != bytes) return error.BadTrellis;
++    if (n_spans != null and k_span != null) return error.Exl3Shape; // one cut form
++    var n_own: usize = n;
++    if (n_spans) |spans| {
++        n_own = 0;
++        for (spans) |s| n_own += s[1] - s[0];
++    }
++    if (k_span) |ks| n_own = ks[1] - ks[0];
+     const mark = try L.get(name ++ ".mul1", args);
+     if (mark.dtype != .i32 or mark.numel() != 1 or mark.bytes.len != 4 or
+         std.mem.readInt(u32, mark.bytes[0..4], .little) != core.exl3_load.markers[1].value)
+@@ -28,6 +56,56 @@ pub fn single(L: anytype, comptime name: []const u8, args: anytype, k: usize, n:
+     const sv = try L.get(name ++ ".svh", args);
+     if (!su.is(.f16, &.{k}) or !sv.is(.f16, &.{n}) or su.bytes.len != k * 2 or sv.bytes.len != n * 2)
+         return error.BadScales;
++    const tile: usize = @intCast(halves * 2); // last bytes a [k/16][n/16] tile
++    const nt16 = n / 16; // the checkpoint's n tiles
++    if (n_spans) |spans| { // the n-cut: every k-tile row, the spans' tile columns
++        for (spans) |s| {
++            if (s[0] % 128 != 0 or s[1] % 128 != 0 or s[0] >= s[1] or s[1] > n)
++                return error.Exl3Shape;
++        }
++        const row: usize = nt16 * tile;
++        for (spans) |s| {
++            const lo_t = s[0] / 16;
++            const hi_t = s[1] / 16;
++            for (0..k / 16) |r| try L.host.appendSlice(L.gpa,
++                t.bytes[r * row + lo_t * tile ..][0 .. (hi_t - lo_t) * tile]);
++        }
++        const trellis = try L.put(name ++ ".trellis", args);
++        try L.host.appendSlice(L.gpa, su.bytes);
++        const suh = try L.put(name ++ ".suh", args);
++        for (spans) |s| try L.host.appendSlice(L.gpa,
++            sv.bytes[s[0] * 2 ..][0 .. (s[1] - s[0]) * 2]);
++        const svh = try L.put(name ++ ".svh", args);
++        const strides = cuda.exl3.strides(k, n_own, halves, false);
++        const w: cuda.exl3.Weight = .{ .trellis = trellis, .suh = suh, .svh = svh, .k = @intCast(k), .n = @intCast(n_own), .halves = @intCast(halves), .codebook = .mul1, .stride_k = strides.k, .stride_nb = strides.nb };
++        if (@hasField(@TypeOf(L.*), "tools")) {
++            const r = L.tools.mul1 orelse return error.FormatNotLoaded;
++            try r.reserve(L.stream, w);
++        }
++        return w;
++    }
++    if (k_span) |ks| { // the k-cut: the rank's input rows; suh slices, svh whole
++        if (ks[0] % 128 != 0 or ks[1] % 128 != 0 or ks[0] >= ks[1] or ks[1] > k)
++            return error.Exl3Shape;
++        const k_own: usize = ks[1] - ks[0];
++        const lo_t = ks[0] / 16;
++        const hi_t = ks[1] / 16;
++        const row: usize = nt16 * tile;
++        for (lo_t..hi_t) |r| try L.host.appendSlice(L.gpa,
++            t.bytes[r * row ..][0 .. row]);
++        const trellis = try L.put(name ++ ".trellis", args);
++        try L.host.appendSlice(L.gpa, su.bytes[ks[0] * 2 ..][0 .. k_own * 2]);
++        const suh = try L.put(name ++ ".suh", args);
++        try L.host.appendSlice(L.gpa, sv.bytes);
++        const svh = try L.put(name ++ ".svh", args);
++        const strides = cuda.exl3.strides(k_own, n, halves, false);
++        const w: cuda.exl3.Weight = .{ .trellis = trellis, .suh = suh, .svh = svh, .k = @intCast(k_own), .n = @intCast(n), .halves = @intCast(halves), .codebook = .mul1, .stride_k = strides.k, .stride_nb = strides.nb };
++        if (@hasField(@TypeOf(L.*), "tools")) {
++            const r = L.tools.mul1 orelse return error.FormatNotLoaded;
++            try r.reserve(L.stream, w);
++        }
++        return w;
++    }
+     try L.host.appendSlice(L.gpa, t.bytes);
+     const trellis = try L.put(name ++ ".trellis", args);
+     try L.host.appendSlice(L.gpa, su.bytes);
+@@ -44,8 +122,8 @@ pub fn single(L: anytype, comptime name: []const u8, args: anytype, k: usize, n:
+ }
+ 
+ /// Two projections with independent rotations; their rounded outputs occupy consecutive columns of each row.
+-pub fn pair(L: anytype, comptime first: []const u8, comptime second: []const u8, args: anytype, k: usize, n0: usize, n1: usize) !projection.Proj {
+-    return .{ .exl3_pair = .{ try single(L, first, args, k, n0), try single(L, second, args, k, n1) } };
++pub fn pair(L: anytype, comptime first: []const u8, comptime second: []const u8, args: anytype, k: usize, n0: usize, n1: usize, n_spans: ?[]const [2]usize) !projection.Proj {
++    return .{ .exl3_pair = .{ try single(L, first, args, k, n0, n_spans, null), try single(L, second, args, k, n1, n_spans, null) } };
+ }
+ 
+ test {
+diff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
+index 599c98528c..0555ca11a2 100644
+--- a/zig/src/families/glm/cuda_weights.zig
++++ b/zig/src/families/glm/cuda_weights.zig
+@@ -269,8 +269,10 @@ const Loader = struct {
+     fn dense(L: *Loader, i: u32) !mlp.Layer {
+         const c = &L.w.config;
+         if (c.exl3_mul1) {
+-            const gu = try mul1.pair(L, "layers.{d}.mlp.gate_proj", "layers.{d}.mlp.up_proj", .{i}, c.hidden, c.dense_inter, c.dense_inter);
+-            const down = try mul1.single(L, "layers.{d}.mlp.down_proj", .{i}, c.dense_inter, c.hidden);
++            const s = L.w.share.dense;
++            const gu_spans = [_][2]usize{ .{ s.lo, s.hi } };
++            const gu = try mul1.pair(L, "layers.{d}.mlp.gate_proj", "layers.{d}.mlp.up_proj", .{i}, c.hidden, c.dense_inter, c.dense_inter, &gu_spans);
++            const down = try mul1.single(L, "layers.{d}.mlp.down_proj", .{i}, c.dense_inter, c.hidden, null, .{ s.lo, s.hi });
+             return .{ .w = .{ .exl3 = .{ .gu = gu.exl3_pair, .down = down } }, .width = c.dense_inter, .dims = c.hidden, .limit = c.swiglu_limit };
+         }
+         const s = L.w.share.dense;
+@@ -394,8 +396,9 @@ const Loader = struct {
+         const sh = L.w.share.shared;
+         const sw: []const formats.Format = &.{ .bf16, .fp8_pb, .mxfp8 };
+         const gu_parts = [_]formats.Part{ .{ .rel = "mlp.shared_experts.gate_proj", .rows = .{ sh.lo, sh.hi } }, .{ .rel = "mlp.shared_experts.up_proj", .rows = .{ sh.lo, sh.hi } } };
+-        const gu = if (c.exl3_mul1) try mul1.pair(L, "layers.{d}.mlp.shared_experts.gate_proj", "layers.{d}.mlp.shared_experts.up_proj", .{i}, d, c.shared_inter, c.shared_inter) else try formats.cutProj(L, L.prefix, i, &gu_parts, sw, "layers.{d}.moe.shared.gu");
+-        const sd: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.mlp.shared_experts.down_proj", .{i}, c.shared_inter, d) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "mlp.shared_experts.down_proj", .cols = .{ sh.lo, sh.hi } }}, sw, "layers.{d}.moe.shared.down");
++        const sh_spans = [_][2]usize{ .{ sh.lo, sh.hi } };
++        const gu = if (c.exl3_mul1) try mul1.pair(L, "layers.{d}.mlp.shared_experts.gate_proj", "layers.{d}.mlp.shared_experts.up_proj", .{i}, d, c.shared_inter, c.shared_inter, &sh_spans) else try formats.cutProj(L, L.prefix, i, &gu_parts, sw, "layers.{d}.moe.shared.gu");
++        const sd: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.mlp.shared_experts.down_proj", .{i}, c.shared_inter, d, null, .{ sh.lo, sh.hi }) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "mlp.shared_experts.down_proj", .cols = .{ sh.lo, sh.hi } }}, sw, "layers.{d}.moe.shared.down");
+         return .{
+             .router = router,
+             .bias = bias,
+@@ -485,7 +488,10 @@ fn recipeTable(r: *const core.modelopt.Recipes) ?*const core.modelopt.Recipes {
+ /// weights.load: embedding, layers, final norm, head rows (bf16, MXFP8), and optional MTP head (`mtp_load`).
+ pub fn load(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, stream: cuda.Stream, tools: Tools, dir: []const u8, c: cfg.Config, share: shard.Share, layers: []const u32, mtp_load: MtpLoad) !Weights {
+     if (@import("cuda_tfq3.zig").isTfq3(gpa, io, dir)) return @import("cuda_tfq3.zig").loadWeights(gpa, io, d, stream, tools, dir, c, share, layers, mtp_load);
+-    if (c.exl3_mul1 and share.world != 1) return error.Mul1NeedsSingleRank;
++    // mul1-tp: the loader shards the dense projections (the
++    // exl3.loadAs tile-cut precedent), so TP=2 is admitted; the
++    // single-rank form stays the n_spans==null path.
++    _ = share.world;
+     if (c.exl3_mul1 and (mtp_load == .draft_only or (mtp_load == .full and c.mtp > 0))) return error.Mul1MtpNotLoaded;
+     var w: Weights = .{ .gpa = gpa, .config = c, .share = share };
+     errdefer w.deinit();
+@@ -514,7 +520,8 @@ pub fn load(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, stream: c
+     if (c.exl3_mul1) {
+         L.ck = &head_ck;
+         L.prefix = "";
+-        w.head = .{ .exl3 = try mul1.single(&L, "lm_head", .{}, c.hidden, c.vocab) };
++        const vspans = [_][2]usize{ .{ share.vocab.lo, share.vocab.hi } };
++        w.head = .{ .exl3 = try mul1.single(&L, "lm_head", .{}, c.hidden, c.vocab, &vspans, null) };
+         L.ck = &ck;
+         L.prefix = prefix;
+     } else w.head = try formats.cut(&L, &head_ck, &.{"lm_head"}, &.{vocab}, &.{ .bf16, .mxfp8 }, "head", .{});
