@@ -11044,3 +11044,46 @@ serving with 027+028-only (no 029-034) and the same probes narrows
 the member. NEXT: the member-bisect matrix (the full stack vs
 027+028 vs no-mul1-members), one serve each, the prime + T1 probes.
 
+
+## (round 231) THE MEMBER BISECT IS A LOAD-CHAIN, NOT CELLS — AND
+## THE MUL1 KERNEL-PLAN MAP IS THE NEW SUSPECT (campaigns
+## 202337/203704, the bisect + the desk kernel-map read)
+
+**The member-bisect receipt (203704, four serves):**
+- Serve 1 (027+028, no f16 members): REFUSED — UnexpectedTensor.
+  The f16 members 029/030 are LOAD-REQUIRED for this pack; the
+  members form a chain, not independent cells.
+- Serve 2 (027-030): loaded (1136 s — a fresh compile), then BOTH
+  probes died rc=7. Rank 1's stop log: rank 0 stopped
+  ShapeMismatch.
+- Serve 3 (027-032): same — and rank 1's log carries the exact
+  signature: "projection: the mul1 pair is [6144 x 4096 | 6144 x
+  4096], the caller reads [24576 x 4096]". The pre-033 loader
+  splits the qkv projection; the pre-033 kernels read the FULL
+  24576 columns. Member 033 (dense .width = the rank's slice) is
+  what reconciles them — the bisect cannot separate the members
+  below the full stack.
+- Serve 4 (the full stack): the known-garbage control, confirmed.
+
+**The TP=1 receipt (230) + the kernel-map desk read:**
+- The codebook constants MATCH upstream (0x83DCD12D,
+  codebook_scale 1.24371088) — the tables are right.
+- The variant table carries mul1 half-steps 1.5-6.5 bits (the
+  format.py BITS), the mpg kernels mul1 3-6 bits P1/P2, the wc
+  kernels mul1 4/6 bits — the K=5/K=6 kernels this pack needs
+  EXIST and are instantiated.
+- The pick() routing (wc gating: per_warp % 2, the fold
+  conditions, the m<=40 exclusion) is shape-arithmetic that could
+  pick a WRONG-but-existing kernel — the next desk check reads
+  pick() against the pack's exact shapes (qkv 24576 cols 5-bit,
+  o_proj 4096x4096 5-bit, wq_b 6-bit, head 6-bit).
+
+**Where the round stands:** the corruption is in the mul1 forward
+(TP exonerated), the member chain cannot bisect below the full
+stack, the constants are right, the kernels exist. The suspect
+narrows to the KERNEL PICK or the KERNEL MATH for the half-step
+widths. NEXT: the pick() desk-trace per pack shape; then the
+kernel-path disabler window (force the plain linear path, no
+wc/mpg, via the min_rows lever) — if the plain path serves green,
+the fast path is convicted.
+
