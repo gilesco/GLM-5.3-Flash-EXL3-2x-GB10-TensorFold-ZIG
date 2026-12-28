@@ -1,0 +1,62 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-diagnostics: a projection's ShapeMismatch names its
+ expected and actual dims
+
+PROVENANCE: this line's lever, 2026-12-28, on the v1.5.0 re-anchor.
+The v2-4bpw pack now LOADS clean on TP=2 (campaign-070040: the
+layers read direct, 113 linears packed, the drafter loaded, ready to
+follow) — and dies at the first forward with ShapeMismatch. The only
+ShapeMismatch raises in the GLM CUDA path are projection.matmul's
+width checks (cuda_proj.zig: the .exl3 arm's q.k/q.n vs k/n, the
+.exl3_pair arm's p[0]/p[1] vs k and the n sum) — silent, no dims.
+
+THE FIX IS DIAGNOSTIC ONLY: each ShapeMismatch raise in
+projection.matmul logs the expected (n, k) and the weight's actual
+dims before returning; the exl3.Linear slice check (exl3.zig:131)
+logs its from/n/w.n on refusal too. The next window's log NAMES the
+failing projection and the exact disagreement — no more infer-from-
+the-dims desk walks across nine consumers.
+
+No behavior changes: the logs fire only on the error path.
+
+OWNER: this line; STATUS: the diagnostic member — rides the v2-pack
+windows until the first forward is clean, then retires.
+
+diff --git a/zig/src/cuda/exl3.zig b/zig/src/cuda/exl3.zig
+index 83767b6a3d..3628b26940 100644
+--- a/zig/src/cuda/exl3.zig
++++ b/zig/src/cuda/exl3.zig
+@@ -128,7 +128,7 @@ pub const Weight = struct {
+ 
+     /// Columns [from, from + n) as a view of the stored matrix: whole 128-column blocks, the parent's strides.
+     pub fn columns(w: Weight, from: u32, n: u32) !Weight {
+-        if (from % 128 != 0 or n % 128 != 0 or n == 0 or @as(u64, from) + n > w.n) return error.Exl3Shape;
++        if (from % 128 != 0 or n % 128 != 0 or n == 0 or @as(u64, from) + n > w.n) { std.log.err("exl3 linear slice: from {d} len {d} on a [{d} x {d}] weight", .{ from, n, w.n, w.k }); return error.Exl3Shape; }
+         var v = w;
+         v.n = n;
+         v.sk = 0; // a narrower view plans as its own shape
+diff --git a/zig/src/families/glm/cuda_proj.zig b/zig/src/families/glm/cuda_proj.zig
+index 0b63cbafad..8e686f493b 100644
+--- a/zig/src/families/glm/cuda_proj.zig
++++ b/zig/src/families/glm/cuda_proj.zig
+@@ -22,12 +22,18 @@ pub const Proj = union(enum) {
+ pub fn matmul(set: glue.Set, stream: cuda.Stream, w: Proj, x: u64, x_stride: usize, out: u64, part: u64, m: usize, n: usize, k: usize, wide: bool) !void {
+     switch (w) {
+         .exl3 => |q| {
+-            if (q.k != k or q.n != n) return error.ShapeMismatch;
++            if (q.k != k or q.n != n) {
++                std.log.err("projection: the mul1 weight is [{d} x {d}], the caller reads [{d} x {d}]", .{ q.n, q.k, n, k });
++                return error.ShapeMismatch;
++            }
+             const r = set.mul1 orelse return error.FormatNotLoaded;
+             return r.run(stream, q, x, x_stride, out, n, m, wide, set.prompt);
+         },
+         .exl3_pair => |p| {
+-            if (p[0].k != k or p[1].k != k or p[0].n + p[1].n != n) return error.ShapeMismatch;
++            if (p[0].k != k or p[1].k != k or p[0].n + p[1].n != n) {
++                std.log.err("projection: the mul1 pair is [{d} x {d} | {d} x {d}], the caller reads [{d} x {d}] (the sum's columns)", .{ p[0].n, p[0].k, p[1].n, p[1].k, n, k });
++                return error.ShapeMismatch;
++            }
+             const r = set.mul1 orelse return error.FormatNotLoaded;
+             try r.run(stream, p[0], x, x_stride, out, n, m, wide, set.prompt);
+             return r.run(stream, p[1], x, x_stride, out + @as(usize, p[0].n) * (if (wide) @as(usize, 4) else 2), n, m, wide, set.prompt);

@@ -6145,7 +6145,7 @@ if want mul1val && ! phase_done mul1val; then
 010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
 023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch,\
 029-f16-plain.patch,030-f16-format.patch,\
-031-name-the-tensor.patch"
+031-name-the-tensor.patch,032-name-the-shape.patch"
   if ! PATCHES="$MUL1_PATCHES" scripts/prepare.sh </dev/null >>"$LOG" \
       2>&1; then die \
     "mul1val: the image rebuild (prepare) failed - see the log"; fi
