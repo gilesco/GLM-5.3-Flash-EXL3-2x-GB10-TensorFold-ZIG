@@ -6377,10 +6377,48 @@ if want boottest && ! phase_done boottest; then
       echo "- boot $n: $SM error line(s) in the serve log" >> "$P"
       XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
       echo "- boot $n: dmesg Xid total: $XS" >> "$P"
-      # MUL1_BOOT_CHAT=1: one chat after each smoke — the request-after-
-      # smoke race and the boot count in one receipt (the g3 fault's
-      # remaining discriminating variables; round 227 cont.).
-      if [[ "${MUL1_BOOT_CHAT:-0}" == 1 ]]; then
+      # MUL1_BOOT_SEQ=1: the full g3 gate sequence after each smoke
+      # (turn1 -> conv -> conv) — the kept-state/resume path is the one
+      # structural difference left between the green boottest arms and
+      # the faulting g3 arm: it has only ever run on the 4th boot, so
+      # the resume path itself is untested on any other boot (round 228).
+      if [[ "${MUL1_BOOT_SEQ:-0}" == 1 ]]; then
+        T1="Remember these three codes: alpha-7391, bravo-2250," \
+          " charlie-8118. Reply with exactly: codes noted."
+        T2="What were the three codes? Answer with just the three" \
+          " codes, comma separated."
+        SERVED_MODEL="$SERVED_NAME" T1="$T1" python3 - "$OUT" <<'SEQ1'
+import json, os, sys
+json.dump({"model": os.environ["SERVED_MODEL"],
+           "messages": [{"role": "user", "content": os.environ["T1"]}],
+           "temperature": 0, "max_tokens": 1024},
+          open(f"{sys.argv[1]}/g-boot-seq-turn1.json", "w"))
+SEQ1
+        chat "$OUT/g-boot-seq-turn1.json" > "$OUT/g-boot-seq-turn1-resp"
+        R1=$(content_of "$OUT/g-boot-seq-turn1-resp")
+        SERVED_MODEL="$SERVED_NAME" T1="$T1" T2="$T2" R1="$R1" \
+          python3 - "$OUT" <<'SEQ2'
+import json, os, sys
+msgs = [{"role": "user", "content": os.environ["T1"]},
+        {"role": "assistant", "content": os.environ["R1"]},
+        {"role": "user", "content": os.environ["T2"]}]
+json.dump({"model": os.environ["SERVED_MODEL"], "messages": msgs,
+           "temperature": 0, "max_tokens": 1024},
+          open(f"{sys.argv[1]}/g-boot-seq-conv.json", "w"))
+SEQ2
+        chat "$OUT/g-boot-seq-conv.json" > "$OUT/g-boot-seq-computed"
+        chat "$OUT/g-boot-seq-conv.json" > "$OUT/g-boot-seq-cached"
+        C=$(content_of "$OUT/g-boot-seq-computed")
+        D=$(content_of "$OUT/g-boot-seq-cached")
+        echo "- boot $n: the g3 sequence: turn1 '${R1:0:24}'" \
+          "computed '${C:0:24}' cached '${D:0:24}'" >> "$P"
+        if [[ -z "$R1" || -z "$C" || -z "$D" ]]; then
+          echo "- boot $n: the g3 sequence INCOMPLETE" \
+            "(an empty response — the arm's fault signature)" >> "$P"
+        fi
+        XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
+        echo "- boot $n: dmesg Xid total after the seq: $XS" >> "$P"
+      elif [[ "${MUL1_BOOT_CHAT:-0}" == 1 ]]; then
     # MUL1_BOOT_DRAFTS: DRAFTS=0 on the boot-test arms too (the g3 arm's
     # config; the fault's last discriminating variable vs the green
     # boottest: DRAFTS on the 4th boot).

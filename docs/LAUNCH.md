@@ -10790,3 +10790,59 @@ code names it.
 NEXT: member 029 (the f16 arm in Loader.add — the exact-widening
 contract, the same as the bf16 arm's) once the f16→bf16 exactness scan
 answers. THE FLIP DECISION IS THE USER'S.
+
+## (round 226) THE G3-FAULT ELIMINATION LADDER — SIX WINDOWS, EVERY
+## SINGLE-VARIABLE CLASS DEAD; THE RECEIPT SWEEP FINDS THE VACUOUS
+## GATES AND THE EMPTY-REQUEST MODE (2026-12-28, campaigns
+## 032259→155615, the discriminator chain)
+
+The CudaContextLost fault on the mul1val g3 arm consumed the round. Each
+window tested ONE variable against the fault map; the receipts sweep at
+the end of the round re-read every campaign's restart lines and gate
+files and found the failure has TWO historical surfaces.
+
+**The elimination ladder (each cell = one window):**
+
+| Discriminator | Window | Result |
+| --- | --- | --- |
+| DRAFTS=0 | 124339 | fault persists |
+| GRAPHS=0 (eager) | 131611 | fault persists |
+| NCCL GIN off | 134121 | fault persists |
+| NCCL NVLS off | 140542 | fault persists |
+| The smoke-race delay (20 s) | 144036 | **fault persists — the Xids fired during the idle delay** |
+| Pure boots ×4 (no battery) | 152056 | **GREEN — the boot-count class is dead** |
+| Boots+chat ×4 | 153627 | **GREEN — the request-after-smoke race is dead** |
+| Boots+chat+DRAFTS=0 ×4 | 155615 | **GREEN — the 4th-boot × DRAFTS=0 class is dead** |
+
+**The two failure surfaces found in the receipt sweep:**
+- Early windows (094514→124339): every request after serve #4 returned
+  **0 bytes instantly** (the files empty, all mtimes in the same second
+  as the serving line) — the g3 chats never completed at all.
+- Late windows (131611+): the first g3 request accepted then HUNG
+  (prompt=44, tokens=0, after=218 s), then the release path faulted
+  (CudaContextLost, Xid-13 ×36 on both ranks, Xid-43 fatal).
+
+**Two instrument defects found and recorded:**
+- The g4/g5 "passes" in every faulting window were VACUOUS — the gate
+  compared identical error envelopes (or equal empty outputs) as equal
+  content. The gate code needs a non-empty guard on both sides.
+- The coredump analysis was INVALID: all four 1.27 GB dumps are
+  structurally incomplete (no program headers; the section-header
+  offset reads 105 GB into a 1.2 GB file). The `strings` hits
+  (`reduce_scatter_gin.cuh`) were NCCL symbol-table noise, not the
+  faulting kernel. cuda-gdb confirms the dumps unreadable.
+
+**The config-diff evidence:** the g3 arm's restart differs from the g2
+arm's only by the CD/GIN pairs (added mid-round, after the faults began)
+— in 094514, the FIRST faulting window, g3 ran DRAFTS=1 with no CD and
+still failed. DRAFTS was never the trigger.
+
+**Two lessons captured** (the skill-smith directive): the vacuous-gate
+class joined `dead-race-value-gate`'s Gotchas; the coredump-read defect
+is logged there too.
+
+USER DECISION PENDING: the elimination ladder is exhausted at single
+variables. The next move (the multi-request gate sequence as the
+remaining structural difference, or the arm-reorder test) is staged as
+the round-228 window.
+

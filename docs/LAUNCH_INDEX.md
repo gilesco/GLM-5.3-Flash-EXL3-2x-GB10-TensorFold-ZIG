@@ -555,3 +555,4 @@
 | [(round 223 cont. 2) THE SNAPSHOT-PATH TR] (round 223 cont. 2) THE SNAPSHOT-PATH TRAP CLOSES — THE ABSOLUTE | docs/LAUNCH.md | — | — |
 | [round 224] (round 224) THE B1 TRIAL REACHES THE REAL BLOCK — THE MUL1 LOADER | docs/LAUNCH.md | — | — |
 | [round 225] (round 225) THE 028 GRIND: FOUR WINDOWS, EACH GATE NAMED — THE | docs/LAUNCH.md | — | — |
+| [round 226] (round 226) THE G3-FAULT ELIMINATION LADDER — SIX WINDOWS, EVERY | docs/LAUNCH.md | — | — |
