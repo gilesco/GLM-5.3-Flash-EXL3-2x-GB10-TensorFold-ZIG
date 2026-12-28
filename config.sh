@@ -348,8 +348,11 @@ env_args() {
   # round-202-cont-9 void: the giantroce arm-2 pair never reached the ranks
   # because the regex required a _SUFFIX after every prefix; the engine's
   # own TF_ROCE knob reads the bare name, roce.zig:47).
+  # CUDA_LAUNCH_BLOCKING joins the forwarded set: the diagnostic member
+  # makes every kernel launch synchronous so a CudaContextLost names its
+  # kernel instead of surfacing at the next cuMemcpy's sync point.
   while IFS='=' read -r name _; do ENV_ARGS+=(-e "$name=${!name}"); done \
-    < <(env | grep -E '^(TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV|NCCL)(_[A-Z0-9_]+)?=' || true)
+    < <(env | grep -E '^(TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV|NCCL|CUDA_LAUNCH_BLOCKING)(_[A-Z0-9_]+)?=' || true)
 }
 
 # The serve arguments both ranks take (rank 0 adds --name/--host/--port in start.sh). The ranks
