@@ -1,0 +1,60 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-pack-v2: the plain-tensor loader widens f16 exactly —
+ the v2 pack's F16 aux projections load
+
+PROVENANCE: this line's lever, 2026-12-28, on the v1.5.0 re-anchor.
+The v2-4bpw pack (round 225, campaign-032259) refused at load with
+UnexpectedTensor: its PLAIN aux tensors are F16 — the f_a/g_a/f_b/g_b
+projections, the b_proj, the moe router, the indexer norms and gates,
+73,372 tensors — while the TR3 pack stores them BF16. Loader.add
+(cuda_weights.zig:186) converts only bf16/f32 and hits the `else`
+arm, which returns the bare error with no name logged.
+
+THE FIX: one arm in Loader.add. f16 widens to f32 exactly (every f16
+value is an f32 value), then flows through the SAME narrow() gate the
+bf16 arm uses: bf16 targets demand the value round-trip exactly or
+the load refuses with InexactBf16 (named, per the L.last contract).
+
+THE EXACTNESS RECEIPT (the desk scan, the head's copy of the pack,
+campaign-032259's blocker verified): the f16-to-bf16 round trip is
+EXACT for every value in every loader-read F16 tensor in the pack —
+0 inexact values in the f_a/g_a/f_b/g_b/b_proj.weight, the router,
+the indexer's norms/gates/weights/wk/kv_b tensors. The pack's f16
+aux payloads are bf16-representable by construction (the packer
+quantized FROM bf16 checkpoints; f16 holds every bf16 value exactly,
+so the packer's f16 export is a bf16 subset).
+
+THE NON-FINITE RECEIPT: 0 NaN, 0 Inf in the same tensors.
+
+THE CONSUMERS: L.add serves rows/whole/cols for every plain read in
+the GLM loaders — the KDA loader's f_a/g_a/b_proj/f_b/g_b, the DSA
+loader's kv_b absorb path, the moe router. One arm covers them all;
+the dtype doc line on add() updates to say what it now converts.
+
+OWNER: this line; STATUS: the v2 pack's admission member — measured
+by the mul1val battery's §2 gates (the v2 arm vs ITSELF: the bit
+safety across restarts) against the opval BASE value ground.
+\ndiff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
+index 599c98528c..c5e20e253f 100644
+--- a/zig/src/families/glm/cuda_weights.zig
++++ b/zig/src/families/glm/cuda_weights.zig
+@@ -179,7 +179,7 @@ const Loader = struct {
+         return ptr;
+     }
+ 
+-    /// Elements [lo, hi) of `t` flat as `to` (bf16 or fp32 from a bf16 or fp32 tensor; other dtypes only as stored).
++    /// Elements [lo, hi) of `t` flat as `to` (bf16 or fp32 from a bf16, f16, or fp32 tensor; other dtypes only as stored).
+     fn add(L: *Loader, t: Tensor, lo: usize, hi: usize, to: core.checkpoint.DType) !void {
+         if (t.dtype == to) {
+             const size = t.bytes.len / t.numel();
+@@ -188,6 +188,10 @@ const Loader = struct {
+         for (lo..hi) |i| {
+             const v: f32 = switch (t.dtype) {
+                 .bf16 => @bitCast(@as(u32, std.mem.readInt(u16, t.bytes[2 * i ..][0..2], .little)) << 16),
++                // f16 widens to f32 exactly (every f16 value is an f32 value);
++                // a bf16 target still demands the value round-trip exactly.
++                .f16 => core.gguf.dequant.f16ToF32(
++                    std.mem.readInt(u16, t.bytes[2 * i ..][0..2], .little)),
+                 .f32 => std.mem.bytesToValue(f32, t.bytes[4 * i ..][0..4]),
+                 else => return error.UnexpectedTensor,
+             };

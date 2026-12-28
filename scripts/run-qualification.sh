@@ -6143,7 +6143,8 @@ if want mul1val && ! phase_done mul1val; then
   MUL1_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
 003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
 010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
-023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch"
+023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch"
   if ! PATCHES="$MUL1_PATCHES" scripts/prepare.sh </dev/null >>"$LOG" \
       2>&1; then die \
     "mul1val: the image rebuild (prepare) failed - see the log"; fi
