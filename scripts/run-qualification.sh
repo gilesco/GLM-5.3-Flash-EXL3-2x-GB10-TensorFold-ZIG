@@ -6383,10 +6383,13 @@ if want boottest && ! phase_done boottest; then
       # the faulting g3 arm: it has only ever run on the 4th boot, so
       # the resume path itself is untested on any other boot (round 228).
       if [[ "${MUL1_BOOT_SEQ:-0}" == 1 ]]; then
-        T1="Remember these three codes: alpha-7391, bravo-2250," \
-          " charlie-8118. Reply with exactly: codes noted."
-        T2="What were the three codes? Answer with just the three" \
-          " codes, comma separated."
+        # bash has no implicit string join across a backslash: the
+        # fragments must concatenate with += (the round-228 window died
+        # rc=127 on exactly this — "command not found").
+        T1="Remember these three codes: alpha-7391, bravo-2250, "
+        T1+="charlie-8118. Reply with exactly: codes noted."
+        T2="What were the three codes? Answer with just the three "
+        T2+="codes, comma separated."
         SERVED_MODEL="$SERVED_NAME" T1="$T1" python3 - "$OUT" <<'SEQ1'
 import json, os, sys
 json.dump({"model": os.environ["SERVED_MODEL"],
