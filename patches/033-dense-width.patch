@@ -1,0 +1,46 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-mul1-tp: the dense layer's width is the rank's slice —
+ the ffn consumers read rank-local widths on the sharded form
+
+PROVENANCE: this line's lever, 2026-12-28, on the v1.5.0 re-anchor.
+The v2 pack loads clean on TP=2 (campaign-070040) and the first
+forward refused ShapeMismatch — the 032 diagnostic NAMED it
+(campaign-075048): the dense ffn's gate/up pair carries
+[6144 x 4096 | 6144 x 4096] (the rank's halves of gate and up, the
+n-cut 028 loads) while the consumer reads [24576 x 4096] — the
+FULL stacked [gate | up] width 2 * c.dense_inter.
+
+THE ROOT CAUSE: the dense layer's .width field carried
+c.dense_inter (the full inter), but every ffn consumer derives
+the projection width FROM it (cuda_mlp.block's .exl3 arm passes
+2 * l.width as the stacked width; fill passes l.width as down's
+k; swiglu takes l.width as the activated width). The buffer
+sizing is ALREADY rank-local (cuda_state.b16Shapes uses
+s.dense.len()), and the moe layer's precedent is .width = ni
+(cut.len(), the rank's slice). The dense layer's width now
+follows the same rule: the rank's dense span's length.
+
+THE RECEIPT: the 032 log line names the disagreement exactly;
+the fix makes the layer's width match the weights the rank
+actually holds. The rank-local scratch (s.gu), the SwiGLU
+width, and the down projection's k all follow it.
+
+OWNER: this line; STATUS: the B1 port's correctness member —
+measured by the mul1val battery once the first forward is clean.
+
+diff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
+index 7af8264db0..93afa62e1a 100644
+--- a/zig/src/families/glm/cuda_weights.zig
++++ b/zig/src/families/glm/cuda_weights.zig
+@@ -273,7 +273,10 @@ const Loader = struct {
+             const gu_spans = [_][2]usize{ .{ s.lo, s.hi } };
+             const gu = try mul1.pair(L, "layers.{d}.mlp.gate_proj", "layers.{d}.mlp.up_proj", .{i}, c.hidden, c.dense_inter, c.dense_inter, &gu_spans);
+             const down = try mul1.single(L, "layers.{d}.mlp.down_proj", .{i}, c.dense_inter, c.hidden, null, .{ s.lo, s.hi });
+-            return .{ .w = .{ .exl3 = .{ .gu = gu.exl3_pair, .down = down } }, .width = c.dense_inter, .dims = c.hidden, .limit = c.swiglu_limit };
++            // the ffn consumers derive every width from .width (the
++            // stacked gate/up, SwiGLU, down's k): the rank's slice, as
++            // the moe layer's .width = cut.len() already is.
++            return .{ .w = .{ .exl3 = .{ .gu = gu.exl3_pair, .down = down } }, .width = s.len(), .dims = c.hidden, .limit = c.swiglu_limit };
+         }
+         const s = L.w.share.dense;
+         const d = c.hidden;
