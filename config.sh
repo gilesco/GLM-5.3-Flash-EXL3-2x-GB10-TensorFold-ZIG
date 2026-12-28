@@ -352,7 +352,7 @@ env_args() {
   # makes every kernel launch synchronous so a CudaContextLost names its
   # kernel instead of surfacing at the next cuMemcpy's sync point.
   while IFS='=' read -r name _; do ENV_ARGS+=(-e "$name=${!name}"); done \
-    < <(env | grep -E '^(TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV|NCCL|CUDA_LAUNCH_BLOCKING)(_[A-Z0-9_]+)?=' || true)
+    < <(env | grep -E '^(TENSORFOLD|TF_GLM|TF_HEAT|TF_ROCE|TF_KV|NCCL|CUDA_LAUNCH_BLOCKING|CUDA_ENABLE_COREDUMP|CUDA_COREDUMP_FILE)(_[A-Z0-9_]+)?=' || true)
 }
 
 # The serve arguments both ranks take (rank 0 adds --name/--host/--port in start.sh). The ranks
