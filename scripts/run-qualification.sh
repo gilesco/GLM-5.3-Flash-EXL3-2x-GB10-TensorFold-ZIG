@@ -6404,36 +6404,25 @@ if want boottest && ! phase_done boottest; then
 import json, os, sys
 n = int(os.environ["BM_VARIANT"])
 variants = {
-    1: ("prime (the green control)",
+    1: ("hi-band WORD mid-sentence: ' Turing'",
+        "The mathematician Turing once wrote."),
+    2: ("hi-band WORD mid-sentence: ' Nope'",
+        "The answer was simply Nope today."),
+    3: ("LOW-band digits 1-8 (green control)",
+        "Count up: 1, 2, 3, 4, 5, 6, 7, 8. Then stop."),
+    4: ("hi-band digits '39 225 11' alone",
+        "39, 225, 11"),
+    5: ("prime (the green control)",
         "List the first eight prime numbers in order, "
         "comma separated, then state the sum."),
-    2: ("T1 exact (the positive control — kills)",
+    6: ("T1 exact (the positive control — kills)",
         "Remember these three codes: alpha-7391, "
         "bravo-2250, charlie-8118. Reply with exactly: "
         "codes noted."),
-    3: ("T1 no digits",
-        "Remember these three codes: alpha, bravo, "
-        "charlie. Reply with exactly: codes noted."),
-    4: ("T1 digits, no hyphens",
-        "Remember these three codes: alpha 7391, "
-        "bravo 2250, charlie 8118. Reply with exactly: "
-        "codes noted."),
-    5: ("T1 other digits, hyphens kept",
-        "Remember these three codes: alpha-2468, "
-        "bravo-1357, charlie-9012. Reply with exactly: "
-        "codes noted."),
-    6: ("T1 digits first (hyphen flipped)",
-        "Remember these three codes: 7391-alpha, "
-        "2250-bravo, 8118-charlie. Reply with exactly: "
-        "codes noted."),
-    7: ("T2 alone (the second turn's prompt)",
-        "What were the three codes? Answer with just "
-        "the three codes, comma separated."),
-    8: ("prime padded long (length-matched to T1)",
-        "List the first sixteen prime numbers in order, "
-        "comma separated, then state their sum. Then "
-        "list them again in reverse order, comma "
-        "separated."),
+    7: ("single hi-band digit '11' alone",
+        "11"),
+    8: ("single low-band digit '7' alone",
+        "7"),
 }
 label, text = variants[n]
 json.dump({"model": os.environ["SERVED_MODEL"],

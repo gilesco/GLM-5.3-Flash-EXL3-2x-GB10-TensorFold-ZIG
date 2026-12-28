@@ -557,3 +557,4 @@
 | [round 225] (round 225) THE 028 GRIND: FOUR WINDOWS, EACH GATE NAMED — THE | docs/LAUNCH.md | — | — |
 | [round 226] (round 226) THE G3-FAULT ELIMINATION LADDER — SIX WINDOWS, EVERY | docs/LAUNCH.md | — | — |
 | [round 227] (round 227) THE BOOT-TEST CHAIN + THE T1 REQUEST ARRIVES ON BOOT #1 | docs/LAUNCH.md | — | — |
+| [round 228] (round 228) THE VARIANT MATRIX: THE PROMPT'S TOKEN BAND IS THE | docs/LAUNCH.md | — | — |

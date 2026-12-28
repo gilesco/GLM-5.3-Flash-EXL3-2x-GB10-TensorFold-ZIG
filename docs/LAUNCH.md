@@ -10892,3 +10892,66 @@ trigger. Every chat hardened (`|| true` + the rc captured); the serve
 env verified by docker inspect per boot; the worker's dmesg counted
 beside the head's.
 
+
+## (round 228) THE VARIANT MATRIX: THE PROMPT'S TOKEN BAND IS THE
+## TRIGGER — T1 KILLS EVERY BOOT, THE PRIME PROMPT IS GREEN ON EVERY
+## BOOT; THE HI-BAND READ ON RANK 1 IS THE SUSPECT (2026-12-28,
+## campaigns 163816/165221/172239/174037/175720, the matrix)
+
+The round started as the kept-state/resume test and ended as the
+prompt-content isolation. Five windows; two voids of our own phase
+edits (both captured in the verify-shell-config-edits lessons log),
+then the hardened window and the matrix delivered the answer.
+
+**The decisive receipt (172239, the hardened seq):** the full g3
+sequence (turn1 -> conv -> conv) fired on EVERY boot; every boot's
+serve died at the T1 request (`after=0.02s tokens=0`, one Xid-31 per
+boot, rank 1 CudaContextLost, both ranks stop). Boot #1 — a position
+that had NEVER faulted — died like the 4th boots did. The
+boot-position theory is dead: the fault follows the REQUEST, not the
+order. DRAFTS=0 verified genuine this time (zero dflash2 lines; the
+container env checked per boot).
+
+**The variant matrix (175720, one variant per boot, DRAFTS=0):**
+
+| Boot | Variant | Result |
+| --- | --- | --- |
+| 1 | prime (control) | rc=0, Xid flat — GREEN |
+| 2 | T1 exact | rc=52, Xid +1 — KILLED |
+| 3 | T1 no digits | rc=0, Xid flat — GREEN |
+| 4 | T1 digits, no hyphens | rc=52, Xid +1 — KILLED |
+
+The hyphens are exonerated; the digits are in the kill path.
+
+**The desk tokenization (the pack's own tokenizer.json, BPE
+re-implemented):** green variants have ZERO token IDs above ~77,410;
+kill variants have exactly three (101294 `39`, 119651 `225`, 98965
+`11`). The boundary sits at HALF the vocab: the pack's table is
+154,880 rows (padded), the rank-1 shard is 77,440..154,880
+(cuda_shard.zig's own test line), and the kill variants are the first
+prompts whose token IDs enter rank 1's band. The prime/REF prompts
+never do — which is why every earlier green receipt stayed green and
+why the fault looked order-correlated.
+
+**Upstream's contract (the web receipts):** EXL3 quants require the
+vocab sharded on 128-row boundaries of the GLOBAL vocabulary under TP;
+"a runtime that... starts a vocab shard mid-block loads this model
+without error and emits gibberish" (the bot-lab-21 GLM-5.3 4-Spark
+card, the same class of warning the Mia-AiLab v2 card's runtime
+demands). Our span test says 77,440 (128-aligned) — so the SPAN looks
+right and the DEFECT is deeper: the first hi-band READ faults, i.e.
+rank 1's embed/head slice or its lookup path. The confound to kill
+next: those three tokens are all DIGITS — digits vs hi-band are not
+yet separated (V3 no-digits green, V4 digits kill).
+
+**The value story, unchanged:** the pack serves g1/g2/g5 green and the
+witness moved legitimately; the fault is a rank-1 read on the first
+hi-band token — a PORT defect class, not a pack defect class (the same
+checkpoint serves green on stock ExLlamaV3 per the card's own
+benchmarks).
+
+NEXT: the disambiguation matrix (V5 other-digits; the single hi-band
+WORD probe — not a digit; the single-digit-only prompt; V8 prime
+padded) plus the desk read of the embed slice path on rank 1. The
+flip decision stays the user's.
+
