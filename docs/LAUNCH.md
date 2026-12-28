@@ -10746,3 +10746,47 @@ LOAD path (bit-shape risk on every projection), and the ~2× prefill
 claim rides on the pack's fidelity, not the loader. THE DECISION IS
 THE USER'S: fund the mul1 TP-sharding member (028), or park the B1
 arm here with the block precisely named and the port scoped.
+
+## (round 225) THE 028 GRIND: FOUR WINDOWS, EACH GATE NAMED — THE
+## FIFTH REACHES THE PACK'S REAL BLOCK: F16 PLAIN TENSORS (2026-12-28,
+## campaigns 010216/013046/020838/024204/032259, rc=1 ×5)
+
+The mul1val window ran five times while the 028 member converged. Each
+void names one defect; none is wasted:
+
+1. **campaign-010216** — compile void: the nested-if chain
+   (`if (a) if (b) {...}` without `else`) — zig demands `;` or `else`.
+   The combined condition is the same logic in one statement.
+2. **campaign-013046** — the build PASSED; the engine refused at load
+   with `Mul1MtpNotLoaded`: the round-224 scoping missed the SECOND
+   gate (cuda_weights.zig:495). The first window's read lifted only
+   `Mul1NeedsSingleRank`.
+3. **campaign-020838** — compile void: the draft arm's `r.run` call
+   passed 10 args where the receiver-less count is 9. The compiler
+   echoed the correct declaration; the count-check is now desk-verified.
+4. **campaign-024204** — the SECOND gate fired again: the 028 member
+   on the head still carried the gate (the rebuild-vs-patch drift: the
+   post-fix edits were patched into the member file while the gen
+   script rebuilt from the base). The member is now REBUILT IN ONE PASS
+   from the compose tree with every fix carried.
+5. **campaign-032259** — BOTH gates lifted; the engine reaches the
+   tensors and refuses `UnexpectedTensor`. **The desk walk named the
+   real block: the v2 pack stores its plain aux projections F16**
+   (f_a/g_a/f_b/g_b/b_proj.weight, the router, the indexer norms —
+   73,372 F16 tensors), while TR3 stores them BF16; `Loader.add()`
+   (cuda_weights.zig:186) converts only bf16/f32 and refuses f16 with
+   NO name logged. The v2 pack has never loaded on the native engine
+   at ANY world size; the mul1 sharding was never the last blocker.
+
+The process review the hit-rate watch demands (5 voids in a row): the
+compile-gate grind worked as designed — each void cost one window and
+bought one named gate. The process defect was reading the gate
+NEIGHBORHOOD (one line) instead of the gate SET (both Mul1* gates, one
+grep away). The desk-walk-then-window rule now includes: when a load
+refusal fires, grep the error's raise sites in the load order BEFORE
+the next window; the refusal message omits the tensor name, but the
+code names it.
+
+NEXT: member 029 (the f16 arm in Loader.add — the exact-widening
+contract, the same as the bf16 arm's) once the f16→bf16 exactness scan
+answers. THE FLIP DECISION IS THE USER'S.
