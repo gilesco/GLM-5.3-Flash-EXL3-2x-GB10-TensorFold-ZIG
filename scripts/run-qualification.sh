@@ -6350,6 +6350,14 @@ fi
 # 4th-boot CudaContextLost discriminator (round 227). MUL1_BOOT_N=4.
 if want boottest && ! phase_done boottest; then
   P="$OUT/boottest.md"
+  # the same member set the mul1val phase carries (its own MUL1_PATCHES
+  # is scoped to that phase; boottest defines its own).
+  MUL1_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch,030-f16-format.patch,031-name-the-tensor.patch,\
+032-name-the-shape.patch,033-dense-width.patch,034-draft-set-mul1.patch"
   echo "# boottest: the mul1 pack restarted MUL1_BOOT_N=" \
     "${MUL1_BOOT_N:-4} times (one smoke each; no battery)" >> "$P"
   n=0
