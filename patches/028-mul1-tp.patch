@@ -273,3 +273,51 @@ index 599c98528c..0555ca11a2 100644
          L.ck = &ck;
          L.prefix = prefix;
      } else w.head = try formats.cut(&L, &head_ck, &.{"lm_head"}, &.{vocab}, &.{ .bf16, .mxfp8 }, "head", .{});
+diff --git a/zig/src/families/glm/cuda_mtp_load.zig b/zig/src/families/glm/cuda_mtp_load.zig
+index 5ecd844a93..fc8adb91ba 100644
+--- a/zig/src/families/glm/cuda_mtp_load.zig
++++ b/zig/src/families/glm/cuda_mtp_load.zig
+@@ -51,7 +51,8 @@ pub fn draft(L: anytype, head_ck: *core.Checkpoint) !@import("cuda_tfq3.zig").Dr
+             wide = try formats.mxfp8.wideRows(L.d, L.gpa, head_ck, "lm_head", L.w.share.vocab.lo, L.w.share.vocab.hi);
+             break :r wide.?.ptr;
+         },
+-        .exl3, .exl3_pair, .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, TFQ3, or TFQ5
++        .exl3 => return .{ .exl3 = L.w.head.exl3 }, // mul1-tp: the head's own linear drafts
++        .exl3_pair, .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, TFQ3, or TFQ5
+     };
+     try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
+     var tiled: [3]u64 = undefined;
+diff --git a/zig/src/families/glm/cuda_tfq3.zig b/zig/src/families/glm/cuda_tfq3.zig
+index bc41efe66a..252eac58c9 100644
+--- a/zig/src/families/glm/cuda_tfq3.zig
++++ b/zig/src/families/glm/cuda_tfq3.zig
+@@ -34,6 +34,10 @@ pub const DraftHead = union(enum) {
+     tfq3: cuda.tfq3.DenseWeight,
+     tfq5: cuda.tfq5.DenseWeight,
+     bf16: struct { w: u64, n: usize, k: usize },
++    /// mul1-tp: the mul1 head itself drafts (the mul1 Runtime's linear
++    /// serves the [m x vocab] matmul at draft time; bf16 out, the same
++    /// contract as the q4 arm's dr.logits).
++    exl3: cuda.exl3.Weight,
+ 
+     pub fn outputs(h: DraftHead) usize {
+         return switch (h) {
+@@ -41,6 +45,7 @@ pub const DraftHead = union(enum) {
+             .tfq3 => |w| w.n,
+             .tfq5 => |w| w.n,
+             .bf16 => |b| b.n,
++            .exl3 => |w| w.n,
+         };
+     }
+ 
+@@ -64,6 +69,10 @@ pub const DraftHead = union(enum) {
+             .bf16 => |b| {
+                 try b16.matmul(set, stream, x, b.k, b.w, out, 0, rows, b.n, b.k, false);
+             },
++            .exl3 => |w| { // mul1-tp: the head's own linear drafts
++                const r = set.mul1 orelse return error.FormatNotLoaded;
++                try r.run(stream, w, x, w.k, out, w.n, rows, false, false, false);
++            },
+         }
+     }
+ };
