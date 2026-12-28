@@ -124,7 +124,7 @@ index 012ac9f97d..2fa187614f 100644
 +pub fn single(L: anytype, comptime name: []const u8, args: anytype, k: usize, n: usize,
 +    n_spans: ?[]const [2]usize, k_span: ?[2]usize) !cuda.exl3.Weight {
      if (k == 0 or n == 0 or k % 128 != 0 or n % 128 != 0) return error.Exl3Shape;
-+    if (n_spans == null) if (k_span == null) {
++    if (n_spans == null and k_span == null) {
 +        // the whole-projection form: the single-rank path, unchanged
 +        const t0 = try L.get(name ++ ".trellis", args);
 +        if (t0.rank != 3 or t0.dtype != .i16 or t0.dim(0) != k / 16 or t0.dim(1) != n / 16)
