@@ -643,6 +643,14 @@ run_gates() {      # $1 tag (receipt file prefix), then the gated config's
     echo "- SKIP g3 resumed=fresh: server refused to start" >> "$P"
     return 1
   fi
+  # MUL1_G3_DELAY: pause before the gate request — the g3 serve's first
+  # chat fires while its boot smoke's last window releases; a delay
+  # discriminates the smoke race from the 4th-boot-accumulation class.
+  if [[ "${MUL1_G3_DELAY:-0}" != 0 ]]; then
+    echo "- the g3 arm: ${MUL1_G3_DELAY}s before the first chat" \
+      "(the smoke race)" >> "$P"
+    sleep "$MUL1_G3_DELAY"
+  fi
   local T1 T2 R1 A B
   T1="Remember these three codes: alpha-7391, bravo-2250, charlie-8118. Reply"
   T1+=" with exactly: codes noted."
