@@ -562,3 +562,4 @@
 | [round 230] (round 230) THE TP=1 DISCRIMINATOR: THE SHARDING IS EXONERATED — | docs/LAUNCH.md | — | — |
 | [round 231] (round 231) THE MEMBER BISECT IS A LOAD-CHAIN, NOT CELLS — AND | docs/LAUNCH.md | — | — |
 | [round 232] (round 232) THE WIDTHS ROUND: DENSE AND HEAD BOTH EXONERATED — | docs/LAUNCH.md | — | — |
+| [round 233] (round 233) THE MOE-PATH A/B: BOTH DECODE PATHS GARBLE — THE | docs/LAUNCH.md | — | — |

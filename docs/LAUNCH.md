@@ -11127,3 +11127,45 @@ under the engine\s real shapes is convicted, and the fix moves
 to a kernel-level fault-injection bisect (the contract-test
 fixtures against the REAL trellis bytes).
 
+
+## (round 233) THE MOE-PATH A/B: BOTH DECODE PATHS GARBLE — THE
+## SHARED GROUPED KERNEL IS CONVICTED; THE ENDGAME INSTRUMENT IS
+## THE REAL-BYTES GPU DECODE CONTRACT (campaign 221334)
+
+**The A/B receipt (221334, two serves):**
+- Serve 1 (TF_GLM_MOE_FUSE=0, unfused glue, the grouped decode):
+  the prime control GARBAGE; T1 dies CudaContextLost.
+- Serve 2 (TF_GLM_MOE_DIRECT=1, the flat-picks decode): the prime
+  control GARBAGE identically; T1 dies CudaContextLost.
+
+**The verdict:** the MoE path ROUTING is exonerated — the
+corruption reproduces identically through both decode paths, so
+the fault is in the SHARED code beneath them: the grouped
+experts kernel math itself, or the rot_in/Hadamard chain it
+shares, under the engine's real shapes.
+
+**The elimination table is now complete at every level the
+windows can reach:**
+
+| Level | Exonerated |
+| --- | --- |
+| Lifecycle | the boot count, the order, the smoke race |
+| Request | the band, the boot position, the content |
+| Sharding | TP=1 reproduces |
+| Loader | the bit-exact contract test (synthetic bytes) |
+| Member chain | the load-chain structure |
+| Width class | dense + head unquantized still garble |
+| Path routing | FUSE=0 and DIRECT=1 both garble |
+
+**The endgame instrument (the next sitting's staging):** the
+GPU decode contract against the REAL checkpoint bytes — decode
+one expert's trellis through the actual tf_exl3_grouped_2
+kernel and compare against core's float64 reference ON THE
+SAME BYTES. The repo's C-ABI GPU-test harness
+(exl3_quant/gpu_test.zig) carries the pattern; the instrument
+loads real trellis/suh/svh from the v2 pack, runs the kernel,
+and diffs against fmt.dequantize. Kernel wrong: the diff IS the
+bug. Kernel right: the fault is the runtime assembly (rot_in →
+grouped → epilogue) and the cut moves to the Hadamard/input
+distribution on the real activations.
+
