@@ -6165,6 +6165,12 @@ if want mul1val && ! phase_done mul1val; then
   if [[ "${MUL1_NVLS:-1}" == 0 ]]; then
     CD_PAIRS+=(NCCL_NVLS_ENABLE=0)
   fi
+  # MUL1_GIN=0: NCCL's GIN (GPU-initiated networking) path off — the
+  # direct switch for the reduce_scatter_gin fault (NVLS off did not
+  # stop it; GIN has its own enable).
+  if [[ "${MUL1_GIN:-1}" == 0 ]]; then
+    CD_PAIRS+=(NCCL_GIN_ENABLE=0)
+  fi
   if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
       DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
       PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
