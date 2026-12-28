@@ -6159,6 +6159,12 @@ if want mul1val && ! phase_done mul1val; then
     CD_PAIRS+=(CUDA_ENABLE_COREDUMP_ON_EXCEPTION=1 \
       CUDA_COREDUMP_FILE=/tmp/tf-cd-%p)
   fi
+  # MUL1_NVLS=0: NCCL's symmetric-memory GIN path off — the Xid-31
+  # reduce_scatter_gin fault discriminates against the GIN window
+  # reservation interacting with the mul1 pack's VMM map.
+  if [[ "${MUL1_NVLS:-1}" == 0 ]]; then
+    CD_PAIRS+=(NCCL_NVLS_ENABLE=0)
+  fi
   if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
       DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
       PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
