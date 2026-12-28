@@ -11087,3 +11087,43 @@ kernel-path disabler window (force the plain linear path, no
 wc/mpg, via the min_rows lever) — if the plain path serves green,
 the fast path is convicted.
 
+
+## (round 232) THE WIDTHS ROUND: DENSE AND HEAD BOTH EXONERATED —
+## THE CORRUPTION LIVES IN THE MUL1 EXPERT PATH (campaigns
+## 215921 + the desk kernel-map closure)
+
+**The widths receipt (215921, three serves):**
+- Serve 1 (dense unquantized, head mul1-6bit): the prime control
+  GARBAGE (the same `tos for\'skalin…` fragment family).
+- Serve 2 (dense mul1-5bit, head unquantized): GARBAGE.
+- Serve 3 (BOTH unquantized): GARBAGE — **byte-identical to serve
+  1\'s output**. The dense linears and the head are exonerated:
+  with both classes unquantized the corruption persists untouched.
+- The only mul1 class left quantized in serve 3: THE EXPERTS
+  (36,288 groups, uniform 4-bit — desk-verified from the pack\'s
+  quantization_config: every expert trellis bpw=4, gate/up/down
+  alike).
+
+**The desk closure this round:**
+- The engine\'s mul1 decode kernel (`exl3_decode.cuh`) is a
+  faithful reference transcription: the 0x83DCD12D multiplier,
+  the __dp4a byte-sum, the 0x1eee/0xc931 half constants.
+- The grouped experts kernel (`tf_exl3_grouped_2`) exists for
+  mul1 any width; the k8_nt4 narrow variant and the wide 64-col
+  variant exist too.
+- The loader\'s own contract test (cuda_exl3_mul1_test.zig)
+  proves the UPLOAD is bit-exact against core\'s float64
+  reference decoder at 2/3/5 bits AND the rank cuts.
+- The Hadamard scale (1/sqrt(128)) matches the reference.
+
+**The verdict:** everything static is clean. The fault is
+DYNAMIC — in the grouped experts kernel\s execution under the
+engine\s real shapes (the 24576-col gate/up, the top-8 routing,
+the shfl path), or in the epilogue\s interaction. The engine\s
+own A/B levers: TF_GLM_MOE_FUSE=0 (unfused glue) and
+TF_GLM_MOE_DIRECT=1 (flat picks). NEXT: the mul1moe A/B window —
+if both arms garble identically, the shared grouped kernel math
+under the engine\s real shapes is convicted, and the fix moves
+to a kernel-level fault-injection bisect (the contract-test
+fixtures against the REAL trellis bytes).
+
