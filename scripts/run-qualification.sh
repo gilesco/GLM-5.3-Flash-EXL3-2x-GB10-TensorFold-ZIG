@@ -103,7 +103,7 @@ phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 # the same table (round 227: the 4th-boot discriminator). One line: the
 # guard's phase-name check parses it whole (the round-150 ratchet
 # grandfathered its length; the line count does not grow).
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val boottest}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val boottest mul1tp1}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
@@ -6348,6 +6348,84 @@ fi
 
 # boottest: N restarts of the mul1 stack with a smoke each — the
 # 4th-boot CudaContextLost discriminator (round 227). MUL1_BOOT_N=4.
+# mul1tp1: the v2 pack on ONE rank (TP=1) — the sharding
+# discriminator (round 229). The same boundary prompts the matrix
+# ran; a coherent output exonerates the sharding, garbage convicts
+# the mul1 member set itself. MUL1_TP1=1 opts in.
+if want mul1tp1 && ! phase_done mul1tp1; then
+  P="$OUT/mul1tp1.md"
+  echo "# mul1tp1: the v2 pack on TP=1 — the sharding discriminator" \
+    >> "$P"
+  MUL1_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch,030-f16-format.patch,031-name-the-tensor.patch,\
+032-name-the-shape.patch,033-dense-width.patch,034-draft-set-mul1.patch"
+  S=$(date +%s)
+  if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
+      DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      TP=1 PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 DRAFTS=0 \
+      "PATCHES=$MUL1_PATCHES"; then
+    echo "- TP=1 up in $(( $(date +%s) - S )) s" >> "$P"
+    for i in 1 2 3 4; do
+      case $i in
+        1) L="prime 30 (the production-correct control)";;
+        2) L="the boundary 36 calmly quietly";;
+        3) L="the boundary 37 calmly quietly slowly";;
+        4) L="T1 exact 44 (the original kill prompt)";;
+      esac
+      MBF="$OUT/mul1tp1-$i.json"
+      BM_VARIANT="$i" python3 - "$MBF" <<'T1PY'
+import json, os, sys
+i = int(os.environ["BM_VARIANT"])
+prompts = {
+    1: "List the first eight prime numbers in order, "
+       "comma separated, then state the sum.",
+    2: "Remember these three codes: alpha, bravo, "
+       "charlie. Reply with exactly: codes noted. "
+       "calmly quietly.",
+    3: "Remember these three codes: alpha, bravo, "
+       "charlie. Reply with exactly: codes noted. "
+       "calmly quietly slowly.",
+    4: "Remember these three codes: alpha-7391, "
+       "bravo-2250, charlie-8118. Reply with exactly: "
+       "codes noted.",
+}
+json.dump({"model": os.environ["SERVED_MODEL"],
+           "messages": [{"role": "user",
+                         "content": prompts[i]}],
+           "temperature": 0, "max_tokens": 512},
+          open(sys.argv[1], "w"))
+T1PY
+      RC=0
+      chat "$MBF" > "$OUT/mul1tp1-$i-resp" || RC=$?
+      python3 - "$OUT/mul1tp1-$i-resp" "$i" "$L" "$RC" >> "$P" <<'RSPY'
+import json, sys
+d = json.load(open(sys.argv[1]))
+rc = sys.argv[4]
+if "error" in d:
+    print(f"- probe {sys.argv[2]} ({sys.argv[3]}): rc={rc} "
+          f"ERROR {d['error']['message'][:40]}")
+else:
+    m = d["choices"][0]["message"]
+    c = m.get("content") or ""
+    r = m.get("reasoning_content") or ""
+    hit = "codes noted" in c or "codes noted" in r
+    prime = "77" in c or "77" in r
+    mark = ("COHERENT" if (hit or prime) else "GARBAGE")
+    print(f"- probe {sys.argv[2]} ({sys.argv[3]}): rc={rc} "
+          f"{mark} content[:60]={repr(c[:60])}")
+RSPY
+    done
+  else
+    echo "- TP=1 REFUSED" >> "$P"
+  fi
+  touch "$OUT/.mul1tp1.done"
+fi
+
 if want boottest && ! phase_done boottest; then
   P="$OUT/boottest.md"
   # the same member set the mul1val phase carries (its own MUL1_PATCHES
