@@ -172,7 +172,7 @@ index 012ac9f97d..972d658dfb 100644
      const sv = try L.get(name ++ ".svh", args);
      if (!su.is(.f16, &.{k}) or !sv.is(.f16, &.{n}) or su.bytes.len != k * 2 or sv.bytes.len != n * 2)
          return error.BadScales;
-+    const tile: usize = @intCast(halves * 2); // last bytes a [k/16][n/16] tile
++    const tile: usize = last * 2; // the [16 x 16] tile's bytes: last i16 (exl3.loadAs's own tile arithmetic)
 +    const nt16 = n / 16; // the checkpoint's n tiles
 +    if (n_spans) |spans| { // the n-cut: every k-tile row, the spans' tile columns
 +        for (spans) |s| {
