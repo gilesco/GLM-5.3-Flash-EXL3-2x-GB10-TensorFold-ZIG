@@ -1,0 +1,68 @@
+From: GLM-EXL3-2x-GB10 testing line <tensorfold-zig-testing@local>
+Subject: glm-pack-v2: f16 storage reads as the bf16 format — the
+ format validators admit the pack's F16 plain tensors
+
+PROVENANCE: this line's lever, 2026-12-28, on the v1.5.0 re-anchor.
+Round 225's member 029 gave Loader.add the f16 arm; the next window
+(campaign-043110) still refused UnexpectedTensor — SILENTLY, with no
+log line between "entering weights" and the refusal. The silent raise
+sites are the dtype VALIDATORS that check before add() is reached:
+
+1. cuda_moe_headers.check (layer 3+, the moe router): demands
+   .bf16 or .f32 — the v2 pack's router is F16 [288, 4096]. Bare
+   UnexpectedTensor, no log. FIRES FIRST (the layers load before
+   the embed; layer 3 is the first MoE layer).
+2. formats.fromTensors (every L.format validation): recognizes
+   .bf16/.u8/.f8_e4m3 storage only — f16 storage is
+   error.FormatMismatch, which formatOne LOGS (not the observed
+   failure, but the NEXT blocker the moment #1 is passed: the DSA
+   layers' kv_b_proj.weight is F16 [32768, 512], the aux f_a/g_a
+   projections are F16 too, and L.format validates them).
+
+THE FIX, one policy: f16 storage of a PLAIN tensor reads as the
+bf16 format. The packer's f16 export is a bf16 subset (the
+round-225 exactness receipt: 0 inexact f16-to-bf16 values across
+every loader-read F16 tensor; f16 holds every bf16 value exactly,
+so the packer's f16 file IS the bf16 data at half the bytes). The
+validators admit f16 beside bf16; Loader.add (029) widens it.
+
+THE RECEIPT: the v2 pack's F16 plain-tensor inventory (the pack-
+f16.py scan, round 225): the aux projections, the router
+[F288,4096], kv_b [32768,512], the indexer norms/gates — all F16
+where TR3 stores BF16; 0 inexact values; the load then proceeds.
+
+OWNER: this line; STATUS: the v2 pack's admission member — measured
+by the mul1val battery's §2 gates against the opval BASE ground.
+\ndiff --git a/zig/src/families/glm/cuda_formats.zig b/zig/src/families/glm/cuda_formats.zig
+index 689fc98f3e..be7f98b43f 100644
+--- a/zig/src/families/glm/cuda_formats.zig
++++ b/zig/src/families/glm/cuda_formats.zig
+@@ -60,7 +60,11 @@ fn fromTensors(s: Stored) Refusal!Format {
+     const k = if (w.dtype == .u8) try checked(std.math.mul(usize, 2, w.shape[1])) else w.shape[1]; // two FP4 codes a byte
+     _ = try checked(std.math.mul(usize, n, k));
+     switch (w.dtype) {
+-        .bf16 => return if (s.scale == null and !s.csf and s.csf0 == null) .bf16 else error.FormatMismatch,
++        // f16 storage reads as the bf16 format: the packer's f16
++        // export of a bf16 tensor is the same data at half the bytes
++        // (f16 holds every bf16 value exactly), and the loader's add
++        // widens it exactly on the way to the bf16 kernels.
++        .bf16, .f16 => return if (s.scale == null and !s.csf and s.csf0 == null) .bf16 else error.FormatMismatch,
+         .u8 => {
+             if (s.csf0) |c| {
+                 if (s.csf or s.scale != null or k % 64 != 0) return error.FormatMismatch;
+diff --git a/zig/src/families/glm/cuda_moe_headers.zig b/zig/src/families/glm/cuda_moe_headers.zig
+index ed559cb6f1..3b956e964b 100644
+--- a/zig/src/families/glm/cuda_moe_headers.zig
++++ b/zig/src/families/glm/cuda_moe_headers.zig
+@@ -4,6 +4,10 @@ const core = @import("core");
+ pub fn check(router: core.checkpoint.Tensor, bias: core.checkpoint.Tensor, experts: usize, hidden: usize) !void {
+     if (router.rank != 2 or router.dim(0) != experts or router.dim(1) != hidden or
+         bias.rank != 1 or bias.dim(0) != experts) return error.UnexpectedTensor;
+-    if ((router.dtype != .bf16 and router.dtype != .f32) or (bias.dtype != .bf16 and bias.dtype != .f32))
++    // f16 storage reads as bf16 here: the packers' f16 export of a
++    // bf16 tensor is the same data at half the bytes (f16 holds every
++    // bf16 value exactly), and the loader's add() widens it exactly.
++    if ((router.dtype != .bf16 and router.dtype != .f16 and router.dtype != .f32) or
++        (bias.dtype != .bf16 and bias.dtype != .f16 and bias.dtype != .f32))
+         return error.UnexpectedTensor;
+ }
