@@ -6377,6 +6377,26 @@ if want boottest && ! phase_done boottest; then
       echo "- boot $n: $SM error line(s) in the serve log" >> "$P"
       XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
       echo "- boot $n: dmesg Xid total: $XS" >> "$P"
+      # MUL1_BOOT_CHAT=1: one chat after each smoke — the request-after-
+      # smoke race and the boot count in one receipt (the g3 fault's
+      # remaining discriminating variables; round 227 cont.).
+      if [[ "${MUL1_BOOT_CHAT:-0}" == 1 ]]; then
+        CH=$(mktemp)
+        SERVED_MODEL="$SERVED_NAME" python3 - "$CH" <<'CHPY'
+import json, os, sys
+json.dump({"model": os.environ["SERVED_MODEL"],
+           "messages": [{"role": "user", "content":
+             "List the first eight prime numbers in order, comma"
+             " separated, then state the sum."}],
+           "temperature": 0, "max_tokens": 512},
+          open(sys.argv[1], "w"))
+CHPY
+        R=$(chat "$CH" | content_of || true)
+        echo "- boot $n: the post-smoke chat: '${R:0:40}'" >> "$P"
+        rm -f "$CH"
+        XS=$(sudo -n dmesg -T 2>/dev/null | grep -c Xid || true)
+        echo "- boot $n: dmesg Xid total after the chat: $XS" >> "$P"
+      fi
     else
       echo "- boot $n: REFUSED" >> "$P"
       break
