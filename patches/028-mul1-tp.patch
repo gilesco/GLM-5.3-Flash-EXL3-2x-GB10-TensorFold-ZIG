@@ -105,8 +105,22 @@ index a03b6b6fb2..bdee6e929e 100644
 +    const o: projection.Proj = if (has_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.self_attn.o_proj", .{i}, all, c.hidden, null, .{ h.lo * dk, h.hi * dk }) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "self_attn.o_proj", .cols = hr }}, &.{ .bf16, .mxfp8 }, "layers.{d}.kda.o");
      return .{ .proj = proj, .fb = fb, .gb = gb, .o = o, .conv_w = conv, .a_log = a_log, .dt_bias = dt, .norm_w = o_norm, .eps = c.eps, .lower = c.lower_bound, .heads = h.len(), .dims = c.hidden };
  }
+diff --git a/zig/src/families/glm/cuda_mtp_load.zig b/zig/src/families/glm/cuda_mtp_load.zig
+index 5ecd844a93..fc8adb91ba 100644
+--- a/zig/src/families/glm/cuda_mtp_load.zig
++++ b/zig/src/families/glm/cuda_mtp_load.zig
+@@ -51,7 +51,8 @@ pub fn draft(L: anytype, head_ck: *core.Checkpoint) !@import("cuda_tfq3.zig").Dr
+             wide = try formats.mxfp8.wideRows(L.d, L.gpa, head_ck, "lm_head", L.w.share.vocab.lo, L.w.share.vocab.hi);
+             break :r wide.?.ptr;
+         },
+-        .exl3, .exl3_pair, .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, TFQ3, or TFQ5
++        .exl3 => return .{ .exl3 = L.w.head.exl3 }, // mul1-tp: the head's own linear drafts
++        .exl3_pair, .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, TFQ3, or TFQ5
+     };
+     try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
+     var tiled: [3]u64 = undefined;
 diff --git a/zig/src/families/glm/cuda_mul1_load.zig b/zig/src/families/glm/cuda_mul1_load.zig
-index 012ac9f97d..2fa187614f 100644
+index 012ac9f97d..972d658dfb 100644
 --- a/zig/src/families/glm/cuda_mul1_load.zig
 +++ b/zig/src/families/glm/cuda_mul1_load.zig
 @@ -5,8 +5,29 @@ const cuda = @import("cuda");
@@ -222,71 +236,6 @@ index 012ac9f97d..2fa187614f 100644
  }
  
  test {
-diff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
-index 599c98528c..0555ca11a2 100644
---- a/zig/src/families/glm/cuda_weights.zig
-+++ b/zig/src/families/glm/cuda_weights.zig
-@@ -269,8 +269,10 @@ const Loader = struct {
-     fn dense(L: *Loader, i: u32) !mlp.Layer {
-         const c = &L.w.config;
-         if (c.exl3_mul1) {
--            const gu = try mul1.pair(L, "layers.{d}.mlp.gate_proj", "layers.{d}.mlp.up_proj", .{i}, c.hidden, c.dense_inter, c.dense_inter);
--            const down = try mul1.single(L, "layers.{d}.mlp.down_proj", .{i}, c.dense_inter, c.hidden);
-+            const s = L.w.share.dense;
-+            const gu_spans = [_][2]usize{ .{ s.lo, s.hi } };
-+            const gu = try mul1.pair(L, "layers.{d}.mlp.gate_proj", "layers.{d}.mlp.up_proj", .{i}, c.hidden, c.dense_inter, c.dense_inter, &gu_spans);
-+            const down = try mul1.single(L, "layers.{d}.mlp.down_proj", .{i}, c.dense_inter, c.hidden, null, .{ s.lo, s.hi });
-             return .{ .w = .{ .exl3 = .{ .gu = gu.exl3_pair, .down = down } }, .width = c.dense_inter, .dims = c.hidden, .limit = c.swiglu_limit };
-         }
-         const s = L.w.share.dense;
-@@ -394,8 +396,9 @@ const Loader = struct {
-         const sh = L.w.share.shared;
-         const sw: []const formats.Format = &.{ .bf16, .fp8_pb, .mxfp8 };
-         const gu_parts = [_]formats.Part{ .{ .rel = "mlp.shared_experts.gate_proj", .rows = .{ sh.lo, sh.hi } }, .{ .rel = "mlp.shared_experts.up_proj", .rows = .{ sh.lo, sh.hi } } };
--        const gu = if (c.exl3_mul1) try mul1.pair(L, "layers.{d}.mlp.shared_experts.gate_proj", "layers.{d}.mlp.shared_experts.up_proj", .{i}, d, c.shared_inter, c.shared_inter) else try formats.cutProj(L, L.prefix, i, &gu_parts, sw, "layers.{d}.moe.shared.gu");
--        const sd: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.mlp.shared_experts.down_proj", .{i}, c.shared_inter, d) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "mlp.shared_experts.down_proj", .cols = .{ sh.lo, sh.hi } }}, sw, "layers.{d}.moe.shared.down");
-+        const sh_spans = [_][2]usize{ .{ sh.lo, sh.hi } };
-+        const gu = if (c.exl3_mul1) try mul1.pair(L, "layers.{d}.mlp.shared_experts.gate_proj", "layers.{d}.mlp.shared_experts.up_proj", .{i}, d, c.shared_inter, c.shared_inter, &sh_spans) else try formats.cutProj(L, L.prefix, i, &gu_parts, sw, "layers.{d}.moe.shared.gu");
-+        const sd: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.mlp.shared_experts.down_proj", .{i}, c.shared_inter, d, null, .{ sh.lo, sh.hi }) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "mlp.shared_experts.down_proj", .cols = .{ sh.lo, sh.hi } }}, sw, "layers.{d}.moe.shared.down");
-         return .{
-             .router = router,
-             .bias = bias,
-@@ -485,7 +488,10 @@ fn recipeTable(r: *const core.modelopt.Recipes) ?*const core.modelopt.Recipes {
- /// weights.load: embedding, layers, final norm, head rows (bf16, MXFP8), and optional MTP head (`mtp_load`).
- pub fn load(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, stream: cuda.Stream, tools: Tools, dir: []const u8, c: cfg.Config, share: shard.Share, layers: []const u32, mtp_load: MtpLoad) !Weights {
-     if (@import("cuda_tfq3.zig").isTfq3(gpa, io, dir)) return @import("cuda_tfq3.zig").loadWeights(gpa, io, d, stream, tools, dir, c, share, layers, mtp_load);
--    if (c.exl3_mul1 and share.world != 1) return error.Mul1NeedsSingleRank;
-+    // mul1-tp: the loader shards the dense projections (the
-+    // exl3.loadAs tile-cut precedent), so TP=2 is admitted; the
-+    // single-rank form stays the n_spans==null path.
-+    _ = share.world;
-     if (c.exl3_mul1 and (mtp_load == .draft_only or (mtp_load == .full and c.mtp > 0))) return error.Mul1MtpNotLoaded;
-     var w: Weights = .{ .gpa = gpa, .config = c, .share = share };
-     errdefer w.deinit();
-@@ -514,7 +520,8 @@ pub fn load(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, stream: c
-     if (c.exl3_mul1) {
-         L.ck = &head_ck;
-         L.prefix = "";
--        w.head = .{ .exl3 = try mul1.single(&L, "lm_head", .{}, c.hidden, c.vocab) };
-+        const vspans = [_][2]usize{ .{ share.vocab.lo, share.vocab.hi } };
-+        w.head = .{ .exl3 = try mul1.single(&L, "lm_head", .{}, c.hidden, c.vocab, &vspans, null) };
-         L.ck = &ck;
-         L.prefix = prefix;
-     } else w.head = try formats.cut(&L, &head_ck, &.{"lm_head"}, &.{vocab}, &.{ .bf16, .mxfp8 }, "head", .{});
-diff --git a/zig/src/families/glm/cuda_mtp_load.zig b/zig/src/families/glm/cuda_mtp_load.zig
-index 5ecd844a93..fc8adb91ba 100644
---- a/zig/src/families/glm/cuda_mtp_load.zig
-+++ b/zig/src/families/glm/cuda_mtp_load.zig
-@@ -51,7 +51,8 @@ pub fn draft(L: anytype, head_ck: *core.Checkpoint) !@import("cuda_tfq3.zig").Dr
-             wide = try formats.mxfp8.wideRows(L.d, L.gpa, head_ck, "lm_head", L.w.share.vocab.lo, L.w.share.vocab.hi);
-             break :r wide.?.ptr;
-         },
--        .exl3, .exl3_pair, .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, TFQ3, or TFQ5
-+        .exl3 => return .{ .exl3 = L.w.head.exl3 }, // mul1-tp: the head's own linear drafts
-+        .exl3_pair, .fp8g, .tfq3, .tfq3_pair, .tfq5, .tfq5_pair => return error.UnreadableFormat, // weights.load reads a head as bf16, MXFP8, TFQ3, or TFQ5
-     };
-     try quant.q4(qk, L.stream, rows, n, k, raw[0].ptr, raw[1].ptr, raw[2].ptr);
-     var tiled: [3]u64 = undefined;
 diff --git a/zig/src/families/glm/cuda_tfq3.zig b/zig/src/families/glm/cuda_tfq3.zig
 index bc41efe66a..252eac58c9 100644
 --- a/zig/src/families/glm/cuda_tfq3.zig
@@ -321,3 +270,57 @@ index bc41efe66a..252eac58c9 100644
          }
      }
  };
+diff --git a/zig/src/families/glm/cuda_weights.zig b/zig/src/families/glm/cuda_weights.zig
+index 599c98528c..7af8264db0 100644
+--- a/zig/src/families/glm/cuda_weights.zig
++++ b/zig/src/families/glm/cuda_weights.zig
+@@ -269,8 +269,10 @@ const Loader = struct {
+     fn dense(L: *Loader, i: u32) !mlp.Layer {
+         const c = &L.w.config;
+         if (c.exl3_mul1) {
+-            const gu = try mul1.pair(L, "layers.{d}.mlp.gate_proj", "layers.{d}.mlp.up_proj", .{i}, c.hidden, c.dense_inter, c.dense_inter);
+-            const down = try mul1.single(L, "layers.{d}.mlp.down_proj", .{i}, c.dense_inter, c.hidden);
++            const s = L.w.share.dense;
++            const gu_spans = [_][2]usize{ .{ s.lo, s.hi } };
++            const gu = try mul1.pair(L, "layers.{d}.mlp.gate_proj", "layers.{d}.mlp.up_proj", .{i}, c.hidden, c.dense_inter, c.dense_inter, &gu_spans);
++            const down = try mul1.single(L, "layers.{d}.mlp.down_proj", .{i}, c.dense_inter, c.hidden, null, .{ s.lo, s.hi });
+             return .{ .w = .{ .exl3 = .{ .gu = gu.exl3_pair, .down = down } }, .width = c.dense_inter, .dims = c.hidden, .limit = c.swiglu_limit };
+         }
+         const s = L.w.share.dense;
+@@ -394,8 +396,9 @@ const Loader = struct {
+         const sh = L.w.share.shared;
+         const sw: []const formats.Format = &.{ .bf16, .fp8_pb, .mxfp8 };
+         const gu_parts = [_]formats.Part{ .{ .rel = "mlp.shared_experts.gate_proj", .rows = .{ sh.lo, sh.hi } }, .{ .rel = "mlp.shared_experts.up_proj", .rows = .{ sh.lo, sh.hi } } };
+-        const gu = if (c.exl3_mul1) try mul1.pair(L, "layers.{d}.mlp.shared_experts.gate_proj", "layers.{d}.mlp.shared_experts.up_proj", .{i}, d, c.shared_inter, c.shared_inter) else try formats.cutProj(L, L.prefix, i, &gu_parts, sw, "layers.{d}.moe.shared.gu");
+-        const sd: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.mlp.shared_experts.down_proj", .{i}, c.shared_inter, d) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "mlp.shared_experts.down_proj", .cols = .{ sh.lo, sh.hi } }}, sw, "layers.{d}.moe.shared.down");
++        const sh_spans = [_][2]usize{ .{ sh.lo, sh.hi } };
++        const gu = if (c.exl3_mul1) try mul1.pair(L, "layers.{d}.mlp.shared_experts.gate_proj", "layers.{d}.mlp.shared_experts.up_proj", .{i}, d, c.shared_inter, c.shared_inter, &sh_spans) else try formats.cutProj(L, L.prefix, i, &gu_parts, sw, "layers.{d}.moe.shared.gu");
++        const sd: projection.Proj = if (c.exl3_mul1) .{ .exl3 = try mul1.single(L, "layers.{d}.mlp.shared_experts.down_proj", .{i}, c.shared_inter, d, null, .{ sh.lo, sh.hi }) } else try formats.cutProj(L, L.prefix, i, &.{.{ .rel = "mlp.shared_experts.down_proj", .cols = .{ sh.lo, sh.hi } }}, sw, "layers.{d}.moe.shared.down");
+         return .{
+             .router = router,
+             .bias = bias,
+@@ -485,8 +488,12 @@ fn recipeTable(r: *const core.modelopt.Recipes) ?*const core.modelopt.Recipes {
+ /// weights.load: embedding, layers, final norm, head rows (bf16, MXFP8), and optional MTP head (`mtp_load`).
+ pub fn load(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, stream: cuda.Stream, tools: Tools, dir: []const u8, c: cfg.Config, share: shard.Share, layers: []const u32, mtp_load: MtpLoad) !Weights {
+     if (@import("cuda_tfq3.zig").isTfq3(gpa, io, dir)) return @import("cuda_tfq3.zig").loadWeights(gpa, io, d, stream, tools, dir, c, share, layers, mtp_load);
+-    if (c.exl3_mul1 and share.world != 1) return error.Mul1NeedsSingleRank;
+-    if (c.exl3_mul1 and (mtp_load == .draft_only or (mtp_load == .full and c.mtp > 0))) return error.Mul1MtpNotLoaded;
++    // mul1-tp: the loader shards the dense projections (the
++    // exl3.loadAs tile-cut precedent), so TP=2 is admitted; the
++    // single-rank form stays the n_spans==null path. The draft head
++    // rides the mul1 head itself (the .exl3 DraftHead form), so the
++    // DFlash2 drafter is served on every MTP-load mode.
++    _ = share.world;
+     var w: Weights = .{ .gpa = gpa, .config = c, .share = share };
+     errdefer w.deinit();
+     const prefix = prefixOf(&c);
+@@ -514,7 +521,8 @@ pub fn load(gpa: std.mem.Allocator, io: std.Io, d: *const cuda.Driver, stream: c
+     if (c.exl3_mul1) {
+         L.ck = &head_ck;
+         L.prefix = "";
+-        w.head = .{ .exl3 = try mul1.single(&L, "lm_head", .{}, c.hidden, c.vocab) };
++        const vspans = [_][2]usize{ .{ share.vocab.lo, share.vocab.hi } };
++        w.head = .{ .exl3 = try mul1.single(&L, "lm_head", .{}, c.hidden, c.vocab, &vspans, null) };
+         L.ck = &ck;
+         L.prefix = prefix;
+     } else w.head = try formats.cut(&L, &head_ck, &.{"lm_head"}, &.{vocab}, &.{ .bf16, .mxfp8 }, "head", .{});
