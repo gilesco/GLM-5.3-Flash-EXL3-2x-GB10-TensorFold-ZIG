@@ -6157,7 +6157,7 @@ if want mul1val && ! phase_done mul1val; then
       DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
       PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
       TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
-      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+      TF_GLM_GRAPHS=${MUL1_GRAPHS:-1} TF_GLM_INDEX_SHARE=0 \
       "PATCHES=$MUL1_PATCHES"; then
     echo "- load $(( $(date +%s) - S )) s (first load after prepare)" \
       >> "$P"
@@ -6184,7 +6184,7 @@ if want mul1val && ! phase_done mul1val; then
     DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
     TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
     PROMPT_CACHE_GIB=6 TF_GLM_HOST_CACHE=1 \
-    TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 \
+    TF_GLM_GRAPHS=${MUL1_GRAPHS:-1} TF_GLM_INDEX_SHARE=0 \
     "PATCHES=$MUL1_PATCHES" \
     || true
   echo "## hardmode (the v3.2.0 frame; --parallel 2; NO cross-compare" \
