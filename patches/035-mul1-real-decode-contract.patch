@@ -1,4 +1,4 @@
-From 5481e70173e7b22e6ea068cb9f843288cc55e409 Mon Sep 17 00:00:00 2001
+From aa7fd20b786b0d405c3382b681e6eaaa9df72404 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Tue, 29 Dec 2026 14:45:27 +0000
 Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
@@ -11,8 +11,10 @@ Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
  =?UTF-8?q?=3D4096/N=3D2048/E=3D8)=20with=20random=20bytes=20probed=20befo?=
  =?UTF-8?q?re=20the=20real=20data=20=E2=80=94=20a=20crash=20convicts=20the?=
  =?UTF-8?q?=20SHAPE,=20a=20clean=20run=20convicts=20the=20DATA;=20run/runM?=
- =?UTF-8?q?ode/reference/expect/picks=20take=20the=20dims;=20the=20io=20ri?=
- =?UTF-8?q?des=20gpu.io?=
+ =?UTF-8?q?ode=20take=20the=20dims=20(reference/expect=20need=20only=20rd/?=
+ =?UTF-8?q?rn=20=E2=80=94=20the=20f64=20reference=20walks=20the=20weights?=
+ =?UTF-8?q?=20directly,=20the=20picks=20imply=20the=20expert=20count);=20t?=
+ =?UTF-8?q?he=20io=20rides=20gpu.io?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -23,7 +25,7 @@ Content-Transfer-Encoding: 8bit
  2 files changed, 258 insertions(+), 44 deletions(-)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 43a1b72685..a835f8cd75 100644
+index 43a1b72685..a7735d66c3 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -9,6 +9,7 @@ const compact_prompt = @import("glm_exl3_compact.zig");
@@ -136,7 +138,7 @@ index 43a1b72685..a835f8cd75 100644
  /// Float64 slot rows for routed slots (the shared slot's want is NaN: checked apart) and their tolerances.
 -fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want: []f64, tol: []f64) !void {
 -    const a = try r.a.alloc(f64, N);
-+fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want: []f64, tol: []f64, rd: usize, rn: usize, _re: usize) !void {
++fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want: []f64, tol: []f64, rd: usize, rn: usize) !void {
 +    const a = try r.a.alloc(f64, rn);
      for (0..rows) |row| for (0..slots - 1) |j| {
          const e: usize = @intCast(pk[row * slots + j]);
@@ -177,12 +179,12 @@ index 43a1b72685..a835f8cd75 100644
  /// Routed slots within tolerance; the shared slot untouched (the fill's bytes).
 -fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []const i32) !void {
 -    const n = out.rows * slots * D;
-+fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []const i32, rd: usize, rn: usize, re: usize) !void {
++fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []const i32, rd: usize, rn: usize) !void {
 +    const n = out.rows * slots * rd;
      const want = try r.a.alloc(f64, n);
      const tol = try r.a.alloc(f64, n);
 -    try reference(r, s, x, pk, out.rows, want, tol);
-+    try reference(r, s, x, pk, out.rows, want, tol, rd, rn, re);
++    try reference(r, s, x, pk, out.rows, want, tol, rd, rn);
      const raw = try r.back(out.ey, n * 4);
      var most: f64 = 0;
      var at: usize = 0;
@@ -354,7 +356,7 @@ index 43a1b72685..a835f8cd75 100644
 +        const x = try r.bfs(RD, 1.0);
 +        const pk = try picks(&r, 1, RE);
 +        const got = try run(&r, &k, &ek, sc, x, pk, 1, false, RD, RN, RE);
-+        try expect(&r, "shape control decode 1", got, sc, x, pk, RD, RN, RE);
++        try expect(&r, "shape control decode 1", got, sc, x, pk, RD, RN);
 +        std.debug.print("glm-exl3-real: the shape control RAN CLEAN\n", .{});
 +    }
 +    // The isolation ladder: run ONE projection at a time so the
@@ -386,7 +388,7 @@ index 43a1b72685..a835f8cd75 100644
 +            for (2..slots) |j| pk[j] = @intCast(E); // the shared slot id
 +        }
 +        const got = try run(&r, &k, &ek, s, x, pk, pr.rows, pr.prompt, D, N, E);
-+        try expect(&r, pr.name, got, s, x, pk, D, N, E);
++        try expect(&r, pr.name, got, s, x, pk, D, N);
 +        std.debug.print("glm-exl3-real: {s} RAN CLEAN\n", .{pr.name});
 +    }
 +}
@@ -407,7 +409,7 @@ index 43a1b72685..a835f8cd75 100644
 -            try expect(&r, if (one) "glm-exl3 decode, one rotation" else "glm-exl3 decode, a rotation an expert", got, s, x, pk);
 +            const pk = try picks(&r, rows, E);
 +            const got = try run(&r, &k, &ek, s, x, pk, rows, false, D, N, E);
-+            try expect(&r, if (one) "glm-exl3 decode, one rotation" else "glm-exl3 decode, a rotation an expert", got, s, x, pk, D, N, E);
++            try expect(&r, if (one) "glm-exl3 decode, one rotation" else "glm-exl3 decode, a rotation an expert", got, s, x, pk, D, N);
              if (rows > 1) { // every row's bits as alone
                  const all = try r.back(got.ey, rows * slots * D * 4);
                  for (0..rows) |row| {
@@ -425,7 +427,7 @@ index 43a1b72685..a835f8cd75 100644
 -            try expect(&r, if (one) "glm-exl3 prompt, one rotation" else "glm-exl3 prompt, a rotation an expert", got, s, x, pk);
 +            const pk = try picks(&r, rows, E);
 +            const got = try run(&r, &k, &ek, s, x, pk, rows, true, D, N, E);
-+            try expect(&r, if (one) "glm-exl3 prompt, one rotation" else "glm-exl3 prompt, a rotation an expert", got, s, x, pk, D, N, E);
++            try expect(&r, if (one) "glm-exl3 prompt, one rotation" else "glm-exl3 prompt, a rotation an expert", got, s, x, pk, D, N);
              if (rows > glm.exl3.chunk_rows) { // the rows either side of the calls' boundary keep their bits as alone
                  const all = try r.back(got.ey, rows * slots * D * 4);
                  for ([_]usize{ 0, glm.exl3.chunk_rows - 1, glm.exl3.chunk_rows, rows - 1 }) |row| {
