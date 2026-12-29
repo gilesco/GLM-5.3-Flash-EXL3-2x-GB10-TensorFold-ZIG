@@ -563,3 +563,5 @@
 | [round 231] (round 231) THE MEMBER BISECT IS A LOAD-CHAIN, NOT CELLS — AND | docs/LAUNCH.md | — | — |
 | [round 232] (round 232) THE WIDTHS ROUND: DENSE AND HEAD BOTH EXONERATED — | docs/LAUNCH.md | — | — |
 | [round 233] (round 233) THE MOE-PATH A/B: BOTH DECODE PATHS GARBLE — THE | docs/LAUNCH.md | — | — |
+| [round 234] (round 234) THE LADDER NAMED THE FAULT: THE MUL1 DECODE-1-ROW | docs/LAUNCH.md | — | — |
+| [(round 234 cont.) THE RELEASE READ CLOSE] (round 234 cont.) THE RELEASE READ CLOSES THE #2843 HOPE: THE FIX | docs/LAUNCH.md | — | — |

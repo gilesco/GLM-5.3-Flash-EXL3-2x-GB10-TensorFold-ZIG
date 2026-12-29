@@ -11169,3 +11169,73 @@ bug. Kernel right: the fault is the runtime assembly (rot_in →
 grouped → epilogue) and the cut moves to the Hadamard/input
 distribution on the real activations.
 
+
+## (round 234) THE LADDER NAMED THE FAULT: THE MUL1 DECODE-1-ROW
+## KERNEL CRASHES ON REAL BYTES — AND UPSTREAM v1.5.1 CARRIES THE
+## FIX (#2843) (campaign 114602 + the release notes)
+
+**The probe ladder's receipt (114602):**
+- The body-hash gate fired correctly (no marker -> the prepare ->
+  rc=0 in 1926 s — the probe-ladder runner landed in the image).
+- The ladder: "probing decode 1 row..." then the illegal-address
+  crash — the FIRST probe, the m=1 decode path. No RESULT line.
+- The fault is now NAMED at kernel granularity: the mul1 grouped-
+  experts decode kernel faults on the real checkpoint bytes at
+  m=1, outside every serving-pipeline layer (no serve, no NCCL,
+  no request path — the loader + the kernel + the f64 reference
+  is the whole instrument).
+
+**The upstream release (v1.5.1, 29 Dec):**
+- #2843: "CUDA EXL3 grouped experts launch and size their
+  storage at the caller's tile and pair count, so decode no
+  longer launches three quarters of its grid empty... outputs
+  are bit-equal (#2843, for #2823)." THE EXACT SHAPE: our crash
+  is the out-of-bounds programs in an oversized decode grid
+  reading past the real pair count.
+- #2856 (the batched shared MTP drafts) is in; #3064's paged
+  FP8 KV is NOT named in the release.
+- 118 PRs, 334 commits since v1.5.0, bit-exact outputs.
+
+**The user's decision (the round-141 cont. 50 policy): WAIT for
+the release, then rebase — the release is out. The rebase is
+staged per the bump protocol (the round-141 v1.2.7 shape): the
+scratch round-trip verify, the vNNNval battery, the launch last.
+The member stack re-applies on the new tag; the mul1real contract
+runs FIRST on the rebased tree: if #2843 is the fix, the
+contract goes green and the B1 value case reopens on a healthy
+pack.
+
+
+## (round 234 cont.) THE RELEASE READ CLOSES THE #2843 HOPE: THE FIX
+## IS ALREADY IN OUR v1.5.0 BASE — THE REBASE CANNOT FIX THE MUL1
+## CRASH (the release-notes desk read, 2026-12-29)
+
+The user's expected headline (#2843's grouped-experts decode-grid
+fix) is VERIFIED ALREADY PRESENT: commit 3768bc0168 ("cuda exl3
+grouped: launch and size storage at the caller's tile and pair
+count") and 4e6cdeed99 ("glm exl3: decode windows on the 16-pair
+item plan") are both ancestors of v1.5.0 — our pinned base carries
+them, and production serves them. The changelog line's #2843
+reference describes work that LANDED BEFORE v1.5.0; v1.5.1
+contains ZERO changes to zig/src/cuda/exl3_grouped.zig,
+experts.zig, exl3_grouped.cuh or exl3_experts.cu beyond v1.5.0.
+
+**The consequences:**
+1. The mul1 decode-1-row crash is NOT the #2843 class — our base
+   already has that fix, and the fault reproduces through it.
+2. The rebase to v1.5.1 carries NO fix for our line's fault. The
+   user's wait-then-rebase decision stands as POLICY for the
+   release cadence, but the rebase will not unblock B1.
+3. #2856 (the batched shared MTP) IS new in v1.5.1 and touches
+   the glm MTP path — relevant to the dflash value story, not the
+   mul1 correctness fault.
+4. The mul1 fault is OUR LINE'S OWN: the members or their
+   interaction with the served kernel path, upstream-healthy
+   (the pack serves green on stock ExLlamaV3).
+
+**The next cut stands:** the probe ladder's decode-1-row crash
+names the grouped-experts decode path; the isolation continues
+with the per-projection kernel split (gate-only / up-only /
+down-only through the SAME instrument) and the k8_nt4 narrow
+variant as the prime suspect (GB10's 128 SMs >= the 96 threshold).
+
