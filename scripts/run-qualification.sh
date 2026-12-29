@@ -6756,8 +6756,12 @@ if want mul1real && ! phase_done mul1real; then
   # hashes the member bodies and compares against the marker's
   # recorded hash: a mismatch forces the prepare, whatever the
   # names say.
-  MHASH=$(cat patches/${MUL1_PATCHES//,/ } 2>/dev/null | shasum \
-    | cut -c1-12)
+  # every name needs the patches/ prefix: the comma-strip only
+  # prefixes the first (the 112637 void — cat died on 18 bare
+  # names, set -e killed the phase before the hash line).
+  MHASH=$(for _m in ${MUL1_PATCHES//,/ }; do
+    cat "patches/$_m" 2>/dev/null
+  done | shasum | cut -c1-12)
   MHAD=$(sed -n "s/.*mul1real-mhash=\([^ ]*\).*/\1/p" \
     "$STATE_DIR/prepared" 2>/dev/null)
   echo "- the member hash: $MHASH (the marker: ${MHAD:-none})" >> "$P"
