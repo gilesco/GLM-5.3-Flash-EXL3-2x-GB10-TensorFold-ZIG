@@ -11291,3 +11291,48 @@ names the dimension (D-scaling vs N-scaling vs their
 interaction), and the k8 narrow activation rides w % 64 — the
 width bisect separates the k8 path from the width itself.
 
+
+## (round 236) ROUND 235's "SHAPE CONVICTED" IS WITHDRAWN — THE
+## BISECT'S CRASH AT (512,256) EXPOSED AN INSTRUMENT BUG: THE SET
+## BUILDERS PASSED TRELLIS BASES WHERE THE KERNEL WANTS PER-EXPERT
+## POINTER TABLES (campaigns 165911, and the withdrawal)
+
+**The contradiction that broke it:** the bisect's (512,256)
+random-byte probe CRASHED (grid 9x2x8) — at the exact shape where
+the synthetic baseline PASSED green seconds earlier in the same
+window. Same shape, same kernels → the difference is the Set
+construction, not the shape.
+
+**The root cause, desk-verified:** cuda_exl3's Layer struct
+declares `gate: u64 // int64 [E], one trellis pointer per expert`.
+The repo's own matrices() builder writes `ptrs[e] = base +
+e*words*2` and passes the TABLE's address. My realShapeSet and
+realSet passed the CONTIGUOUS BASE of each trellis buffer — the
+kernel dereferenced trellis words as pointers: garbage, the
+illegal address, every glm-exl3-real crash so far. The
+"real-data crashes" (rounds 230-234) and the round-235 "shape"
+convictions all carry this bug.
+
+**The withdrawals:**
+1. The round-235 "the SHAPE is convicted" conclusion is
+   withdrawn as invalid — the instrument fabricated the crash
+   independent of shape AND data.
+2. The round-234 "the shape scaling question" framing is
+   withdrawn with it.
+3. Every prior glm-exl3-real crash receipt is re-labeled
+   INSTRUMENT BUG (the pointer-table error), not engine fault.
+
+**What survives:** the synthetic baseline PASS (the k8 narrow
+path at D=512/N=256 is green — that instrument is the repo's own
+and carries no Set-construction bug); the loader exoneration
+(the loader-vs-f64 check is host-side, no kernel); the
+engine-token boundary facts (35/36/37) — those were measured
+through the SERVE, not this instrument.
+
+**The fix:** both Set builders now lay out the trellis as the
+baseline does — per-expert pointer tables (int64[E]), the
+dequantized f64 references unchanged. The next window re-runs
+the bisect with an instrument that matches the repo's own
+contract. NO claims from prior real-data crash receipts survive
+until the corrected instrument reproduces or clears them.
+
