@@ -1,6 +1,6 @@
-From 065923f71a52b1371fdda2872fa162e9771bfa2a Mon Sep 17 00:00:00 2001
+From f51a794f60d2a9817d2c9f5e2435bba6e3502b2b Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
-Date: Tue, 29 Dec 2026 13:59:04 +0000
+Date: Tue, 29 Dec 2026 14:45:27 +0000
 Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
  =?UTF-8?q?lm-exl3-real=20=E2=80=94=20the=20v2=20pack's=20own=20expert=20b?=
  =?UTF-8?q?ytes=20through=20the=20served=20grouped=20kernels=20vs=20core's?=
@@ -11,8 +11,8 @@ Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
  =?UTF-8?q?=3D4096/N=3D2048/E=3D8)=20with=20random=20bytes=20probed=20befo?=
  =?UTF-8?q?re=20the=20real=20data=20=E2=80=94=20a=20crash=20convicts=20the?=
  =?UTF-8?q?=20SHAPE,=20a=20clean=20run=20convicts=20the=20DATA;=20run/runM?=
- =?UTF-8?q?ode/reference/expect=20take=20the=20dims;=20the=20io=20rides=20?=
- =?UTF-8?q?gpu.io?=
+ =?UTF-8?q?ode/reference/expect/picks=20take=20the=20dims;=20the=20io=20ri?=
+ =?UTF-8?q?des=20gpu.io?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
