@@ -565,3 +565,4 @@
 | [round 233] (round 233) THE MOE-PATH A/B: BOTH DECODE PATHS GARBLE — THE | docs/LAUNCH.md | — | — |
 | [round 234] (round 234) THE LADDER NAMED THE FAULT: THE MUL1 DECODE-1-ROW | docs/LAUNCH.md | — | — |
 | [(round 234 cont.) THE RELEASE READ CLOSE] (round 234 cont.) THE RELEASE READ CLOSES THE #2843 HOPE: THE FIX | docs/LAUNCH.md | — | — |
+| [round 235] (round 235) THE SHAPE CONTROL CONVICTS THE SHAPE, NOT THE DATA — | docs/LAUNCH.md | — | — |

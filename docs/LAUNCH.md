@@ -11239,3 +11239,55 @@ with the per-projection kernel split (gate-only / up-only /
 down-only through the SAME instrument) and the k8_nt4 narrow
 variant as the prime suspect (GB10's 128 SMs >= the 96 threshold).
 
+
+## (round 235) THE SHAPE CONTROL CONVICTS THE SHAPE, NOT THE DATA —
+## AND THE SYNTHETIC BASELINE CLEARS THE K8 PATH (campaigns
+## 140024, 144614, 152903, 160757)
+
+Four windows this round; the first three were instrument voids of
+my own making, the fourth delivered the answer:
+
+- **140024**: the compile failed (unused re param, a missed
+  runMode caller) — tf-cuda-test never installed, the baseline's
+  docker run died on the absent exec path (rc=127).
+- **144614**: the SAME compile errors — MY OWN squash flow: the
+  fixes were made in the working tree after the last git add, the
+  reset --soft committed the stale index, and the byte-exact
+  verify compared HEAD-vs-patch (both stale) so it passed green
+  while the fixes sat outside. The verify now diffs the
+  apply-check tree against HEAD's blobs.
+- **152903**: zig's `_re` prefix does NOT discard a parameter
+  (zig requires `_ = re;` in the body). reference/expect dropped
+  the param entirely — the f64 reference walks the weights
+  directly and the picks imply the expert count.
+- **160757**: THE ANSWER WINDOW.
+  - **The synthetic baseline PASSED** (rc=0 in 34 s): the repo's
+    own glm-exl3 command (D=512/N=256/E=12, random bytes) ran
+    every probe within 0.198 of its float64 tolerance on this
+    GB10. The k8 narrow path (GB10's 128 SMs >= high_sm_min 96
+    puts mul1 decode on k8_nt4/k8_nt2) is GREEN at the
+    synthetic shape.
+  - **The shape control CRASHED**: real geometry (D=4096/N=2048/
+    E=8) with RANDOM bytes — grid 9x16x8, block 128x1x1, the
+    illegal-address fault at the first decode-1 launch.
+  - **The comparison convicts the SHAPE**: the old real-data
+    crashes showed grid 9x2x8 — the y dimension went 2 -> 16,
+    exactly N/128 (256 -> 2048). Random bytes, same kernels, same
+    k2: the ONLY variable is the geometry. The grouped-experts
+    gate/up kernel (or its launch sizing) reads out of bounds at
+    the real model's width.
+
+**The corruption's mechanism, now physical**: the pack's garble
+and the Xid-31 crashes are the same OOB read at the real width —
+the m=1 decode path hits it first. The stock-ExLlamaV3-green pack
+and the loader-exonerated bytes stand: OUR port's kernel/launch
+path at the real geometry is the fault.
+
+**The next cut: the shape bisect** — random-byte decode-1 probes
+at (512,256) [must pass], (4096,256) [the real dims at the
+synthetic width], (512,2048) [the synthetic dims at the real
+width], (4096,2048) [the known crash]. The green/crash pattern
+names the dimension (D-scaling vs N-scaling vs their
+interaction), and the k8 narrow activation rides w % 64 — the
+width bisect separates the k8 path from the width itself.
+
