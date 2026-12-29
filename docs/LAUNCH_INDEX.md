@@ -567,3 +567,4 @@
 | [(round 234 cont.) THE RELEASE READ CLOSE] (round 234 cont.) THE RELEASE READ CLOSES THE #2843 HOPE: THE FIX | docs/LAUNCH.md | — | — |
 | [round 235] (round 235) THE SHAPE CONTROL CONVICTS THE SHAPE, NOT THE DATA — | docs/LAUNCH.md | — | — |
 | [round 236] (round 236) ROUND 235's "SHAPE CONVICTED" IS WITHDRAWN — THE | docs/LAUNCH.md | — | — |
+| [round 237] (round 237) THE CONTRACT PASSED ON THE REAL BYTES — THE DECODE | docs/LAUNCH.md | — | — |

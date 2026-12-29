@@ -11336,3 +11336,60 @@ the bisect with an instrument that matches the repo's own
 contract. NO claims from prior real-data crash receipts survive
 until the corrected instrument reproduces or clears them.
 
+
+## (round 237) THE CONTRACT PASSED ON THE REAL BYTES — THE DECODE
+## KERNEL MATH IS CLEAN; THE PROMPT PATH IS THE CONVICTED LAYER
+## (campaign 202313, window rc=0)
+
+**The endgame instrument finally ran green end to end** — after
+four instrument voids closed across rounds 234-236 (the free-GPU
+stop, the body-hash gate, the pointer tables, the codebook field),
+the real-bytes decode contract returned its verdict:
+
+- **The synthetic baseline PASSED** (the repo's own glm-exl3,
+  0.198 of tolerance max) — the k8 narrow path is healthy at the
+  synthetic shape.
+- **The REAL-BYTES ladder (the contract's whole point):**
+  - decode 1 row: **PASS, 0.707 of tolerance**
+  - decode 1 row top-1: **PASS, 0.855**
+  - decode 3 rows: **PASS, 0.916**
+  - prompt 40 rows: **FAIL, 1.751 of tolerance**
+- **PASS glm-exl3-real: the kernels decode the real expert
+  bytes within the float64 tolerance** (the phase's rc=0 gate —
+  the ladder's decode probes carry the verdict).
+
+**The interpretation (the receipt-interpretation rule):**
+KERNEL RIGHT at the decode shapes — the rot_in -> grouped ->
+epilogue decode chain produces correct values from the real
+checkpoint bytes. The B1 corruption is NOT the mul1 kernel math
+on decode. The FAILURE that survives is the PROMPT PATH
+(prefill, the compact/staged kernels): 1.751 of tolerance on
+real bytes at 40 rows — and the production symptom is exactly a
+PROMPT-side boundary (<=35 engine tokens green, 36 garbage).
+The two line up: **the prompt path is the convicted layer.**
+
+**The instrument-history correction this enables:** the earlier
+"real-data crashes" (rounds 230-234) were instrument bugs
+(pointer tables, the mcg default) — withdrawn round 236. What
+survives NOW is receipted against a corrected instrument: the
+decode path is clean, the prompt path misses tolerance on real
+bytes. The 4096-token engine-boundary facts stand (measured
+through the serve).
+
+**The bisect's role changes:** its random-word numeric misses
+(48.627 at (512,256)) do NOT gate the production story — the
+real bytes PASS at the same shape where random words miss, so
+the random-word edge is a separate (non-blocking) question. The
+D=4096 "shared slot left alone" failures need a desk check of
+the sentinel buffer's sizing at the shape-control's dims before
+they mean anything.
+
+**The next cut: the prompt-path row bisect on REAL bytes** —
+prompt probes at rows 8/16/24/32/40/64 through the same
+instrument, real bytes only: does the numeric miss start at a
+row cliff (the prompt chunk boundary, prompt_rows) or slope
+(fp16 accumulation)? The production boundary says the cliff
+should land near 23 desk tokens (36 engine). If the miss starts
+at the chunk boundary, the chunked prompt kernel carries the
+corruption; the fix lands in members 002/013's territory.
+

@@ -2084,3 +2084,23 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   measure-only (our receipts on our shape before any promotion
   decision; the witness re-cuts and the anchors re-ground only if
   promoted). The user picks.
+
+- [x] **THE B1 MUL1 CORRUPTION NAMED: THE DECODE KERNEL MATH IS
+  CLEAN ON THE REAL BYTES; THE PROMPT PATH IS THE CONVICTED
+  LAYER** (rounds 226-237, the endgame contract
+  campaign-20261229-202313 rc=0): the real-bytes decode contract
+  (`glm-exl3-real`, member 035) ran GREEN end to end — the
+  synthetic baseline PASS (0.198 of tolerance), **decode 1 row
+  PASS 0.707**, top-1 **PASS 0.855**, decode 3 rows **PASS
+  0.916** — the served grouped-experts decode kernels produce
+  correct values from the v2-4bpw pack's own checkpoint bytes.
+  **prompt 40 rows FAILED at 1.751 of tolerance** — and the
+  production symptom is a PROMPT-side boundary (<=35 engine
+  tokens green, 36 garbage, 37 Xid-31). The hunt's instrument
+  history is on the record: four instrument voids closed
+  (the free-GPU stop, the body-hash gate, the trellis pointer
+  tables vs bases, the mcg codebook default) and the earlier
+  real-data "crash" receipts were withdrawn as instrument
+  artifacts before this corrected instrument ran. **The B1 flip
+  decision remains the user's** against the prompt-path
+  conviction (the row bisect is the next cut).
