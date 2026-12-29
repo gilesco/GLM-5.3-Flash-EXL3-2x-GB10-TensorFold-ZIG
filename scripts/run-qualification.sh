@@ -6749,6 +6749,24 @@ if want mul1real && ! phase_done mul1real; then
     "$STATE_DIR/prepared" 2>/dev/null)
   [[ -n "$IMAGE_REF" ]] || IMAGE_REF="${IMAGE_NAME}:commit"
   echo "- the image: $IMAGE_REF" >> "$P"
+  # the runner gate: the fingerprint covers the member NAMES, not
+  # the bodies — a regenerated member with the same name serves a
+  # STALE image (the 012122 void). If the image lacks the runner,
+  # run the prepare explicitly: the bodies are in the tree, the
+  # build compiles the runner, the marker refreshes.
+  if ! docker run --rm --entrypoint sh "$IMAGE_REF" \
+      -c "test -x /opt/tensorfold/bin/tf-cuda-test" \
+      >/dev/null 2>&1; then
+    echo "- the image lacks the runner: running scripts/prepare.sh" \
+      "(the fingerprint covers the member names, not the bodies" \
+      "- the 012122 void's lesson)" >> "$P"
+    S2=$(date +%s)
+    ./scripts/prepare.sh >> "$OUT/prepare-for-runner.log" 2>&1
+    echo "- the prepare rc=$? in $(( $(date +%s) - S2 )) s" >> "$P"
+    IMAGE_REF=$(sed -n "s/.*image=\([^ ]*\).*/\1/p" \
+      "$STATE_DIR/prepared" 2>/dev/null)
+    echo "- the image now: $IMAGE_REF" >> "$P"
+  fi
   if ! docker image inspect "$IMAGE_REF" >/dev/null 2>&1; then
     echo "- the image $IMAGE_REF is absent: run the prepare" \
       "first" >> "$P"
