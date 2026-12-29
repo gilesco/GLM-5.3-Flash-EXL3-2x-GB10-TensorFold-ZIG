@@ -6754,6 +6754,11 @@ if want mul1real && ! phase_done mul1real; then
   # STALE image (the 012122 void). If the image lacks the runner,
   # run the prepare explicitly: the bodies are in the tree, the
   # build compiles the runner, the marker refreshes.
+  # the contract runs against a FREE GPU: the serve holds ~80 GiB
+  # (the 095134 receipt: cuDevicePrimaryCtxRetain OutOfMemory) —
+  # stop the serve after the restart's rebuild has done its job.
+  ./scripts/stop.sh >/dev/null 2>&1 || true
+  echo "- the serve stopped for the contract's free GPU" >> "$P"
   if ! docker run --rm --entrypoint sh "$IMAGE_REF" \
       -c "test -x /opt/tensorfold/bin/tf-cuda-test" \
       >/dev/null 2>&1; then
