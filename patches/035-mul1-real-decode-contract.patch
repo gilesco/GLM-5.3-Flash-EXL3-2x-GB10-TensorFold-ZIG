@@ -1,4 +1,4 @@
-From 9502b61b821c53947bfcc59dc6d2d236213ab399 Mon Sep 17 00:00:00 2001
+From f315133239ef9c633e741704f64afac64211a02c Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Tue, 29 Dec 2026 14:45:27 +0000
 Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
@@ -6,24 +6,27 @@ Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
  =?UTF-8?q?ytes=20through=20the=20served=20grouped=20kernels=20vs=20core's?=
  =?UTF-8?q?=20float64=20reference=20on=20the=20same=20bytes;=20the=20shape?=
  =?UTF-8?q?=20bisect=20(random=20bytes=20at=20four=20geometries)=20with=20?=
- =?UTF-8?q?the=20Set=20builders=20FIXED=20to=20the=20kernel's=20real=20con?=
- =?UTF-8?q?tract:=20Layer.gate/up/down=20are=20int64[E]=20PER-EXPERT=20POI?=
- =?UTF-8?q?NTER=20TABLES=20(the=20matrices()=20pattern),=20not=20contiguou?=
- =?UTF-8?q?s=20bases=20=E2=80=94=20the=20165911=20void=20passed=20bases=20?=
- =?UTF-8?q?and=20the=20kernel=20dereferenced=20trellis=20words=20as=20poin?=
- =?UTF-8?q?ters;=20then=20the=20probe=20ladder=20on=20the=20real=20bytes;?=
- =?UTF-8?q?=20run/runMode=20take=20the=20dims;=20the=20io=20rides=20gpu.io?=
+ =?UTF-8?q?the=20Set=20builders=20FIXED:=20Layer.gate/up/down=20are=20int6?=
+ =?UTF-8?q?4[E]=20per-expert=20POINTER=20TABLES=20(the=20165911=20void=20p?=
+ =?UTF-8?q?assed=20bases;=20the=20kernel=20dereferenced=20trellis=20words?=
+ =?UTF-8?q?=20as=20pointers),=20AND=20the=20codebook=20rides=20the=20Set?=
+ =?UTF-8?q?=20explicitly=20(the=20kernel's=20default=20is=20.mcg=20?=
+ =?UTF-8?q?=E2=80=94=20a=20mul1=20Set=20run=20through=20the=20default=20de?=
+ =?UTF-8?q?coded=20as=20mcg:=20same=20byte=20layout,=20no=20OOB,=20wrong?=
+ =?UTF-8?q?=20values=20=E2=80=94=20the=20175013=20receipt's=2054.974-of-to?=
+ =?UTF-8?q?lerance);=20then=20the=20probe=20ladder=20on=20the=20real=20byt?=
+ =?UTF-8?q?es;=20the=20io=20rides=20gpu.io?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/tests/cuda/glm_exl3_tests.zig | 339 ++++++++++++++++++++++++++----
+ zig/tests/cuda/glm_exl3_tests.zig | 353 ++++++++++++++++++++++++++----
  zig/tests/cuda/main.zig           |   1 +
- 2 files changed, 296 insertions(+), 44 deletions(-)
+ 2 files changed, 309 insertions(+), 45 deletions(-)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 43a1b72685..e6e282708e 100644
+index 43a1b72685..89e5833893 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -9,6 +9,7 @@ const compact_prompt = @import("glm_exl3_compact.zig");
@@ -44,7 +47,39 @@ index 43a1b72685..e6e282708e 100644
  
  /// One weight set: every expert's trellis words and scales as the loader lays them out, and their float64 matrices.
  const Set = struct {
-@@ -95,17 +99,17 @@ fn weights(r: *Rig, one: bool, halves: [3]u16) !Set {
+@@ -34,13 +38,22 @@ const Set = struct {
+     k2_down: u64,
+     halves: [3]u16, // gate's, up's and down's half-bit widths (every expert alike)
+     shx: bool,
++    codebook: glm.exl3.Codebook, // MUST ride the Set: the kernel's default
++        // is .mcg and a mul1 Set run through the default decoded as mcg —
++        // same byte layout (no OOB), wrong values (the 175013 receipt:
++        // 54.974 of tolerance at the bisect's first probe).
+     wg: []f64, // [E][D][N]
+     wu: []f64,
+     wd: []f64, // [E][N][D]
+ 
+     fn experts(s: Set) glm.exl3.Experts {
+         const gu: u32 = if (s.halves[0] == s.halves[1]) s.halves[0] else 0;
+-        return .{ .k2 = s.k2, .k2_up = s.k2_up, .k2_down = s.k2_down, .uniform_gu = gu, .uniform_d = s.halves[2], .gt = s.gt, .ut = s.ut, .dt = s.dt, .suh_g = s.suh_g, .suh_u = s.suh_u, .svh_g = s.svh_g, .svh_u = s.svh_u, .suh_d = s.suh_d, .svh_d = s.svh_d, .shx = s.shx };
++        // .codebook MUST ride the Set: the default is .mcg, and a
++        // mul1 Set run through the default decoded as mcg — same
++        // byte layout (no OOB, no crash), wrong values (the
++        // 175013 receipt: 54.974 of tolerance at the bisect's
++        // first probe).
++        return .{ .k2 = s.k2, .k2_up = s.k2_up, .k2_down = s.k2_down, .uniform_gu = gu, .uniform_d = s.halves[2], .gt = s.gt, .ut = s.ut, .dt = s.dt, .suh_g = s.suh_g, .suh_u = s.suh_u, .svh_g = s.svh_g, .svh_u = s.svh_u, .suh_d = s.suh_d, .svh_d = s.svh_d, .shx = s.shx, .codebook = s.codebook };
+     }
+ 
+     fn name(s: Set) []const u8 {
+@@ -80,6 +93,7 @@ fn weights(r: *Rig, one: bool, halves: [3]u16) !Set {
+     var s: Set = undefined;
+     s.shx = one;
+     s.halves = halves;
++    s.codebook = .mcg;
+     for ([_]*u64{ &s.k2, &s.k2_up, &s.k2_down }, halves) |t, hb| {
+         const k2: [E]i32 = @splat(hb);
+         t.* = try r.dev(std.mem.sliceAsBytes(&k2));
+@@ -95,17 +109,17 @@ fn weights(r: *Rig, one: bool, halves: [3]u16) !Set {
  }
  
  /// Each row's 8 distinct routed picks, then the shared expert's id.
@@ -67,7 +102,7 @@ index 43a1b72685..e6e282708e 100644
      }
      return out;
  }
-@@ -113,34 +117,34 @@ fn picks(r: *Rig, rows: usize) ![]i32 {
+@@ -113,34 +127,34 @@ fn picks(r: *Rig, rows: usize) ![]i32 {
  const Run = struct { ey: u64, rows: usize };
  
  /// The family's dispatch on `x` (bf16 [rows][D]) and `pk`: ey [rows][slots][D] fp32, the shared slot left as filled.
@@ -113,7 +148,7 @@ index 43a1b72685..e6e282708e 100644
      try r.s.synchronize();
      return .{ .ey = ey, .rows = rows };
  }
-@@ -150,9 +154,11 @@ fn largeBytes(r: *Rig, k: *const glm.exl3.Kernels, ek: *const glm.experts.Kernel
+@@ -150,9 +164,11 @@ fn largeBytes(r: *Rig, k: *const glm.exl3.Kernels, ek: *const glm.experts.Kernel
      const sentinel: u32 = 0x4b123456;
      for ([_]usize{ 2054, 4102 }) |rows| {
          const x = try r.bfs(rows * D, 1.0);
@@ -128,7 +163,7 @@ index 43a1b72685..e6e282708e 100644
          const got = try r.back(direct.ey, rows * slots * D * 4);
          const want = try r.back(legacy.ey, rows * slots * D * 4);
          for (0..rows) |m| {
-@@ -175,28 +181,28 @@ fn act(g: f64, u: f64) f64 {
+@@ -175,28 +191,28 @@ fn act(g: f64, u: f64) f64 {
  }
  
  /// Float64 slot rows for routed slots (the shared slot's want is NaN: checked apart) and their tolerances.
@@ -169,7 +204,7 @@ index 43a1b72685..e6e282708e 100644
              want[at] = y;
              tol[at] = mag * (1.0 / 64.0) + 1e-6; // fp16 rotated inputs, bf16 activations, fp16 down inputs
          }
-@@ -204,11 +210,11 @@ fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want
+@@ -204,11 +220,11 @@ fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want
  }
  
  /// Routed slots within tolerance; the shared slot untouched (the fill's bytes).
@@ -184,7 +219,7 @@ index 43a1b72685..e6e282708e 100644
      const raw = try r.back(out.ey, n * 4);
      var most: f64 = 0;
      var at: usize = 0;
-@@ -232,6 +238,251 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
+@@ -232,6 +248,253 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
  }
  
  /// The glm-exl3 command and its items form: this file's check, or the item plan against the plain decode.
@@ -198,6 +233,7 @@ index 43a1b72685..e6e282708e 100644
 +    s.halves = .{ 8, 8, 8 };
 +    s.k2_up = 0;
 +    s.k2_down = 0;
++    s.codebook = .mul1;
 +    s.wg = try r.a.alloc(f64, be * bd * bn);
 +    s.wu = try r.a.alloc(f64, be * bd * bn);
 +    s.wd = try r.a.alloc(f64, be * bn * bd);
@@ -298,6 +334,7 @@ index 43a1b72685..e6e282708e 100644
 +    s.halves = .{ 8, 8, 8 };
 +    s.k2_up = 0;
 +    s.k2_down = 0;
++    s.codebook = .mul1;
 +    s.wg = try r.a.alloc(f64, E * D * N);
 +    s.wu = try r.a.alloc(f64, E * D * N);
 +    s.wd = try r.a.alloc(f64, E * N * D);
@@ -436,7 +473,7 @@ index 43a1b72685..e6e282708e 100644
  pub fn runCmd(gpu: Gpu, cmd: []const u8) !void {
      if (std.mem.eql(u8, cmd, "glm-exl3-items")) return @import("glm_exl3_items_tests.zig").run_(gpu);
      return run_(gpu);
-@@ -263,13 +514,13 @@ pub fn run_(gpu: Gpu) !void {
+@@ -263,13 +526,13 @@ pub fn run_(gpu: Gpu) !void {
          if (cuda.exl3_experts.prompt.eligible(glm.exl3.layer(s.experts(), E, D, N, limit))) try largeBytes(&r, &k, &ek, s);
          for ([_]usize{ 1, 3, 8 }) |rows| { // decode windows
              const x = try r.bfs(rows * D, 1.0);
@@ -454,7 +491,7 @@ index 43a1b72685..e6e282708e 100644
                      const mine = try r.back(alone.ey, slots * D * 4);
                      try check.expect(std.mem.eql(u8, mine[0 .. (slots - 1) * D * 4], all[row * slots * D * 4 ..][0 .. (slots - 1) * D * 4]), "glm-exl3 decode: row {d} of {d} equals the row alone", .{ row, rows });
                  }
-@@ -277,13 +528,13 @@ pub fn run_(gpu: Gpu) !void {
+@@ -277,13 +540,13 @@ pub fn run_(gpu: Gpu) !void {
          }
          for ([_]usize{ 1, 40, 200, glm.exl3.chunk_rows + 6 }) |rows| { // prompt chunks, the last in two calls
              const x = try r.bfs(rows * D, 1.0);
@@ -472,7 +509,7 @@ index 43a1b72685..e6e282708e 100644
                      const mine = try r.back(alone.ey, slots * D * 4);
                      try check.expect(std.mem.eql(u8, mine[0 .. (slots - 1) * D * 4], all[row * slots * D * 4 ..][0 .. (slots - 1) * D * 4]), "glm-exl3 prompt: row {d} of {d} equals the row alone", .{ row, rows });
                  }
-@@ -296,9 +547,9 @@ pub fn run_(gpu: Gpu) !void {
+@@ -296,9 +559,9 @@ pub fn run_(gpu: Gpu) !void {
          const rows = 4;
          const x = try r.bfs(rows * D, 1.0);
          x[2 * D + 17] = 0x7fc0;
