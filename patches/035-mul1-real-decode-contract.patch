@@ -1,30 +1,23 @@
-From 726c5e0732a1b1cc055e23d094ef515ba7529fcc Mon Sep 17 00:00:00 2001
+From 72e24e99c0a9f09df10c8d034efa104545d3c2ba Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
-Date: Tue, 29 Dec 2026 00:05:23 +0000
+Date: Tue, 29 Dec 2026 01:20:32 +0000
 Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
  =?UTF-8?q?lm-exl3-real=20=E2=80=94=20the=20v2=20pack's=20own=20expert=20t?=
  =?UTF-8?q?rellis/suh/svh=20bytes=20through=20the=20served=20grouped=20ker?=
  =?UTF-8?q?nels,=20against=20core's=20float64=20reference=20on=20the=20sam?=
- =?UTF-8?q?e=20bytes.=20Every=20prior=20elimination=20level=20is=20exonera?=
- =?UTF-8?q?ted=20(the=20ladder's=20table);=20this=20instrument=20separates?=
- =?UTF-8?q?=20the=20kernel=20math=20from=20the=20runtime=20assembly=20on?=
- =?UTF-8?q?=20the=20real=20data=20the=20serve=20reads.=20The=20scan/groups?=
- =?UTF-8?q?/parts=20path=20reads=20the=20checkpoint=20directly;=20the=20Se?=
- =?UTF-8?q?t=20feeds=20the=20same=20run/expect=20machinery=20the=20synthet?=
- =?UTF-8?q?ic=20glm-exl3=20test=20uses=20(which=20passes=20in=20CI=20at=20?=
- =?UTF-8?q?the=20same=20widths=20=E2=80=94=20the=20delta=20is=20the=20DATA?=
- =?UTF-8?q?).?=
+ =?UTF-8?q?e=20bytes.=20The=20io=20rides=20init.io=20(std.testing.io=20is?=
+ =?UTF-8?q?=20a=20zig-test-only=20API;=20the=20003139=20void).?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/tests/cuda/glm_exl3_tests.zig | 108 ++++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig | 107 ++++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig           |   1 +
- 2 files changed, 109 insertions(+)
+ 2 files changed, 108 insertions(+)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 43a1b72685..ff42a75166 100644
+index 43a1b72685..2858bf3eb1 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -9,6 +9,7 @@ const compact_prompt = @import("glm_exl3_compact.zig");
@@ -35,15 +28,14 @@ index 43a1b72685..ff42a75166 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -232,6 +233,113 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
+@@ -232,6 +233,112 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
  }
  
  /// The glm-exl3 command and its items form: this file's check, or the item plan against the plain decode.
 +/// The real-bytes contract: the v2-4bpw checkpoint's OWN expert
 +/// trellis/suh/svh bytes through the served kernels, against core's
 +/// float64 reference on those same bytes (rounds 230-234).
-+fn realRun(gpu: Gpu, dir_in: []const u8) !void {
-+    const io = std.testing.io;
++fn realRun(gpu: Gpu, io: std.Io, dir_in: []const u8) !void {
 +    var arena: std.heap.ArenaAllocator = .init(gpu.gpa);
 +    defer arena.deinit();
 +    var stream = try cuda.Stream.init(gpu.d, false);
@@ -142,22 +134,22 @@ index 43a1b72685..ff42a75166 100644
 +    }
 +}
 +
-+pub fn runReal(gpu: Gpu, dir: []const u8) !void {
-+    return realRun(gpu, dir);
++pub fn runReal(gpu: Gpu, io: std.Io, dir: []const u8) !void {
++    return realRun(gpu, io, dir);
 +}
 +
  pub fn runCmd(gpu: Gpu, cmd: []const u8) !void {
      if (std.mem.eql(u8, cmd, "glm-exl3-items")) return @import("glm_exl3_items_tests.zig").run_(gpu);
      return run_(gpu);
 diff --git a/zig/tests/cuda/main.zig b/zig/tests/cuda/main.zig
-index 85cbc1ea51..eb1bba2ed0 100644
+index 85cbc1ea51..083cbe6538 100644
 --- a/zig/tests/cuda/main.zig
 +++ b/zig/tests/cuda/main.zig
 @@ -367,6 +367,7 @@ fn run(gpu: check.Gpu, cmd: []const u8, rest: []const [:0]const u8) !void {
      if (std.mem.eql(u8, cmd, "wide-rounds")) return wide_rounds_tests.run(gpu);
      if (std.mem.eql(u8, cmd, "w4a8")) return w4a8_tests.run(gpu);
      if (std.mem.eql(u8, cmd, "glm-exl3") or std.mem.eql(u8, cmd, "glm-exl3-items")) return glm_exl3_tests.runCmd(gpu, cmd);
-+    if (std.mem.eql(u8, cmd, "glm-exl3-real")) return glm_exl3_tests.runReal(gpu, if (rest.len > 0) rest[0] else "");
++    if (std.mem.eql(u8, cmd, "glm-exl3-real")) return glm_exl3_tests.runReal(gpu, init.io, if (rest.len > 0) rest[0] else "");
      if (std.mem.eql(u8, cmd, "glm-kda-pad-split")) return glm_kda_pad_check.run(gpu);
      if (std.mem.eql(u8, cmd, "glm-exl3-layer")) return @import("glm_exl3_layer_tests.zig").run(gpu, try arg(rest, 0), try arg(rest, 1), try arg(rest, 2), try arg(rest, 3));
      if (std.mem.eql(u8, cmd, "glm-mm-fixed")) return @import("glm_mm_fixed_tests.zig").run(gpu);
