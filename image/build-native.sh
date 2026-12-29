@@ -81,12 +81,17 @@ BIN=/src/TensorFold/zig-out/native/bin/tensorfold-native
 [[ -x "$BIN" ]] || { echo "build did not produce $BIN" >&2; exit 1; }
 "$BIN" --version
 
+echo "== collect /out =="
+mkdir -p /out/bin /out/lib
+cp "$BIN" /out/bin/
 echo "== cuda-test runner (the device contract tests) =="
 # tf-cuda-test: the repo's own device-test runner (zig build
 # cuda-test-runner); collected beside the binary so the
 # qualification phases can exec the device contracts against the
 # REAL checkpoint on the head's GPU (the glm-exl3-real contract,
-# round 234). Built from the SAME patched tree the server is.
+# round 234). Built from the SAME patched tree the server is —
+# and AFTER /out exists (the 014115 void: the cp fired before
+# mkdir).
 if zig build cuda-test-runner -Dtarget="$ZIG_TARGET" -Dsm="$SM_ARCH" -Dnvcc="$NVCC" \
     || zig build cuda-test-runner -Dtarget="$ZIG_TARGET"; then
   TESTBIN="$(find zig-out -name 'tf-cuda-test' -type f | head -1)"
@@ -100,10 +105,6 @@ else
   echo "WARN: tf-cuda-test did not build — the device contracts" \
     "are unavailable" >&2
 fi
-
-echo "== collect /out =="
-mkdir -p /out/bin /out/lib
-cp "$BIN" /out/bin/
 find zig-out -name 'libtfgrammar*' -exec cp {} /out/bin/ \; -exec cp {} /out/lib/ \; || true
 ls -la /out/bin/ | grep -i grammar || echo "WARN: no libtfgrammar collected — structured output runs degraded"
 # NCCL: the hosts have no system libnccl and the engine opens it at run time; take the
