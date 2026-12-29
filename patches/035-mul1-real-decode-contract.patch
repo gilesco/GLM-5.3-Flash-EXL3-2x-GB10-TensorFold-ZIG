@@ -1,24 +1,29 @@
-From 12ca9a8db062930d4bae81ec597eea34328bbb5e Mon Sep 17 00:00:00 2001
+From 065923f71a52b1371fdda2872fa162e9771bfa2a Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
-Date: Tue, 29 Dec 2026 12:33:30 +0000
+Date: Tue, 29 Dec 2026 13:59:04 +0000
 Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
  =?UTF-8?q?lm-exl3-real=20=E2=80=94=20the=20v2=20pack's=20own=20expert=20b?=
  =?UTF-8?q?ytes=20through=20the=20served=20grouped=20kernels=20vs=20core's?=
  =?UTF-8?q?=20float64=20reference=20on=20the=20same=20bytes;=20the=20probe?=
- =?UTF-8?q?=20ladder=20(decode=201,=20decode-1=20ONE=20SLOT=20top-1,=20dec?=
- =?UTF-8?q?ode=203,=20prompt=2040)=20names=20the=20first=20crashing=20prob?=
- =?UTF-8?q?e;=20the=20io=20rides=20gpu.io?=
+ =?UTF-8?q?=20ladder=20(decode=201,=20ONE=20SLOT,=20TWO=20SLOTS,=20decode?=
+ =?UTF-8?q?=203,=20prompt=2040)=20names=20the=20first=20crashing=20probe;?=
+ =?UTF-8?q?=20THE=20SHAPE=20CONTROL=20first:=20the=20real=20geometry=20(D?=
+ =?UTF-8?q?=3D4096/N=3D2048/E=3D8)=20with=20random=20bytes=20probed=20befo?=
+ =?UTF-8?q?re=20the=20real=20data=20=E2=80=94=20a=20crash=20convicts=20the?=
+ =?UTF-8?q?=20SHAPE,=20a=20clean=20run=20convicts=20the=20DATA;=20run/runM?=
+ =?UTF-8?q?ode/reference/expect=20take=20the=20dims;=20the=20io=20rides=20?=
+ =?UTF-8?q?gpu.io?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/tests/cuda/glm_exl3_tests.zig | 122 ++++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig | 277 ++++++++++++++++++++++++++----
  zig/tests/cuda/main.zig           |   1 +
- 2 files changed, 123 insertions(+)
+ 2 files changed, 245 insertions(+), 33 deletions(-)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 43a1b72685..3be8bfab6e 100644
+index 43a1b72685..dcd4207c75 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -9,6 +9,7 @@ const compact_prompt = @import("glm_exl3_compact.zig");
@@ -29,10 +34,188 @@ index 43a1b72685..3be8bfab6e 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -232,6 +233,127 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
+@@ -17,6 +18,11 @@ const D = 512; // dims
+ const N = 256; // the rank's width of each expert
+ const slots = glm.exl3.top_k + 1;
+ const limit: f32 = 7.0;
++/// The real model's geometry the shape control runs at (layer 3 of
++/// the v2-4bpw pack: the dims, the rank's width, the expert count).
++const RD: usize = 4096;
++const RN: usize = 2048;
++const RE: usize = 8;
+ 
+ /// One weight set: every expert's trellis words and scales as the loader lays them out, and their float64 matrices.
+ const Set = struct {
+@@ -113,34 +119,34 @@ fn picks(r: *Rig, rows: usize) ![]i32 {
+ const Run = struct { ey: u64, rows: usize };
+ 
+ /// The family's dispatch on `x` (bf16 [rows][D]) and `pk`: ey [rows][slots][D] fp32, the shared slot left as filled.
+-fn run(r: *Rig, k: *const glm.exl3.Kernels, ek: *const glm.experts.Kernels, s: Set, x: []const u16, pk: []const i32, rows: usize, prompt: bool) !Run {
+-    return runMode(r, k, ek, s, x, pk, rows, prompt, false, null);
++fn run(r: *Rig, k: *const glm.exl3.Kernels, ek: *const glm.experts.Kernels, s: Set, x: []const u16, pk: []const i32, rows: usize, prompt: bool, rd: usize, rn: usize, re: usize) !Run {
++    return runMode(r, k, ek, s, x, pk, rows, prompt, false, null, rd, rn, re);
+ }
+ 
+-fn runMode(r: *Rig, k: *const glm.exl3.Kernels, ek: *const glm.experts.Kernels, s: Set, x: []const u16, pk: []const i32, rows: usize, prompt: bool, legacy: bool, sentinel: ?u32) !Run {
++fn runMode(r: *Rig, k: *const glm.exl3.Kernels, ek: *const glm.experts.Kernels, s: Set, x: []const u16, pk: []const i32, rows: usize, prompt: bool, legacy: bool, sentinel: ?u32, rd: usize, rn: usize, re: usize) !Run {
+     const P = rows * slots;
+     const tile: usize = if (prompt) glm.experts.staged_tile else glm.experts.tile;
+     const wide = P > cuda.grouped.small;
+     const plan: cuda.grouped.Plan = .{
+         .members = try r.zeros(P * 4),
+-        .items = try r.zeros(cuda.grouped.maxItems(P, E + 1, tile) * 12),
++        .items = try r.zeros(cuda.grouped.maxItems(P, re + 1, tile) * 12),
+         .counts = try r.zeros(8),
+         .rank = try r.zeros((if (wide) P else 1) * 4),
+-        .hist = try r.zeros((if (wide) (P + 1023) / 1024 * (E + 1) else 1) * 4),
++        .hist = try r.zeros((if (wide) (P + 1023) / 1024 * (re + 1) else 1) * 4),
+     };
+-    const sz: [4]usize = if (legacy) .{ compact_prompt.scratchBytes(rows, D, N, s.shx), 4, 4, 4 } else glm.exl3.scratchFor(rows, D, N, prompt, s.experts());
++    const sz: [4]usize = if (legacy) .{ compact_prompt.scratchBytes(rows, rd, rn, s.shx), 4, 4, 4 } else glm.exl3.scratchFor(rows, rd, N, prompt, s.experts());
+     const sc: glm.exl3.Scratch = .{ .picks = try r.zeros(sz[0]), .xg = try r.zeros(sz[1]), .xu = try r.zeros(sz[2]), .z = try r.zeros(sz[3]) };
+     const ey = if (sentinel) |value| blk: {
+-        const words = try r.a.alloc(u32, rows * slots * D);
++        const words = try r.a.alloc(u32, rows * slots * rd);
+         @memset(words, value);
+         break :blk try r.dev(std.mem.sliceAsBytes(words));
+-    } else try r.zeros(rows * slots * D * 4);
+-    const xd = try r.zeros(P * N * 2);
++    } else try r.zeros(rows * slots * rd * 4);
++    const xd = try r.zeros(P * rn * 2);
+     const xp = try r.dev(std.mem.sliceAsBytes(x));
+     const picks_dev = try r.dev(std.mem.sliceAsBytes(pk));
+     if (legacy) {
+-        try compact_prompt.run(k, ek, r.s, s.experts(), sc, plan, xp, D, picks_dev, slots, rows, E, D, N, limit, ey);
+-    } else try glm.exl3.run(k, ek, r.s, s.experts(), sc, plan, xp, D, picks_dev, slots, rows, E, D, N, limit, prompt, ey, xd);
++        try compact_prompt.run(k, ek, r.s, s.experts(), sc, plan, xp, rd, picks_dev, slots, rows, re, rd, rn, limit, ey);
++    } else try glm.exl3.run(k, ek, r.s, s.experts(), sc, plan, xp, rd, picks_dev, slots, rows, re, rd, rn, limit, prompt, ey, xd);
+     try r.s.synchronize();
+     return .{ .ey = ey, .rows = rows };
+ }
+@@ -175,28 +181,28 @@ fn act(g: f64, u: f64) f64 {
+ }
+ 
+ /// Float64 slot rows for routed slots (the shared slot's want is NaN: checked apart) and their tolerances.
+-fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want: []f64, tol: []f64) !void {
+-    const a = try r.a.alloc(f64, N);
++fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want: []f64, tol: []f64, rd: usize, rn: usize, re: usize) !void {
++    const a = try r.a.alloc(f64, rn);
+     for (0..rows) |row| for (0..slots - 1) |j| {
+         const e: usize = @intCast(pk[row * slots + j]);
+-        for (0..N) |n| {
++        for (0..rn) |n| {
+             var g: f64 = 0;
+             var u: f64 = 0;
+-            for (0..D) |kk| {
+-                const xv = h.bfOf(x[row * D + kk]);
+-                g += xv * s.wg[(e * D + kk) * N + n];
+-                u += xv * s.wu[(e * D + kk) * N + n];
++            for (0..rd) |kk| {
++                const xv = h.bfOf(x[row * rd + kk]);
++                g += xv * s.wg[(e * rd + kk) * rn + n];
++                u += xv * s.wu[(e * rd + kk) * rn + n];
+             }
+             a[n] = act(g, u);
+         }
+-        for (0..D) |n| {
++        for (0..rd) |n| {
+             var y: f64 = 0;
+             var mag: f64 = 0;
+-            for (0..N) |kk| {
+-                y += a[kk] * s.wd[(e * N + kk) * D + n];
+-                mag += @abs(a[kk] * s.wd[(e * N + kk) * D + n]);
++            for (0..rn) |kk| {
++                y += a[kk] * s.wd[(e * rn + kk) * rd + n];
++                mag += @abs(a[kk] * s.wd[(e * rn + kk) * rd + n]);
+             }
+-            const at = (row * slots + j) * D + n;
++            const at = (row * slots + j) * rd + n;
+             want[at] = y;
+             tol[at] = mag * (1.0 / 64.0) + 1e-6; // fp16 rotated inputs, bf16 activations, fp16 down inputs
+         }
+@@ -204,11 +210,11 @@ fn reference(r: *Rig, s: Set, x: []const u16, pk: []const i32, rows: usize, want
+ }
+ 
+ /// Routed slots within tolerance; the shared slot untouched (the fill's bytes).
+-fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []const i32) !void {
+-    const n = out.rows * slots * D;
++fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []const i32, rd: usize, rn: usize, re: usize) !void {
++    const n = out.rows * slots * rd;
+     const want = try r.a.alloc(f64, n);
+     const tol = try r.a.alloc(f64, n);
+-    try reference(r, s, x, pk, out.rows, want, tol);
++    try reference(r, s, x, pk, out.rows, want, tol, rd, rn, re);
+     const raw = try r.back(out.ey, n * 4);
+     var most: f64 = 0;
+     var at: usize = 0;
+@@ -232,6 +238,211 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
  }
  
  /// The glm-exl3 command and its items form: this file's check, or the item plan against the plain decode.
++/// A synthetic Set at the REAL model's shapes (D=4096, N=2048,
++/// E=8, k2=8): random trellis words and random finite scales — the
++/// same geometry the real Set carries, different bytes. A clean run
++/// convicts the DATA; a crash convicts the SHAPE (the synthetic
++/// baseline's D=512/N=256 never covered the real geometry).
++fn realShapeSet(r: *Rig) !Set {
++    var s: Set = undefined;
++    s.shx = true;
++    s.halves = .{ 8, 8, 8 };
++    s.k2_up = 0;
++    s.k2_down = 0;
++    s.wg = try r.a.alloc(f64, RE * RD * RN);
++    s.wu = try r.a.alloc(f64, RE * RD * RN);
++    s.wd = try r.a.alloc(f64, RE * RN * RD);
++    const w_gu: usize = RD / 16 * (RN / 16) * 8 * 8;
++    const w_d: usize = RN / 16 * (RD / 16) * 8 * 8;
++    const tr_g = try r.a.alloc(i16, RE * w_gu);
++    const tr_u = try r.a.alloc(i16, RE * w_gu);
++    const tr_d = try r.a.alloc(i16, RE * w_d);
++    const suh_g = try r.a.alloc(f16, RE * RD);
++    const suh_u = try r.a.alloc(f16, RE * RD);
++    const svh_g = try r.a.alloc(f16, RE * RN);
++    const svh_u = try r.a.alloc(f16, RE * RN);
++    const suh_d = try r.a.alloc(f16, RE * RN);
++    const svh_d = try r.a.alloc(f16, RE * RD);
++    const k2_tab = try r.a.alloc(i32, RE);
++    for (0..RE) |e| k2_tab[e] = 8;
++    var prng = std.Random.DefaultPrng.init(0x6d756c31);
++    const rng = prng.random();
++    for (tr_g) |*v| v.* = rng.int(i16);
++    for (tr_u) |*v| v.* = rng.int(i16);
++    for (tr_d) |*v| v.* = rng.int(i16);
++    for ([_][]f16{ suh_g, suh_u, svh_g, svh_u, suh_d, svh_d }) |buf|
++        for (buf) |*v| {
++            v.* = @floatCast((0.5 + 1.5 * rng.float(f64)) *
++                @as(f64, if (rng.boolean()) @as(f64, -1) else @as(f64, 1)));
++        };
++    for (0..RE) |e| {
++        fmt.dequantize(.{ .halves = 8 }, .mul1, tr_g[e * w_gu ..][0..w_gu],
++            RD / 16, RN / 16, suh_g[e * RD ..][0..RD],
++            svh_g[e * RN ..][0..RN], s.wg[e * RD * RN ..][0 .. RD * RN],
++            try r.a.alloc(f64, 2 * RD * RN));
++        fmt.dequantize(.{ .halves = 8 }, .mul1, tr_u[e * w_gu ..][0..w_gu],
++            RD / 16, RN / 16, suh_u[e * RD ..][0..RD],
++            svh_u[e * RN ..][0..RN], s.wu[e * RD * RN ..][0 .. RD * RN],
++            try r.a.alloc(f64, 2 * RD * RN));
++        fmt.dequantize(.{ .halves = 8 }, .mul1, tr_d[e * w_d ..][0..w_d],
++            RN / 16, RD / 16, suh_d[e * RN ..][0..RN],
++            svh_d[e * RD ..][0..RD], s.wd[e * RN * RD ..][0 .. RD * RN],
++            try r.a.alloc(f64, 2 * RD * RN));
++    }
++    s.k2 = try r.dev(std.mem.sliceAsBytes(k2_tab));
++    s.gt = try r.dev(std.mem.sliceAsBytes(tr_g));
++    s.ut = try r.dev(std.mem.sliceAsBytes(tr_u));
++    s.dt = try r.dev(std.mem.sliceAsBytes(tr_d));
++    s.suh_g = try r.dev(std.mem.sliceAsBytes(suh_g));
++    s.suh_u = try r.dev(std.mem.sliceAsBytes(suh_u));
++    s.svh_g = try r.dev(std.mem.sliceAsBytes(svh_g));
++    s.svh_u = try r.dev(std.mem.sliceAsBytes(svh_u));
++    s.suh_d = try r.dev(std.mem.sliceAsBytes(suh_d));
++    s.svh_d = try r.dev(std.mem.sliceAsBytes(svh_d));
++    return s;
++}
++
 +/// The real-bytes contract: the v2-4bpw checkpoint's OWN expert
 +/// trellis/suh/svh bytes through the served kernels, against core's
 +/// float64 reference on those same bytes (rounds 230-234).
@@ -122,15 +305,30 @@ index 43a1b72685..3be8bfab6e 100644
 +    s.suh_d = try r.dev(std.mem.sliceAsBytes(suh_d));
 +    s.svh_d = try r.dev(std.mem.sliceAsBytes(svh_d));
 +    std.debug.print("glm-exl3-real: the real bytes up; the f64 references decoded\n", .{});
++    // THE SHAPE CONTROL FIRST: the real shapes, random bytes. A
++    // crash convicts the SHAPE; a clean run convicts the DATA.
++    std.debug.print(
++        "glm-exl3-real: the shape control (real shapes, random bytes)" ++
++        ": decode 1 row...\n", .{},
++    );
++    {
++        const sc = try realShapeSet(&r);
++        const x = try r.bfs(RD, 1.0);
++        const pk = try picks(&r, 1);
++        const got = try run(&r, &k, &ek, sc, x, pk, 1, false, RD, RN, RE);
++        try expect(&r, "shape control decode 1", got, sc, x, pk, RD, RN, RE);
++        std.debug.print("glm-exl3-real: the shape control RAN CLEAN\n", .{});
++    }
 +    // The isolation ladder: run ONE projection at a time so the
 +    // first crash names the projection (the 104633 receipt crashed
 +    // before any RESULT line — the first window, but which part of
 +    // it?). The Set's experts() carries all three; build per-proj.
 +    const probes = [_]struct {
-+        name: []const u8, rows: usize, prompt: bool, one: bool,
++        name: []const u8, rows: usize, prompt: bool, one: bool, two: bool = false,
 +    }{
 +        .{ .name = "decode 1 row", .rows = 1, .prompt = false, .one = false },
 +        .{ .name = "decode 1 row ONE SLOT (top-1)", .rows = 1, .prompt = false, .one = true },
++        .{ .name = "decode 1 row TWO SLOTS", .rows = 1, .prompt = false, .one = false, .two = true },
 +        .{ .name = "decode 3 rows", .rows = 3, .prompt = false, .one = false },
 +        .{ .name = "prompt 40 rows", .rows = 40, .prompt = true, .one = false },
 +    };
@@ -144,8 +342,13 @@ index 43a1b72685..3be8bfab6e 100644
 +            pk[row * slots + 0] = 0;
 +            for (1..slots) |j| pk[row * slots + j] = @intCast(E); // the shared slot id
 +        };
-+        const got = try run(&r, &k, &ek, s, x, pk, pr.rows, pr.prompt);
-+        try expect(&r, pr.name, got, s, x, pk);
++        if (pr.two) {
++            pk[0] = 0;
++            pk[1] = 1;
++            for (2..slots) |j| pk[j] = @intCast(E); // the shared slot id
++        }
++        const got = try run(&r, &k, &ek, s, x, pk, pr.rows, pr.prompt, D, N, E);
++        try expect(&r, pr.name, got, s, x, pk, D, N, E);
 +        std.debug.print("glm-exl3-real: {s} RAN CLEAN\n", .{pr.name});
 +    }
 +}
@@ -157,6 +360,47 @@ index 43a1b72685..3be8bfab6e 100644
  pub fn runCmd(gpu: Gpu, cmd: []const u8) !void {
      if (std.mem.eql(u8, cmd, "glm-exl3-items")) return @import("glm_exl3_items_tests.zig").run_(gpu);
      return run_(gpu);
+@@ -264,12 +475,12 @@ pub fn run_(gpu: Gpu) !void {
+         for ([_]usize{ 1, 3, 8 }) |rows| { // decode windows
+             const x = try r.bfs(rows * D, 1.0);
+             const pk = try picks(&r, rows);
+-            const got = try run(&r, &k, &ek, s, x, pk, rows, false);
+-            try expect(&r, if (one) "glm-exl3 decode, one rotation" else "glm-exl3 decode, a rotation an expert", got, s, x, pk);
++            const got = try run(&r, &k, &ek, s, x, pk, rows, false, D, N, E);
++            try expect(&r, if (one) "glm-exl3 decode, one rotation" else "glm-exl3 decode, a rotation an expert", got, s, x, pk, D, N, E);
+             if (rows > 1) { // every row's bits as alone
+                 const all = try r.back(got.ey, rows * slots * D * 4);
+                 for (0..rows) |row| {
+-                    const alone = try run(&r, &k, &ek, s, x[row * D ..][0..D], pk[row * slots ..][0..slots], 1, false);
++                    const alone = try run(&r, &k, &ek, s, x[row * D ..][0..D], pk[row * slots ..][0..slots], 1, false, D, N, E);
+                     const mine = try r.back(alone.ey, slots * D * 4);
+                     try check.expect(std.mem.eql(u8, mine[0 .. (slots - 1) * D * 4], all[row * slots * D * 4 ..][0 .. (slots - 1) * D * 4]), "glm-exl3 decode: row {d} of {d} equals the row alone", .{ row, rows });
+                 }
+@@ -278,12 +489,12 @@ pub fn run_(gpu: Gpu) !void {
+         for ([_]usize{ 1, 40, 200, glm.exl3.chunk_rows + 6 }) |rows| { // prompt chunks, the last in two calls
+             const x = try r.bfs(rows * D, 1.0);
+             const pk = try picks(&r, rows);
+-            const got = try run(&r, &k, &ek, s, x, pk, rows, true);
+-            try expect(&r, if (one) "glm-exl3 prompt, one rotation" else "glm-exl3 prompt, a rotation an expert", got, s, x, pk);
++            const got = try run(&r, &k, &ek, s, x, pk, rows, true, D, N, E);
++            try expect(&r, if (one) "glm-exl3 prompt, one rotation" else "glm-exl3 prompt, a rotation an expert", got, s, x, pk, D, N, E);
+             if (rows > glm.exl3.chunk_rows) { // the rows either side of the calls' boundary keep their bits as alone
+                 const all = try r.back(got.ey, rows * slots * D * 4);
+                 for ([_]usize{ 0, glm.exl3.chunk_rows - 1, glm.exl3.chunk_rows, rows - 1 }) |row| {
+-                    const alone = try run(&r, &k, &ek, s, x[row * D ..][0..D], pk[row * slots ..][0..slots], 1, true);
++                    const alone = try run(&r, &k, &ek, s, x[row * D ..][0..D], pk[row * slots ..][0..slots], 1, true, D, N, E);
+                     const mine = try r.back(alone.ey, slots * D * 4);
+                     try check.expect(std.mem.eql(u8, mine[0 .. (slots - 1) * D * 4], all[row * slots * D * 4 ..][0 .. (slots - 1) * D * 4]), "glm-exl3 prompt: row {d} of {d} equals the row alone", .{ row, rows });
+                 }
+@@ -298,7 +509,7 @@ pub fn run_(gpu: Gpu) !void {
+         x[2 * D + 17] = 0x7fc0;
+         const pk = try picks(&r, rows);
+         for ([_]bool{ false, true }) |prompt| {
+-            const got = try run(&r, &k, &ek, s, x, pk, rows, prompt);
++            const got = try run(&r, &k, &ek, s, x, pk, rows, prompt, D, N, E);
+             const raw = try r.back(got.ey, rows * slots * D * 4);
+             for (0..rows) |row| for (0..slots - 1) |j| for (0..D) |c| {
+                 const v: f32 = @bitCast(std.mem.readInt(u32, raw[((row * slots + j) * D + c) * 4 ..][0..4], .little));
 diff --git a/zig/tests/cuda/main.zig b/zig/tests/cuda/main.zig
 index 85cbc1ea51..eb1bba2ed0 100644
 --- a/zig/tests/cuda/main.zig
