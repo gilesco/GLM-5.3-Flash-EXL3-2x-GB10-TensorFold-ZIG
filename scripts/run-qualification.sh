@@ -6809,6 +6809,23 @@ GLM-5.3-Flash-EXL3-v2-4bpw/snapshots"
       echo "- the v2 checkpoint snapshot is missing under" \
         "$HF_SNAP" >> "$P"
     else
+      # THE SYNTHETIC BASELINE FIRST: the repo's own glm-exl3
+      # command (D=512/N=256/E=12, random bytes) has never run on
+      # this GB10 — no receipt exists (the results/ sweep). GB10's
+      # 128 SMs >= high_sm_min(96) puts mul1 decode on the k8
+      # narrow kernels (k8_nt4/k8_nt2). A crash there convicts the
+      # k8 path on OUR OWN instrument, no real data involved; a
+      # green run clears the path at the synthetic shape and the
+      # real contract's shape control takes the shape question.
+      S=$(date +%s)
+      docker run --rm --gpus all \
+        --entrypoint /opt/tensorfold/bin/tf-cuda-test \
+        "$IMAGE_REF" glm-exl3 \
+        > "$OUT/mul1real-baseline.log" 2>&1
+      BRC=$?
+      echo "- the synthetic baseline (glm-exl3) rc=$BRC in" \
+        "$(( $(date +%s) - S )) s" >> "$P"
+      tail -3 "$OUT/mul1real-baseline.log" >> "$P" 2>/dev/null
       S=$(date +%s)
       # CUDA_LAUNCH_BLOCKING: the async error surfaces AT the launch
       # and names the faulting kernel (the 104633/114602 receipts
