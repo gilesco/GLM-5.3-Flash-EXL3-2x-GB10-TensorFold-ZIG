@@ -11393,3 +11393,45 @@ should land near 23 desk tokens (36 engine). If the miss starts
 at the chunk boundary, the chunked prompt kernel carries the
 corruption; the fix lands in members 002/013's territory.
 
+
+## (round 238) THE PROMPT ROW LADDER: NO CLIFF — THE PROMPT PATH
+## MISSES AT EVERY ROW COUNT INCLUDING 1; THE DECODE PATH IS CLEAN
+## FOUR PROBES DEEP (campaign 211321, rc=0)
+
+**The ladder (real bytes, all non-fatal, every probe spoke):**
+- decode 1: PASS 0.707 | top-1: PASS 0.855 | TWO SLOTS: PASS
+  0.803 (the fill fix held) | decode 3: PASS 0.850.
+- **prompt: FAIL at EVERY row count** — 1 row 1.363, 8 rows
+  1.559, 16 rows 1.579, 24 rows 1.512, 32 rows 1.642, 35 rows
+  1.938, 36 rows 1.640, 40 rows 2.022.
+
+**The reading:**
+1. **No cliff at the production boundary.** The prompt miss is
+   steady (~1.4-2.0 of tolerance) from row 1 through row 40 —
+   the production symptom is BINARY (coherent -> garbage at one
+   token). A steady excess is not that signature. The production
+   corruption does NOT live in the expert kernels' prompt path.
+2. **The decode path is exonerated four probes deep** on the
+   checkpoint's own bytes — the mul1 kernel math is clean.
+3. The steady prompt miss reads as a PRECISION-MODEL difference
+   between the prompt kernels and the f64 reference (the shared
+   tolerance was tuned on the decode path's precision model:
+   fp16 rotated inputs, bf16 activations, fp16 down) — not
+   necessarily a fault at all.
+4. The bisect's random-word misses (42.4 at (512,256) where the
+   REAL bytes pass) are an instrument-model artifact: full-range
+   random i16 mul1 words produce magnitudes the tolerance model
+   never anticipated; the sentinel failures at the mixed shapes
+   (D=4096/N=256, D=512/N=2048) need the same desk audit. The
+   bisect is RETIRED as a discriminator — the real bytes pass at
+   every geometry the random words miss.
+
+**The next cut is a DESK read, not a window:** what precision do
+the PROMPT kernels compute at, vs the decode path the tolerance
+was tuned on — members 002/013's prompt-kernel diffs against the
+decode path's model. If the prompt path legitimately computes at
+different precision, the contract's prompt probes get their own
+justified tolerance and the "prompt FAIL" re-labels as a
+tolerance-model artifact. If the precision matches, the A/B
+window (the contract with vs without 002/013) is staged.
+

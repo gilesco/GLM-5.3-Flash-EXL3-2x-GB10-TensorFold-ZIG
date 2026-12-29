@@ -568,3 +568,4 @@
 | [round 235] (round 235) THE SHAPE CONTROL CONVICTS THE SHAPE, NOT THE DATA — | docs/LAUNCH.md | — | — |
 | [round 236] (round 236) ROUND 235's "SHAPE CONVICTED" IS WITHDRAWN — THE | docs/LAUNCH.md | — | — |
 | [round 237] (round 237) THE CONTRACT PASSED ON THE REAL BYTES — THE DECODE | docs/LAUNCH.md | — | — |
+| [round 238] (round 238) THE PROMPT ROW LADDER: NO CLIFF — THE PROMPT PATH | docs/LAUNCH.md | — | — |
