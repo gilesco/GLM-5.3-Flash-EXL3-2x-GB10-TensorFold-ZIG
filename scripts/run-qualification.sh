@@ -6810,7 +6810,11 @@ GLM-5.3-Flash-EXL3-v2-4bpw/snapshots"
         "$HF_SNAP" >> "$P"
     else
       S=$(date +%s)
+      # CUDA_LAUNCH_BLOCKING: the async error surfaces AT the launch
+      # and names the faulting kernel (the 104633/114602 receipts
+      # only ever said cuStreamSynchronize — no kernel name).
       docker run --rm --gpus all \
+        -e CUDA_LAUNCH_BLOCKING=1 \
         -v "$HF_CACHE:/root/.cache/huggingface:ro" \
         --entrypoint /opt/tensorfold/bin/tf-cuda-test \
         "$IMAGE_REF" glm-exl3-real \
