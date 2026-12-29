@@ -6751,20 +6751,34 @@ if want mul1real && ! phase_done mul1real; then
   echo "- the image: $IMAGE_REF" >> "$P"
   # the runner gate: the fingerprint covers the member NAMES, not
   # the bodies — a regenerated member with the same name serves a
-  # STALE image (the 012122 void). If the image lacks the runner,
-  # run the prepare explicitly: the bodies are in the tree, the
-  # build compiles the runner, the marker refreshes.
+  # STALE image (the 012122 void AND again the 110604 one: the
+  # probe-ladder 035 body never landed in the image). The gate now
+  # hashes the member bodies and compares against the marker's
+  # recorded hash: a mismatch forces the prepare, whatever the
+  # names say.
+  MHASH=$(cat patches/${MUL1_PATCHES//,/ } 2>/dev/null | shasum \
+    | cut -c1-12)
+  MHAD=$(sed -n "s/.*mul1real-mhash=\([^ ]*\).*/\1/p" \
+    "$STATE_DIR/prepared" 2>/dev/null)
+  echo "- the member hash: $MHASH (the marker: ${MHAD:-none})" >> "$P"
+  if [[ "$MHASH" != "$MHAD" ]]; then
+    echo "- the member bodies moved since the marker: running" \
+      "scripts/prepare.sh" >> "$P"
+  elif ! docker run --rm --entrypoint sh "$IMAGE_REF" \
+      -c "test -x /opt/tensorfold/bin/tf-cuda-test" \
+      >/dev/null 2>&1; then
+    echo "- the image lacks the runner although the hash matches:" \
+      "the build failed — the receipt records it" >> "$P"
+  else
+    true # the gate green: the image carries this body's runner
+  fi
   # the contract runs against a FREE GPU: the serve holds ~80 GiB
   # (the 095134 receipt: cuDevicePrimaryCtxRetain OutOfMemory) —
   # stop the serve after the restart's rebuild has done its job.
   ./scripts/stop.sh >/dev/null 2>&1 || true
   echo "- the serve stopped for the contract's free GPU" >> "$P"
-  if ! docker run --rm --entrypoint sh "$IMAGE_REF" \
-      -c "test -x /opt/tensorfold/bin/tf-cuda-test" \
-      >/dev/null 2>&1; then
-    echo "- the image lacks the runner: running scripts/prepare.sh" \
-      "(the fingerprint covers the member names, not the bodies" \
-      "- the 012122 void's lesson)" >> "$P"
+  if [[ "$MHASH" != "$MHAD" ]]; then
+    echo "- the prepare for the moved bodies runs NOW" >> "$P"
     S2=$(date +%s)
     # prepare.sh reads PATCHES from the environment; the phase's
     # own member set must ride it (the 024044 void: the prepare
@@ -6776,6 +6790,9 @@ if want mul1real && ! phase_done mul1real; then
     IMAGE_REF=$(sed -n "s/.*image=\([^ ]*\).*/\1/p" \
       "$STATE_DIR/prepared" 2>/dev/null)
     echo "- the image now: $IMAGE_REF" >> "$P"
+    # record the hash the build compiled, so the next window's gate
+    # compares against what is IN the image
+    echo "mul1real-mhash=$MHASH" >> "$STATE_DIR/prepared"
   fi
   if ! docker image inspect "$IMAGE_REF" >/dev/null 2>&1; then
     echo "- the image $IMAGE_REF is absent: run the prepare" \
