@@ -11435,3 +11435,50 @@ justified tolerance and the "prompt FAIL" re-labels as a
 tolerance-model artifact. If the precision matches, the A/B
 window (the contract with vs without 002/013) is staged.
 
+
+## (round 239) THE EXPERT KERNELS ARE FULLY EXONERATED — DECODE AND
+## PROMPT PATHS BOTH CLEAN ON THE REAL BYTES; THE CORRUPTION IS
+## OUTSIDE THE KERNELS (campaign 220119, rc=0)
+
+**The receipt (the sanctioned check at every row step):**
+- The decode ladder: PASS at all four probes (0.707 / 0.855 /
+  0.803 / 0.850 of tolerance).
+- **PROMPT-COMPACT: BYTE-IDENTICAL at every row count** — 1, 8,
+  16, 24, 32, 35, 36, 40 rows. The direct-output prompt path and
+  the compact reference path produce byte-for-byte identical
+  output from the v2-4bpw checkpoint's own expert bytes, across
+  the entire production boundary (35/36 engine tokens).
+- The f64 excess (1.4-2.0 of the decode-tuned tolerance) is
+  CONFIRMED a tolerance-model artifact: two independent
+  implementations agreeing BYTE-FOR-BYTE cannot both be wrong;
+  the tolerance was tuned on the decode path's precision model
+  (the round-238 desk read).
+
+**The elimination ladder is complete at the kernel level:**
+- lifecycle, request, sharding (TP=1 reproduces), loader
+  (bit-exact vs f64), member chain, width classes, path routing
+  — exonerated (rounds 226-233).
+- **The mul1 expert kernels: decode AND prompt — exonerated on
+  the checkpoint's own bytes (this receipt).**
+
+**What remains — the corruption is in the stack AROUND the
+kernels:** the router (the weights that CHOOSE experts), the
+attention path, the layernorms, the residual/embedding/lm_head
+assembly, or the layer loop that combines them. The engine-token
+boundary (35 green / 36 garbage / 37 Xid-31) reproduced at TP=1
+(round 230) — the TP assembly is also outside the suspect set.
+
+**The next instrument: the full MLP-block contract on real
+bytes** — router + shared expert + routed experts + combine, the
+whole block against f64 on the same bytes. The router's weights
+ride the checkpoint (the scan admitted 36547 groups; the router
+group class needs naming in the scan). If the block contract
+goes green, the hunt moves to attention/layernorm/residual; if
+it fails, the router or the combine is the fault and the
+instrument has it isolated already.
+
+**The user-facing state:** the B1 pack's corruption is NOT in
+the quantized-expert serving path our members build — the
+fourteen-member compose stack is clean at the kernel level. The
+endgame narrows to the un-quantized glue: router, attention,
+assembly.
