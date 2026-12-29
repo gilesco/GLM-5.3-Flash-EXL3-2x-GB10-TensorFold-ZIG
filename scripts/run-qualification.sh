@@ -6716,6 +6716,33 @@ if want mul1real && ! phase_done mul1real; then
   echo "# mul1real: the real-bytes GPU decode contract" \
     "(glm-exl3-real; the kernels vs the f64 reference on the" \
     "checkpoint's own expert bytes)" >> "$P"
+  # the contract needs the runner in the image: restart the serve
+  # with the FULL member set (035 included) — the restart changes
+  # the config fingerprint, the prepare rebuilds the image with
+  # tf-cuda-test and the glm-exl3-real command, and the contract
+  # runs against the fresh build. The serve itself is unused.
+  MUL1_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch,030-f16-format.patch,\
+031-name-the-tensor.patch,032-name-the-shape.patch,\
+033-dense-width.patch,034-draft-set-mul1.patch,\
+035-mul1-real-decode-contract.patch"
+  echo "- the restart carries the full member set (035 in)" >> "$P"
+  S=$(date +%s)
+  if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
+      DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 DRAFTS=0 \
+      "PATCHES=$MUL1_PATCHES"; then
+    echo "- the serve up in $(( $(date +%s) - S )) s" \
+      "(the rebuild includes the runner)" >> "$P"
+  else
+    echo "- the serve REFUSED with 035 — the contract needs the" \
+      "runner: fix the build first" >> "$P"
+  fi
   # the image ref: the prepared marker CARRIES it (image=...);
   # parsing the field beats reconstructing the tag from the ref.
   IMAGE_REF=$(sed -n "s/.*image=\([^ ]*\).*/\1/p" \
