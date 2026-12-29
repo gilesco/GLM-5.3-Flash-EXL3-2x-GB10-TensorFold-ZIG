@@ -6716,12 +6716,11 @@ if want mul1real && ! phase_done mul1real; then
   echo "# mul1real: the real-bytes GPU decode contract" \
     "(glm-exl3-real; the kernels vs the f64 reference on the" \
     "checkpoint's own expert bytes)" >> "$P"
-  # the image ref: the prepared state's marker carries it (the
-  # round-181 class: read the STATE, not a variable the phase
-  # never sourced).
-  MREF=$(sed -n "s/.*tf=\([^@]*\)@\([^ ]*\).*/\2/p" \
+  # the image ref: the prepared marker CARRIES it (image=...);
+  # parsing the field beats reconstructing the tag from the ref.
+  IMAGE_REF=$(sed -n "s/.*image=\([^ ]*\).*/\1/p" \
     "$STATE_DIR/prepared" 2>/dev/null)
-  IMAGE_REF="${IMAGE_NAME}:${MREF:-main}"
+  [[ -n "$IMAGE_REF" ]] || IMAGE_REF="${IMAGE_NAME}:commit"
   echo "- the image: $IMAGE_REF" >> "$P"
   if ! docker image inspect "$IMAGE_REF" >/dev/null 2>&1; then
     echo "- the image $IMAGE_REF is absent: run the prepare" \
