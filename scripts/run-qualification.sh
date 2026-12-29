@@ -6761,7 +6761,12 @@ if want mul1real && ! phase_done mul1real; then
       "(the fingerprint covers the member names, not the bodies" \
       "- the 012122 void's lesson)" >> "$P"
     S2=$(date +%s)
-    ./scripts/prepare.sh >> "$OUT/prepare-for-runner.log" 2>&1
+    # prepare.sh reads PATCHES from the environment; the phase's
+    # own member set must ride it (the 024044 void: the prepare
+    # staged config.sh's default 18 and the runner's command was
+    # unknown — member 035 was not in the tree the build compiled).
+    PATCHES="${MUL1_PATCHES//,/ }" \
+      ./scripts/prepare.sh >> "$OUT/prepare-for-runner.log" 2>&1
     echo "- the prepare rc=$? in $(( $(date +%s) - S2 )) s" >> "$P"
     IMAGE_REF=$(sed -n "s/.*image=\([^ ]*\).*/\1/p" \
       "$STATE_DIR/prepared" 2>/dev/null)
