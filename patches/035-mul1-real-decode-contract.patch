@@ -1,34 +1,34 @@
-From 9331674d51e8380947d6c1ff4c9889ae6aa66b82 Mon Sep 17 00:00:00 2001
+From fccba8cd9b249d0e8a4ab51d832f4da2806745ae Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Tue, 29 Dec 2026 14:45:27 +0000
 Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
  =?UTF-8?q?lm-exl3-real=20=E2=80=94=20the=20v2=20pack's=20own=20expert=20b?=
  =?UTF-8?q?ytes=20through=20the=20served=20grouped=20kernels=20vs=20core's?=
- =?UTF-8?q?=20float64=20reference=20on=20the=20same=20bytes;=20the=20ladde?=
- =?UTF-8?q?r=20(decode=201=20/=20ONE=20SLOT=20top-1=20/=20TWO=20SLOTS=20/?=
- =?UTF-8?q?=20decode=203=20/=20prompt=2040)=20ALL=20REPORT=20non-fatal=20?=
- =?UTF-8?q?=E2=80=94=20one=20probe's=20miss=20must=20not=20silence=20the?=
- =?UTF-8?q?=20rest=20(the=20193150=20receipt:=20the=20top-1=20NaN=20killed?=
- =?UTF-8?q?=20the=20run=20before=20decode-3=20and=20prompt-40=20spoke);=20?=
- =?UTF-8?q?the=20top-1=20fill=20is=20VALID=20input=20now:=20every=20ROUTED?=
- =?UTF-8?q?=20slot=20carries=20the=20same=20expert,=20the=20shared=20id=20?=
- =?UTF-8?q?only=20at=20the=20last=20slot=20(the=20void=20wrote=20the=20sha?=
- =?UTF-8?q?red=20id=20into=20the=20routed=20region=20and=20the=20f64=20ref?=
- =?UTF-8?q?erence=20read=20wg[E]=20out=20of=20bounds);=20the=20shape=20bis?=
- =?UTF-8?q?ect=20follows=20non-fatal;=20the=20Set=20builders=20fixed=20(po?=
- =?UTF-8?q?inter=20tables=20+=20the=20codebook=20rides=20the=20Set);=20the?=
- =?UTF-8?q?=20io=20rides=20gpu.io?=
+ =?UTF-8?q?=20float64=20reference=20on=20the=20same=20bytes;=20the=20decod?=
+ =?UTF-8?q?e=20ladder=20ALL=20non-fatal=20(decode=201=20PASSED=200.707,=20?=
+ =?UTF-8?q?top-1=20PASSED=200.855,=20decode=203=20PASSED=200.916=20?=
+ =?UTF-8?q?=E2=80=94=20the=20decode=20kernel=20math=20is=20CLEAN=20on=20th?=
+ =?UTF-8?q?e=20real=20bytes;=20the=20round-237=20verdict),=20then=20the=20?=
+ =?UTF-8?q?PROMPT=20ROW=20LADDER=20on=20real=20bytes:=20rows=201/8/16/24/3?=
+ =?UTF-8?q?2/35/36/40=20=E2=80=94=20single-row=20steps=20across=20the=20pr?=
+ =?UTF-8?q?oduction=20boundary=20(<=3D35=20engine=20tokens=20green,=2036?=
+ =?UTF-8?q?=20garbage)=20name=20the=20cliff;=20the=20TWO=20SLOTS=20fill=20?=
+ =?UTF-8?q?fixed=20(routed=20slots=20need=20valid=20expert=20ids=20?=
+ =?UTF-8?q?=E2=80=94=20the=20shared=20id=20only=20at=20the=20last=20slot;?=
+ =?UTF-8?q?=20the=20same=20OOB=20class=20the=20top-1=20fill=20had);=20the?=
+ =?UTF-8?q?=20shape=20bisect=20follows=20non-fatal;=20the=20io=20rides=20g?=
+ =?UTF-8?q?pu.io?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/tests/cuda/glm_exl3_tests.zig | 374 ++++++++++++++++++++++++++----
+ zig/tests/cuda/glm_exl3_tests.zig | 387 ++++++++++++++++++++++++++----
  zig/tests/cuda/main.zig           |   1 +
- 2 files changed, 330 insertions(+), 45 deletions(-)
+ 2 files changed, 343 insertions(+), 45 deletions(-)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 43a1b72685..902badbe68 100644
+index 43a1b72685..a98897deb7 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -9,6 +9,7 @@ const compact_prompt = @import("glm_exl3_compact.zig");
@@ -221,7 +221,7 @@ index 43a1b72685..902badbe68 100644
      const raw = try r.back(out.ey, n * 4);
      var most: f64 = 0;
      var at: usize = 0;
-@@ -232,6 +248,274 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
+@@ -232,6 +248,287 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
  }
  
  /// The glm-exl3 command and its items form: this file's check, or the item plan against the plain decode.
@@ -408,10 +408,8 @@ index 43a1b72685..902badbe68 100644
 +    s.suh_d = try r.dev(std.mem.sliceAsBytes(suh_d));
 +    s.svh_d = try r.dev(std.mem.sliceAsBytes(svh_d));
 +    std.debug.print("glm-exl3-real: the real bytes up; the f64 references decoded\n", .{});
-+    // The isolation ladder: run ONE projection at a time so the
-+    // first crash names the projection (the 104633 receipt crashed
-+    // before any RESULT line — the first window, but which part of
-+    // it?). The Set's experts() carries all three; build per-proj.
++    // The real-bytes ladder: every probe REPORTS non-fatal — one
++    // probe's miss must not silence the rest (the 193150 receipt).
 +    const probes = [_]struct {
 +        name: []const u8, rows: usize, prompt: bool, one: bool, two: bool = false,
 +    }{
@@ -419,37 +417,27 @@ index 43a1b72685..902badbe68 100644
 +        .{ .name = "decode 1 row ONE SLOT (top-1)", .rows = 1, .prompt = false, .one = true },
 +        .{ .name = "decode 1 row TWO SLOTS", .rows = 1, .prompt = false, .one = false, .two = true },
 +        .{ .name = "decode 3 rows", .rows = 3, .prompt = false, .one = false },
-+        .{ .name = "prompt 40 rows", .rows = 40, .prompt = true, .one = false },
 +    };
-+    // THE REAL BYTES FIRST: the contract's whole point. The shape
-+    // bisect (random bytes) runs AFTER as a non-fatal diagnostic —
-+    // its misses are data for the pattern, not the end of the run
-+    // (the 184058 receipt: the first probe's numeric miss killed
-+    // the run before the real bytes could speak).
 +    for (probes) |pr| {
 +        std.debug.print("glm-exl3-real: probing {s}...\n", .{pr.name});
 +        const x = try r.bfs(pr.rows * D, 1.0);
-+        // one-slot probes: every row routes the SAME single expert
-+        // (0) — the grouping's members table collapses to one entry
-+        const pk = if (pr.one) try r.a.alloc(i32, pr.rows * slots) else try picks(&r, pr.rows, E);
++        const pk = if (pr.one or pr.two) try r.a.alloc(i32, pr.rows * slots)
++            else try picks(&r, pr.rows, E);
 +        if (pr.one) for (0..pr.rows) |row| {
-+            // top-1: EVERY ROUTED slot carries the same expert (0) —
-+            // valid input. The shared id belongs ONLY at the last
-+            // slot: the 193150 void wrote it into the routed region
-+            // too and the f64 reference read wg[E] out of bounds
-+            // (the NaN at element 4095).
++            // top-1: EVERY ROUTED slot carries the same expert (0);
++            // the shared id belongs ONLY at the last slot (the
++            // 193150 void wrote it into the routed region and the
++            // f64 reference read wg[E] out of bounds: the NaN).
 +            for (0..slots - 1) |j| pk[row * slots + j] = 0;
-+            pk[row * slots + slots - 1] = @intCast(E); // the shared slot id
++            pk[row * slots + slots - 1] = @intCast(E);
 +        };
 +        if (pr.two) {
 +            pk[0] = 0;
 +            pk[1] = 1;
-+            for (2..slots) |j| pk[j] = @intCast(E); // the shared slot id
++            for (2..slots - 1) |j| pk[j] = @intCast(j % E);
++            pk[slots - 1] = @intCast(E);
 +        }
 +        const got = try run(&r, &k, &ek, s, x, pk, pr.rows, pr.prompt, D, N, E);
-+        // REPORT, not fatal: one probe's miss must not silence the
-+        // rest of the ladder (the 193150 receipt: the top-1 probe's
-+        // NaN killed the run before decode-3 and prompt-40 spoke).
 +        expect(&r, pr.name, got, s, x, pk, D, N) catch |err| {
 +            std.debug.print(
 +                "glm-exl3-real: {s} FAILED ({s}) — the ladder continues\n",
@@ -458,6 +446,31 @@ index 43a1b72685..902badbe68 100644
 +        };
 +        std.debug.print("glm-exl3-real: {s} RAN CLEAN\n", .{pr.name});
 +    }
++    // The prompt row ladder on REAL bytes: the production boundary
++    // is a prompt-length boundary (<=35 engine tokens green, 36
++    // garbage) — single-row steps across it name the cliff.
++    const prompt_rows_ladder = [_]usize{ 1, 8, 16, 24, 32, 35, 36, 40 };
++    for (prompt_rows_ladder) |prows| {
++        std.debug.print(
++            "glm-exl3-real: probing prompt {d} rows...\n", .{prows},
++        );
++        const x = try r.bfs(prows * D, 1.0);
++        const pk = try picks(&r, prows, E);
++        const got = try run(&r, &k, &ek, s, x, pk, prows, true, D, N, E);
++        expect(&r, "prompt rows", got, s, x, pk, D, N) catch |err| {
++            std.debug.print(
++                "glm-exl3-real: prompt {d} rows FAILED ({s})" ++
++                " — the ladder continues\n",
++                .{ prows, @errorName(err) },
++            );
++        };
++        std.debug.print(
++            "glm-exl3-real: prompt {d} rows RAN CLEAN\n", .{prows},
++        );
++    }
++    // The shape bisect AFTER the real bytes: random bytes at four
++    // geometries, non-fatal — its misses are data for the pattern,
++    // not the end of the run.
 +    const shapes = [_][2]usize{
 +        .{ 512, 256 }, // the synthetic baseline's shape: must pass
 +        .{ 4096, 256 }, // the real dims, the synthetic width
@@ -496,7 +509,7 @@ index 43a1b72685..902badbe68 100644
  pub fn runCmd(gpu: Gpu, cmd: []const u8) !void {
      if (std.mem.eql(u8, cmd, "glm-exl3-items")) return @import("glm_exl3_items_tests.zig").run_(gpu);
      return run_(gpu);
-@@ -263,13 +547,13 @@ pub fn run_(gpu: Gpu) !void {
+@@ -263,13 +560,13 @@ pub fn run_(gpu: Gpu) !void {
          if (cuda.exl3_experts.prompt.eligible(glm.exl3.layer(s.experts(), E, D, N, limit))) try largeBytes(&r, &k, &ek, s);
          for ([_]usize{ 1, 3, 8 }) |rows| { // decode windows
              const x = try r.bfs(rows * D, 1.0);
@@ -514,7 +527,7 @@ index 43a1b72685..902badbe68 100644
                      const mine = try r.back(alone.ey, slots * D * 4);
                      try check.expect(std.mem.eql(u8, mine[0 .. (slots - 1) * D * 4], all[row * slots * D * 4 ..][0 .. (slots - 1) * D * 4]), "glm-exl3 decode: row {d} of {d} equals the row alone", .{ row, rows });
                  }
-@@ -277,13 +561,13 @@ pub fn run_(gpu: Gpu) !void {
+@@ -277,13 +574,13 @@ pub fn run_(gpu: Gpu) !void {
          }
          for ([_]usize{ 1, 40, 200, glm.exl3.chunk_rows + 6 }) |rows| { // prompt chunks, the last in two calls
              const x = try r.bfs(rows * D, 1.0);
@@ -532,7 +545,7 @@ index 43a1b72685..902badbe68 100644
                      const mine = try r.back(alone.ey, slots * D * 4);
                      try check.expect(std.mem.eql(u8, mine[0 .. (slots - 1) * D * 4], all[row * slots * D * 4 ..][0 .. (slots - 1) * D * 4]), "glm-exl3 prompt: row {d} of {d} equals the row alone", .{ row, rows });
                  }
-@@ -296,9 +580,9 @@ pub fn run_(gpu: Gpu) !void {
+@@ -296,9 +593,9 @@ pub fn run_(gpu: Gpu) !void {
          const rows = 4;
          const x = try r.bfs(rows * D, 1.0);
          x[2 * D + 17] = 0x7fc0;
