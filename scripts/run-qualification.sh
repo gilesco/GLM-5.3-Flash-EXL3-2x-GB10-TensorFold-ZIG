@@ -103,7 +103,7 @@ phase_done() { [[ -f "$OUT/.$1.done" ]] && [[ "${FORCE:-0}" != 1 ]]; }
 # the same table (round 227: the 4th-boot discriminator). One line: the
 # guard's phase-name check parses it whole (the round-150 ratchet
 # grandfathered its length; the line count does not grow).
-PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val boottest mul1tp1 mul1members mul1widths mul1moe}"
+PHASES="${PHASES:-preflight reference parity candidate kvqual kvqual4 throughput kvqual4P throughputP knobs duel confirm depth cliff prefill rung summary v1310val v140val v141val v142val v143val v144val cardbattery sharequal hostcacheval pcs6val v149val v149perf v149store giant4val v150val knobs2 graphsqual v151val packval chunk4096 opval qkvval mul1val boottest mul1tp1 mul1members mul1widths mul1moe mul1real}"
 want() { case " $PHASES " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 # Do the selected phases need the testing stack on the GPUs? (everything except
 # the
@@ -6703,6 +6703,54 @@ MRPY
   done
   touch "$OUT/.mul1moe.done"
 fi
+# mul1real: the real-bytes GPU decode contract — the v2 pack's OWN
+# expert bytes through the served grouped kernels, against core's
+# float64 reference on the same bytes (round 234; the endgame
+# instrument of the elimination ladder: every window level is
+# exonerated, the shared kernel is convicted, this separates the
+# kernel math from the runtime assembly on the real data). The
+# runner rides the image (build-native.sh builds tf-cuda-test);
+# the phase execs it with the checkpoint mounted read-only.
+if want mul1real && ! phase_done mul1real; then
+  P="$OUT/mul1real.md"
+  echo "# mul1real: the real-bytes GPU decode contract" \
+    "(glm-exl3-real; the kernels vs the f64 reference on the" \
+    "checkpoint's own expert bytes)" >> "$P"
+  if ! docker image inspect "$IMAGE_REF" >/dev/null 2>&1; then
+    echo "- the image $IMAGE_REF is absent: run the prepare" \
+      "first" >> "$P"
+  else
+    HF_SNAP="$HF_CACHE/hub/models--Mia-AiLab--\
+GLM-5.3-Flash-EXL3-v2-4bpw/snapshots"
+    SNAP=$(ls "$HF_SNAP" 2>/dev/null | head -1)
+    if [[ -z "$SNAP" ]]; then
+      echo "- the v2 checkpoint snapshot is missing under" \
+        "$HF_SNAP" >> "$P"
+    else
+      S=$(date +%s)
+      docker run --rm --gpus all \
+        -v "$HF_CACHE:/root/.cache/huggingface:ro" \
+        --entrypoint /opt/tensorfold/bin/tf-cuda-test \
+        "$IMAGE_REF" glm-exl3-real \
+        > "$OUT/mul1real-runner.log" 2>&1
+      RC=$?
+      echo "- the runner rc=$RC in $(( $(date +%s) - S )) s" >> "$P"
+      echo "- the runner's output tail:" >> "$P"
+      tail -20 "$OUT/mul1real-runner.log" | sed 's/^/    /' >> "$P"
+      if [[ $RC -eq 0 ]]; then
+        echo "- PASS glm-exl3-real: the kernels decode the real" \
+          "expert bytes within the float64 tolerance" >> "$P"
+      else
+        echo "- FAIL glm-exl3-real: the kernels differ from the" \
+          "f64 reference on the real bytes — the diff IS the" \
+          "bug; the receipt tail above carries the largest" \
+          "difference line" >> "$P"
+      fi
+    fi
+  fi
+  touch "$OUT/.mul1real.done"
+fi
+
 
 
 

@@ -1,0 +1,166 @@
+From 726c5e0732a1b1cc055e23d094ef515ba7529fcc Mon Sep 17 00:00:00 2001
+From: giles <giles@deep.local>
+Date: Tue, 29 Dec 2026 00:05:23 +0000
+Subject: [PATCH] =?UTF-8?q?the=20real-bytes=20GPU=20decode=20contract:=20g?=
+ =?UTF-8?q?lm-exl3-real=20=E2=80=94=20the=20v2=20pack's=20own=20expert=20t?=
+ =?UTF-8?q?rellis/suh/svh=20bytes=20through=20the=20served=20grouped=20ker?=
+ =?UTF-8?q?nels,=20against=20core's=20float64=20reference=20on=20the=20sam?=
+ =?UTF-8?q?e=20bytes.=20Every=20prior=20elimination=20level=20is=20exonera?=
+ =?UTF-8?q?ted=20(the=20ladder's=20table);=20this=20instrument=20separates?=
+ =?UTF-8?q?=20the=20kernel=20math=20from=20the=20runtime=20assembly=20on?=
+ =?UTF-8?q?=20the=20real=20data=20the=20serve=20reads.=20The=20scan/groups?=
+ =?UTF-8?q?/parts=20path=20reads=20the=20checkpoint=20directly;=20the=20Se?=
+ =?UTF-8?q?t=20feeds=20the=20same=20run/expect=20machinery=20the=20synthet?=
+ =?UTF-8?q?ic=20glm-exl3=20test=20uses=20(which=20passes=20in=20CI=20at=20?=
+ =?UTF-8?q?the=20same=20widths=20=E2=80=94=20the=20delta=20is=20the=20DATA?=
+ =?UTF-8?q?).?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ zig/tests/cuda/glm_exl3_tests.zig | 108 ++++++++++++++++++++++++++++++
+ zig/tests/cuda/main.zig           |   1 +
+ 2 files changed, 109 insertions(+)
+
+diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
+index 43a1b72685..ff42a75166 100644
+--- a/zig/tests/cuda/glm_exl3_tests.zig
++++ b/zig/tests/cuda/glm_exl3_tests.zig
+@@ -9,6 +9,7 @@ const compact_prompt = @import("glm_exl3_compact.zig");
+ const Gpu = check.Gpu;
+ 
+ const fmt = core.exl3_format;
++const exl3_load = core.exl3_load;
+ const h = qr.helpers;
+ const Rig = qr.RigT;
+ 
+@@ -232,6 +233,113 @@ fn expect(r: *Rig, name: []const u8, out: Run, s: Set, x: []const u16, pk: []con
+ }
+ 
+ /// The glm-exl3 command and its items form: this file's check, or the item plan against the plain decode.
++/// The real-bytes contract: the v2-4bpw checkpoint's OWN expert
++/// trellis/suh/svh bytes through the served kernels, against core's
++/// float64 reference on those same bytes (rounds 230-234).
++fn realRun(gpu: Gpu, dir_in: []const u8) !void {
++    const io = std.testing.io;
++    var arena: std.heap.ArenaAllocator = .init(gpu.gpa);
++    defer arena.deinit();
++    var stream = try cuda.Stream.init(gpu.d, false);
++    defer stream.deinit();
++    var prng = std.Random.DefaultPrng.init(7);
++    var r: Rig = .{ .gpu = gpu, .a = arena.allocator(), .s = stream, .rng = prng.random() };
++    defer {
++        for (r.bufs.items) |*b| b.free();
++        r.bufs.deinit(gpu.gpa);
++    }
++    var pm = try cuda.Module.load(gpu.d, cuda.kernels.experts);
++    defer pm.unload();
++    var k = try glm.exl3.Kernels.load(gpu.d);
++    defer k.unload();
++    var ek = try glm.experts.Kernels.load(gpu.d, pm, @intCast(try gpu.ctx.attribute(.multiprocessor_count)), null);
++    defer ek.unload();
++    const dir = if (dir_in.len > 0) dir_in else "/root/.cache/huggingface/hub/models--Mia-AiLab--GLM-5.3-Flash-EXL3-v2-4bpw/snapshots/d07468e7a82c6e9949cdb6c2a81eae530fa89d74";
++    std.debug.print("glm-exl3-real: scanning {s}\n", .{dir});
++    var scan = try exl3_load.scan(gpu.gpa, io, dir);
++    defer scan.deinit();
++    std.debug.print("glm-exl3-real: {d} groups admitted, {d} refused\n", .{ scan.groups.len, scan.bad });
++    var s: Set = undefined;
++    s.shx = true;
++    s.halves = .{ 8, 8, 8 };
++    s.k2_up = 0;
++    s.k2_down = 0;
++    s.wg = try r.a.alloc(f64, E * D * N);
++    s.wu = try r.a.alloc(f64, E * D * N);
++    s.wd = try r.a.alloc(f64, E * N * D);
++    const w_gu: usize = D / 16 * (N / 16) * 8 * 8;
++    const w_d: usize = N / 16 * (D / 16) * 8 * 8;
++    const tr_g = try r.a.alloc(i16, E * w_gu);
++    const tr_u = try r.a.alloc(i16, E * w_gu);
++    const tr_d = try r.a.alloc(i16, E * w_d);
++    const suh_g = try r.a.alloc(f16, E * D);
++    const suh_u = try r.a.alloc(f16, E * D);
++    const svh_g = try r.a.alloc(f16, E * N);
++    const svh_u = try r.a.alloc(f16, E * N);
++    const suh_d = try r.a.alloc(f16, E * N);
++    const svh_d = try r.a.alloc(f16, E * D);
++    const k2_tab = try r.a.alloc(i32, E);
++    for (0..E) |e| k2_tab[e] = 8;
++    for (0..E) |e| {
++        const pats = [_][]const u8{ "gate_proj", "up_proj", "down_proj" };
++        for (pats, 0..) |pat, p| {
++            const prefix = try std.fmt.allocPrint(r.a, "model.language_model.layers.3.mlp.experts.{d}.{s}", .{ e, pat });
++            var found: ?usize = null;
++            for (scan.groups, 0..) |grp, i| {
++                if (std.mem.eql(u8, grp.prefix, prefix)) {
++                    found = i;
++                    break;
++                }
++            }
++            const fi = found orelse return error.GroupMissing;
++            const parts = try scan.parts(r.a, fi);
++            if (p == 0) {
++                @memcpy(tr_g[e * w_gu ..][0..w_gu], @as([*]const i16, @ptrCast(@alignCast(parts.trellis.bytes.ptr)))[0..w_gu]);
++                @memcpy(suh_g[e * D ..][0..D], @as([*]const f16, @ptrCast(@alignCast(parts.suh.bytes.ptr)))[0..D]);
++                @memcpy(svh_g[e * N ..][0..N], @as([*]const f16, @ptrCast(@alignCast(parts.svh.bytes.ptr)))[0..N]);
++                fmt.dequantize(.{ .halves = 8 }, .mul1, tr_g[e * w_gu ..][0..w_gu], D / 16, N / 16, suh_g[e * D ..][0..D], svh_g[e * N ..][0..N], s.wg[e * D * N ..][0 .. D * N], try r.a.alloc(f64, 2 * D * N));
++            } else if (p == 1) {
++                @memcpy(tr_u[e * w_gu ..][0..w_gu], @as([*]const i16, @ptrCast(@alignCast(parts.trellis.bytes.ptr)))[0..w_gu]);
++                @memcpy(suh_u[e * D ..][0..D], @as([*]const f16, @ptrCast(@alignCast(parts.suh.bytes.ptr)))[0..D]);
++                @memcpy(svh_u[e * N ..][0..N], @as([*]const f16, @ptrCast(@alignCast(parts.svh.bytes.ptr)))[0..N]);
++                fmt.dequantize(.{ .halves = 8 }, .mul1, tr_u[e * w_gu ..][0..w_gu], D / 16, N / 16, suh_u[e * D ..][0..D], svh_u[e * N ..][0..N], s.wu[e * D * N ..][0 .. D * N], try r.a.alloc(f64, 2 * D * N));
++            } else {
++                @memcpy(tr_d[e * w_d ..][0..w_d], @as([*]const i16, @ptrCast(@alignCast(parts.trellis.bytes.ptr)))[0..w_d]);
++                @memcpy(suh_d[e * N ..][0..N], @as([*]const f16, @ptrCast(@alignCast(parts.suh.bytes.ptr)))[0..N]);
++                @memcpy(svh_d[e * D ..][0..D], @as([*]const f16, @ptrCast(@alignCast(parts.svh.bytes.ptr)))[0..D]);
++                fmt.dequantize(.{ .halves = 8 }, .mul1, tr_d[e * w_d ..][0..w_d], N / 16, D / 16, suh_d[e * N ..][0..N], svh_d[e * D ..][0..D], s.wd[e * N * D ..][0 .. N * D], try r.a.alloc(f64, 2 * N * D));
++            }
++        }
++    }
++    s.k2 = try r.dev(std.mem.sliceAsBytes(k2_tab));
++    s.gt = try r.dev(std.mem.sliceAsBytes(tr_g));
++    s.ut = try r.dev(std.mem.sliceAsBytes(tr_u));
++    s.dt = try r.dev(std.mem.sliceAsBytes(tr_d));
++    s.suh_g = try r.dev(std.mem.sliceAsBytes(suh_g));
++    s.suh_u = try r.dev(std.mem.sliceAsBytes(suh_u));
++    s.svh_g = try r.dev(std.mem.sliceAsBytes(svh_g));
++    s.svh_u = try r.dev(std.mem.sliceAsBytes(svh_u));
++    s.suh_d = try r.dev(std.mem.sliceAsBytes(suh_d));
++    s.svh_d = try r.dev(std.mem.sliceAsBytes(svh_d));
++    std.debug.print("glm-exl3-real: the real bytes up; the f64 references decoded\n", .{});
++    for ([_]usize{ 1, 3, 8 }) |rows| {
++        const x = try r.bfs(rows * D, 1.0);
++        const pk = try picks(&r, rows);
++        const got = try run(&r, &k, &ek, s, x, pk, rows, false);
++        try expect(&r, "glm-exl3-real decode", got, s, x, pk);
++    }
++    for ([_]usize{ 1, 40, 200 }) |rows| {
++        const x = try r.bfs(rows * D, 1.0);
++        const pk = try picks(&r, rows);
++        const got = try run(&r, &k, &ek, s, x, pk, rows, true);
++        try expect(&r, "glm-exl3-real prompt", got, s, x, pk);
++    }
++}
++
++pub fn runReal(gpu: Gpu, dir: []const u8) !void {
++    return realRun(gpu, dir);
++}
++
+ pub fn runCmd(gpu: Gpu, cmd: []const u8) !void {
+     if (std.mem.eql(u8, cmd, "glm-exl3-items")) return @import("glm_exl3_items_tests.zig").run_(gpu);
+     return run_(gpu);
+diff --git a/zig/tests/cuda/main.zig b/zig/tests/cuda/main.zig
+index 85cbc1ea51..eb1bba2ed0 100644
+--- a/zig/tests/cuda/main.zig
++++ b/zig/tests/cuda/main.zig
+@@ -367,6 +367,7 @@ fn run(gpu: check.Gpu, cmd: []const u8, rest: []const [:0]const u8) !void {
+     if (std.mem.eql(u8, cmd, "wide-rounds")) return wide_rounds_tests.run(gpu);
+     if (std.mem.eql(u8, cmd, "w4a8")) return w4a8_tests.run(gpu);
+     if (std.mem.eql(u8, cmd, "glm-exl3") or std.mem.eql(u8, cmd, "glm-exl3-items")) return glm_exl3_tests.runCmd(gpu, cmd);
++    if (std.mem.eql(u8, cmd, "glm-exl3-real")) return glm_exl3_tests.runReal(gpu, if (rest.len > 0) rest[0] else "");
+     if (std.mem.eql(u8, cmd, "glm-kda-pad-split")) return glm_kda_pad_check.run(gpu);
+     if (std.mem.eql(u8, cmd, "glm-exl3-layer")) return @import("glm_exl3_layer_tests.zig").run(gpu, try arg(rest, 0), try arg(rest, 1), try arg(rest, 2), try arg(rest, 3));
+     if (std.mem.eql(u8, cmd, "glm-mm-fixed")) return @import("glm_mm_fixed_tests.zig").run(gpu);
+-- 
+2.53.0
+
