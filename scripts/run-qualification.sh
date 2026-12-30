@@ -6863,6 +6863,89 @@ GLM-5.3-Flash-EXL3-v2-4bpw/snapshots"
   touch "$OUT/.mul1real.done"
 fi
 
+if want moec && ! phase_done moec; then
+  P="$OUT/moec.md"
+  echo "# moec: the full MoE-block contract (glm-exl3-moe; the" \
+    "engine's real routing vs the f64 reference on the v2" \
+    "checkpoint's own bytes)" >> "$P"
+  # the same member set the mul1real phase carries: the moec command
+  # rides the runner the mul1real phase builds, so the member list
+  # MUST match mul1real's (the body-hash gate compares the same
+  # marker field — a different list would fight the marker).
+  MUL1_PATCHES="001-absorb-mma.patch,002-exl3prompt.patch,\
+003-fp8-pages.patch,004-packed-s2.patch,008-loaddirect.patch,\
+010-tools256.patch,012-zmoe-fuse.patch,013-zprompt.patch,\
+023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch,\
+029-f16-plain.patch,030-f16-format.patch,\
+031-name-the-tensor.patch,032-name-the-shape.patch,\
+033-dense-width.patch,034-draft-set-mul1.patch,\
+035-mul1-real-decode-contract.patch,\
+036-shared-skip-diagnostic.patch,\
+037-moe-block-contract.patch"
+  # the restart rebuilds the image with the runner (member 037's
+  # command rides the same binary), then the serve stops for the
+  # contract's free GPU — the same flow mul1real runs.
+  S=$(date +%s)
+  if restart MODEL_ID="Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw" \
+      DENSE_BITS=4 HEAD_BITS=4 KV_CACHE=fp8 CONTEXT=524288 \
+      PARALLEL=4 TF_GLM_GATHER_POST=0 TF_GLM_SHARED_EXPERT=0 \
+      TF_GLM_HOST_CACHE=1 PROMPT_CACHE_GIB=6 \
+      TF_GLM_GRAPHS=1 TF_GLM_INDEX_SHARE=0 DRAFTS=0 \
+      "PATCHES=$MUL1_PATCHES"; then
+    echo "- the restart carries the full member set (037 in)" >> "$P"
+    echo "- the serve up in $(( $(date +%s) - S )) s" >> "$P"
+    IMAGE_REF=$(sed -n "s/.*image=\([^ ]*\).*/\1/p" \
+      "$STATE_DIR/prepared" 2>/dev/null)
+    [[ -n "$IMAGE_REF" ]] || IMAGE_REF="${IMAGE_NAME}:commit"
+    echo "- the image: $IMAGE_REF" >> "$P"
+    MHASH=$(for _m in ${MUL1_PATCHES//,/ }; do
+      cat "patches/$_m" 2>/dev/null
+    done | shasum | cut -c1-12)
+    MHAD=$(sed -n "s/.*mul1real-mhash=\([^ ]*\).*/\1/p" \
+      "$STATE_DIR/prepared" 2>/dev/null)
+    echo "- the member hash: $MHASH (the marker: ${MHAD:-none})" >> "$P"
+    if [[ "$MHASH" != "$MHAD" ]]; then
+      echo "- the member bodies moved since the marker: running" \
+        "scripts/prepare.sh" >> "$P"
+    fi
+    ./scripts/stop.sh >/dev/null 2>&1 || true
+    echo "- the serve stopped for the contract's free GPU" >> "$P"
+    if [[ "$MHASH" != "$MHAD" ]]; then
+      echo "- the prepare for the moved bodies runs NOW" >> "$P"
+      S2=$(date +%s)
+      PATCHES="${MUL1_PATCHES//,/ }" \
+        ./scripts/prepare.sh >> "$OUT/prepare-moec.log" 2>&1
+      echo "- the prepare rc=$? in $(( $(date +%s) - S2 )) s" >> "$P"
+      IMAGE_REF=$(sed -n "s/.*image=\([^ ]*\).*/\1/p" \
+        "$STATE_DIR/prepared" 2>/dev/null)
+      echo "- the image now: $IMAGE_REF" >> "$P"
+      echo "mul1real-mhash=$MHASH" >> "$STATE_DIR/prepared"
+    fi
+    S=$(date +%s)
+    docker run --rm --gpus all \
+      -e CUDA_LAUNCH_BLOCKING=1 \
+      -v "$HF_CACHE:/root/.cache/huggingface:ro" \
+      --entrypoint /opt/tensorfold/bin/tf-cuda-test \
+      "$IMAGE_REF" glm-exl3-moe \
+      > "$OUT/moec-runner.log" 2>&1
+    RC=$?
+    echo "- the runner rc=$RC in $(( $(date +%s) - S )) s" >> "$P"
+    echo "- the runner's output:" >> "$P"
+    cat "$OUT/moec-runner.log" | sed 's/^/    /' >> "$P"
+    if [[ $RC -eq 0 ]]; then
+      echo "- PASS glm-exl3-moe: the engine's real routing matches" \
+        "the f64 reference on the checkpoint's own bytes" >> "$P"
+    else
+      echo "- FAIL glm-exl3-moe: the routing differs from the f64" \
+        "reference — the receipt carries the pick/weight diffs" >> "$P"
+    fi
+  else
+    echo "- the serve REFUSED with 037 — the contract needs the" \
+      "runner: fix the build first" >> "$P"
+  fi
+  touch "$OUT/.moec.done"
+fi
+
 
 
 
