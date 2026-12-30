@@ -1,31 +1,33 @@
-From c0afdc8613555c8492a6d452d8cbd12c5137f44a Mon Sep 17 00:00:00 2001
+From f8843299af9983403c3ad4f9caf2e9518ff82fc3 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20glm-exl3-moe=20runs=20the=20ENGINE's=20real=20?=
  =?UTF-8?q?routing=20(glue.router=20+=20glue.select)=20against=20the=20f64?=
  =?UTF-8?q?=20reference=20on=20the=20v2=20checkpoint's=20OWN=20layer-3=20r?=
- =?UTF-8?q?outer=20weights,=20bias=20and=20a=20real=20hidden=20row;=20the?=
- =?UTF-8?q?=20router=20tensors=20are=20stored=20F16=20(the=20131502=20void?=
- =?UTF-8?q?'s=20dtype=20assumption),=20and=20the=20block's=20dims=20are=20?=
- =?UTF-8?q?the=20REAL=20hidden=204096=20(RD)=20=E2=80=94=20the=20140458=20?=
- =?UTF-8?q?void=20used=20the=20file's=20synthetic=20D=3D512=20in=20every?=
- =?UTF-8?q?=20real-data=20line=20(the=20fixture-constants-leak=20class=20a?=
- =?UTF-8?q?gain:=20the=20round-240=20lesson,=20this=20time=20caught=20by?=
- =?UTF-8?q?=20the=20shape=20check=20refusing=20[288,512]=20vs=20[288,4096]?=
- =?UTF-8?q?=20instead=20of=20a=20wrong=20number)?=
+ =?UTF-8?q?outer=20weights,=20bias=20and=20a=20real=20hidden=20row;=20THE?=
+ =?UTF-8?q?=20LOADER'S=20CONTRACT=20now=20rides=20the=20upload:=20f16=20st?=
+ =?UTF-8?q?orage=20converts=20to=20bf16=20before=20the=20device=20(member?=
+ =?UTF-8?q?=20029's=20arm,=20bit-exact=20per=20round=20225)=20=E2=80=94=20?=
+ =?UTF-8?q?the=20145504=20void=20uploaded=20raw=20f16=20and=20the=20bf16?=
+ =?UTF-8?q?=20router=20kernel=20read=20near-zero=20values:=20exactly-0.5?=
+ =?UTF-8?q?=20scores,=20the=20picks=20collapsed=20to=20the=20top-8=20BIASE?=
+ =?UTF-8?q?S=20alone=20([19,47,134,140,142,153,197,205]=20=E2=80=94=20exac?=
+ =?UTF-8?q?tly=20the=20bias=20top-8)=20and=20every=20weight=20exactly=202.?=
+ =?UTF-8?q?5/8=20=3D=200.3125;=20the=20engine's=20routing=20was=20never=20?=
+ =?UTF-8?q?wrong,=20the=20instrument=20skipped=20its=20load=20contract?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/tests/cuda/glm_exl3_tests.zig  | 147 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 162 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 ++
- 3 files changed, 156 insertions(+)
+ 3 files changed, 171 insertions(+)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..086fc69200 100644
+index 8237d7334e..730bcaf956 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -36,7 +38,7 @@ index 8237d7334e..086fc69200 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,152 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,167 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -164,7 +166,22 @@ index 8237d7334e..086fc69200 100644
 +    const xp = try r.dev(std.mem.sliceAsBytes(x_row));
 +    const mlog = try r.zeros(COUNT * 4);
 +    const part = try r.zeros(glue.router_ks * COUNT * 4);
-+    const rw_dev = try r.dev(rtw.bytes);
++    // THE LOADER'S CONTRACT: the engine's Loader.add widens f16
++    // storage to bf16 BEFORE the upload (member 029's arm; the
++    // round-225 receipt: 0 inexact values — f16 IS the bf16 data).
++    // The 145504 void uploaded the RAW f16 bytes and the bf16
++    // router kernel read them as near-zero bf16: exactly-0.5
++    // scores, the picks collapsed to the top-8 BIASES alone
++    // ([19,47,134,140,142,153,197,205] — the bias top-8, exactly)
++    // and every weight exactly 2.5/8 = 0.3125. The engine's
++    // routing was never wrong; the instrument skipped its load
++    // contract. Convert f16 -> bf16 here, as the loader does.
++    const rw_bf = try r.a.alloc(u16, COUNT * RD);
++    for (rw_bf, 0..) |*v, i| {
++        const f: f32 = h.f16Of(std.mem.readInt(u16, rtw.bytes[2 * i ..][0..2], .little));
++        v.* = h.bf16Of(f); // the round-to-nearest-even the loader's narrow() does
++    }
++    const rw_dev = try r.dev(std.mem.sliceAsBytes(rw_bf));
 +    const rb_dev = try r.dev(rbias.bytes);
 +    try glue.router(gset, stream, xp, RD, rw_dev, mlog, part, 1, RD, COUNT);
 +    const pick_dev = try r.zeros(9 * 4); // [1][slots] i32

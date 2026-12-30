@@ -11579,3 +11579,35 @@ serve level.
   kernel reads a.wts[r * a.wslots + a.slots] — wslots is top_k+1
   and the shared weight is the LAST entry of the row's wts.
 
+
+## (round 243) THE ROUTING MISMATCH WAS THE INSTRUMENT'S OWN
+## LOAD-CONTRACT SKIP — THE ENGINE'S ROUTING IS NOT CONVICTED
+## (campaign 145504 + the desk calibration)
+
+**The receipt's pattern, read against the desk check:**
+- The engine got picks [19,47,134,140,142,153,197,205] with
+  every weight exactly 0.31250.
+- **The got picks are EXACTLY the top-8 of the checkpoint's own
+  bias vector** (the desk read of e_score_correction_bias: the
+  bias top-8 is [19,47,134,140,142,153,197,205]).
+- The got weights are EXACTLY 2.5/8 = 0.3125 for all 8.
+
+**The mechanism (desk-calibrated):** my instrument uploaded the
+RAW f16 bytes of the router; the bf16 router kernel read them as
+near-zero bf16 values (f16(0.02) bits=251f -> bf16 read = 1.4e-16)
+-> near-zero logits -> sigmoid exactly 0.5 in fp32 -> the picks
+collapse to the bias ordering and the weights to exactly 2.5/8.
+
+**The root cause is the INSTRUMENT, not the engine:** the
+engine's Loader.add widens f16 storage to bf16 at load (member
+029's arm, the round-225 exactness receipt: 0 inexact values —
+f16 IS the bf16 data). The instrument skipped that contract.
+The corrected instrument converts f16->bf16 before the upload,
+matching the loader's narrow() round-nearest-even exactly.
+
+**Also this round:** the 140458 void's D=512-vs-RD=4096
+fixture-constants leak was caught by the shape check's refusal
+(the guard did its job); five compile/void windows on this
+member total, every one an instrument-contract error of mine,
+none an engine fault.
+
