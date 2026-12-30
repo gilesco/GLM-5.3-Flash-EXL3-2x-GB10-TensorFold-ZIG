@@ -11760,3 +11760,42 @@ fp32 as the engine writes it. Then the receipt answers:
 (a) does the down go green at the correct contract, and
 (b) does the gate/up's 9.490x survive the corrected run?
 
+
+## (round 246) THE SHARED PATH IS f64-WRONG END TO END — THE DOWN'S
+## BLOW-UP WAS THE INSTRUMENT (withdrawn); THE CORRECTED CONTRACT
+## STILL FAILS (campaign 211806, rc=0)
+
+**The receipt (the down at the ENGINE's own wide=true contract):**
+- Routing: f64-exact (the SEVENTH consecutive PASS).
+- **Shared gate/up: 9.490 of tolerance — FAIL, reproduced
+  exactly** (the same value as the 203602 window: the mismatch
+  is deterministic, not noise).
+- **Shared down: 95.140 of tolerance — FAIL** (the 40563x
+  blow-up is gone — the wide-contract fix was real — but the
+  down still misses f64 by ~95x).
+
+**The honest state: the shared expert's mul1 linear path is
+f64-wrong at BOTH stages under the engine's own contracts.**
+The reference is repo-verified at 5-bit mul1; the contracts
+match the engine's own call sites; the failure reproduces
+deterministically across windows.
+
+**The two numbers tell two stories:**
+- gate/up at 9.5x: close-but-wrong — a small systematic error
+  (a scale, a rotation, a rounding step) not a layout
+  catastrophe.
+- down at 95x: bigger — the down's SwiGLU INPUT is the gate/up
+  output (already wrong), so the down's error compounds the
+  gate/up's error AND its own. The down's own contribution is
+  NOT separable from the gate/up's error yet.
+
+**The next cut: the inside-the-path bisect** — the gate/up
+mismatch's structure tells more than its magnitude: is the
+error UNIFORM across the 2*2048 outputs (a scale/shift), or
+PROPORTIONAL (a rounding/precision step), or POSITION-DEPENDENT
+(a rotation/layout offset)? The instrument's next stage prints
+the error distribution's shape (the first/last output's delta,
+the sign pattern, the max-error position) before any kernel
+claim. The 9.490x reproducibility makes it deterministic —
+the distribution is the diagnosis.
+

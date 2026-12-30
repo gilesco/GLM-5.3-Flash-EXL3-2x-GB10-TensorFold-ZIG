@@ -577,3 +577,4 @@
 | [round 245] (round 245) THE SHARED EXPERT'S MUL1 LINEAR PATH IS CONVICTED — | docs/LAUNCH.md | — | — |
 | [(round 245 cont.) THE CONVICTION'S STREN] (round 245 cont.) THE CONVICTION'S STRENGTH, STATED HONESTLY | docs/LAUNCH.md | — | — |
 | [(round 245 cont. 2) THE DOWN'S BLOW-UP I] (round 245 cont. 2) THE DOWN'S BLOW-UP IS THE INSTRUMENT'S OWN | docs/LAUNCH.md | — | — |
+| [round 246] (round 246) THE SHARED PATH IS f64-WRONG END TO END — THE DOWN'S | docs/LAUNCH.md | — | — |
