@@ -1,27 +1,27 @@
-From 6f86f59fde1251b83b4a6ee0f155e2ce5ba190e7 Mon Sep 17 00:00:00 2001
+From f6eb68a69b9346c20eccacef5e7553fd93dea58d Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20stages=201+2=20=E2=80=94=20stage=201:=20the=20routing=20vs?=
- =?UTF-8?q?=20f64=20(PASS,=20reproduced=20across=20three=20windows);=20sta?=
- =?UTF-8?q?ge=202:=20the=20shared=20expert's=20gate/up/down=20vs=20f64=20?=
- =?UTF-8?q?=E2=80=94=20the=20shared=20experts=20are=205-BIT=20in=20the=20v?=
- =?UTF-8?q?2=20pack=20(the=20trellis's=20last=20dim=2080=20=3D=2016x5;=20t?=
- =?UTF-8?q?he=20180524=20void=20assumed=20the=20routed=20experts'=204-bit;?=
- =?UTF-8?q?=20the=20pack's=20avg=5Fbits=204.02=20=3D=204-bit=20routed=20+?=
- =?UTF-8?q?=205-bit=20shared)=20and=20every=20trellis=20word=20count,=20We?=
- =?UTF-8?q?ight.halves=20and=20dequantize=20call=20now=20rides=20the=20ten?=
- =?UTF-8?q?sor's=20own=20halves=20value?=
+ =?UTF-8?q?=20f64=20(PASS,=20reproduced=20across=20four=20windows);=20stag?=
+ =?UTF-8?q?e=202:=20the=20shared=20expert's=20gate/up/down=20vs=20f64=20at?=
+ =?UTF-8?q?=20the=20TRUE=20widths=20=E2=80=94=20the=20shared=20experts=20a?=
+ =?UTF-8?q?re=205-BIT=20(the=20trellis=20last=20dim=2080)=20AND=20every=20?=
+ =?UTF-8?q?remaining=20D=20in=20the=20block=20body=20is=20RD=3D4096=20now?=
+ =?UTF-8?q?=20(the=20185538=20void:=20the=20call=20sites=20kept=20the=20fi?=
+ =?UTF-8?q?le's=20synthetic=20D=3D512=20=E2=80=94=20the=20fixture-constant?=
+ =?UTF-8?q?s-leak=20class,=20third=20instance=20on=20this=20member,=20caug?=
+ =?UTF-8?q?ht=20by=20the=20shape=20check's=20refusal=20again)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 303 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 307 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 313 insertions(+)
+ 4 files changed, 317 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -36,7 +36,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..1ac64f2a20 100644
+index 8237d7334e..79414d9917 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -47,7 +47,7 @@ index 8237d7334e..1ac64f2a20 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,308 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,312 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -219,9 +219,13 @@ index 8237d7334e..1ac64f2a20 100644
 +    // The shared expert's gate/up are a PAIR in the checkpoint
 +    // (independent rotations); the loader's mul1.single reads each.
 +    const SH_INTER: usize = 2048; // moe_intermediate_size
-+    const sh_g = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.gate_proj", D, SH_INTER);
-+    const sh_u = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.up_proj", D, SH_INTER);
-+    const sh_d = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.down_proj", SH_INTER, D);
++    // RD everywhere: the fixture-constants-leak class again (the
++    // 185538 void — the call sites kept the file's synthetic RD=512
++    // while the real hidden is 4096; the shape check refused
++    // [16, 256, 80] vs [256, 128, 80]).
++    const sh_g = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.gate_proj", RD, SH_INTER);
++    const sh_u = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.up_proj", RD, SH_INTER);
++    const sh_d = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.down_proj", SH_INTER, RD);
 +    std.debug.print("glm-exl3-moe: the shared expert's three projections up\n", .{});
 +    // the mul1 Runtime the loader uses (the served linear path)
 +    var mul1_rt = try glm.cuda_mul1.Runtime.init(gpu.d);
@@ -231,8 +235,8 @@ index 8237d7334e..1ac64f2a20 100644
 +    try mul1_rt.reserve(stream, sh_d);
 +    // run the shared expert's gate and up on the real x row
 +    const sgu = try r.zeros(2 * SH_INTER * 2); // bf16 [1][2*inter]
-+    try mul1_rt.run(stream, sh_g, xp, D, sgu, 2 * SH_INTER, 1, false, false);
-+    try mul1_rt.run(stream, sh_u, xp, D, sgu + SH_INTER * 2, 2 * SH_INTER, 1, false, false);
++    try mul1_rt.run(stream, sh_g, xp, RD, sgu, 2 * SH_INTER, 1, false, false);
++    try mul1_rt.run(stream, sh_u, xp, RD, sgu + SH_INTER * 2, 2 * SH_INTER, 1, false, false);
 +    // the f64 reference of the gate/up matmuls
 +    const ref_gu = try r.a.alloc(f64, 2 * SH_INTER);
 +    try mul1Ref(&r, sh_g, x_row, RD, ref_gu[0..SH_INTER], SH_INTER);
@@ -252,15 +256,15 @@ index 8237d7334e..1ac64f2a20 100644
 +    const sact = try r.zeros(SH_INTER * 2);
 +    const sxs = try r.zeros(SH_INTER / 64 * 4);
 +    try glue.swiglu(gset, stream, sgu, sact, sxs, 10.0, 1, SH_INTER);
-+    const sy = try r.zeros(D * 4);
-+    try mul1_rt.run(stream, sh_d, sact, SH_INTER, sy, D, 1, false, false);
++    const sy = try r.zeros(RD * 4);
++    try mul1_rt.run(stream, sh_d, sact, SH_INTER, sy, RD, 1, false, false);
 +    try stream.synchronize();
 +    // the f64: the reference swiglu then the down matmul
 +    var ref_act = try r.a.alloc(f64, SH_INTER);
 +    for (0..SH_INTER) |c| ref_act[c] = act(ref_gu[c], ref_gu[SH_INTER + c]);
-+    var ref_y = try r.a.alloc(f64, D);
++    var ref_y = try r.a.alloc(f64, RD);
 +    {
-+        const W_d = try r.a.alloc(f64, SH_INTER * D);
++        const W_d = try r.a.alloc(f64, SH_INTER * RD);
 +        const n_tr_d: usize = SH_INTER / 16 * (RD / 16) * @as(usize, sh_d.halves) * 16;
 +        const tr_d = try r.a.alloc(i16, n_tr_d);
 +        @memcpy(tr_d, @as([*]const i16, @ptrCast(@alignCast((try r.back(sh_d.trellis, n_tr_d * 2)).ptr)))[0..n_tr_d]);
@@ -269,17 +273,17 @@ index 8237d7334e..1ac64f2a20 100644
 +        const svh_d_h = try r.a.alloc(f16, RD);
 +        @memcpy(svh_d_h, @as([*]const f16, @ptrCast(@alignCast((try r.back(sh_d.svh, RD * 2)).ptr)))[0..RD]);
 +        fmt.dequantize(.{ .halves = @intCast(sh_d.halves) }, .mul1, tr_d, SH_INTER / 16, RD / 16, suh_d_h, svh_d_h, W_d, try r.a.alloc(f64, 2 * SH_INTER * RD));
-+        for (0..D) |c| ref_y[c] = 0;
++        for (0..RD) |c| ref_y[c] = 0;
 +        for (0..SH_INTER) |kk| {
 +            const av: f64 = ref_act[kk];
 +            if (av == 0) continue;
-+            const row = W_d[kk * D ..][0..D];
-+            for (0..D) |c| ref_y[c] += av * row[c];
++            const row = W_d[kk * RD ..][0..RD];
++            for (0..RD) |c| ref_y[c] += av * row[c];
 +        }
 +    }
-+    const got_y = try r.back(sy, D * 4);
++    const got_y = try r.back(sy, RD * 4);
 +    var worst_y: f64 = 0;
-+    for (0..D) |c| {
++    for (0..RD) |c| {
 +        const g: f64 = @as(f32, @bitCast(std.mem.readInt(u32, got_y[c * 4 ..][0..4], .little)));
 +        const q = @abs(g - ref_y[c]) / (@abs(ref_y[c]) * (1.0 / 64.0) + 1e-6);
 +        worst_y = @max(worst_y, q);
