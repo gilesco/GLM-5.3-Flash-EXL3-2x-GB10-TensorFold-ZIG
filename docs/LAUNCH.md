@@ -11611,3 +11611,42 @@ fixture-constants leak was caught by the shape check's refusal
 member total, every one an instrument-contract error of mine,
 none an engine fault.
 
+
+## (round 244) THE ROUTER IS EXONERATED — THE ENGINE'S REAL
+## ROUTING MATCHES f64 EXACTLY ON THE CHECKPOINT'S OWN BYTES
+## (campaign 162951, rc=0)
+
+**The receipt (the seventh window on member 037 — six voids of
+mine closed before this ran):**
+- The f64 reference wants picks 98 113 140 50 198 191 80 79,
+  weights 0.3265 0.3154 0.3099 0.3116 0.3185 0.3086 0.3075
+  0.3021.
+- **The engine got EVERY pick and EVERY weight exactly** —
+  98/113/140/50/198/191/80/79 and the same weights to all five
+  printed decimals.
+- PASS glm-exl3-moe: the engine's real routing matches the f64
+  reference on the checkpoint's own bytes.
+
+**The elimination ladder now stands at:**
+- lifecycle, request, sharding (TP=1), loader (bit-exact), the
+  member chain, width classes, path routing — exonerated
+  (rounds 226-233).
+- The mul1 expert kernels: decode AND prompt — exonerated on
+  real bytes, byte-identical direct-vs-compact across the
+  production boundary (round 239).
+- **The router: exonerated on real bytes with REAL routing —
+  every pick and weight f64-exact (this receipt).**
+
+**What remains inside the MoE block:** the shared expert's
+contribution (round 241: its removal changes every observable
+but does not cure) and the combine's weighted sum. Outside the
+block: attention/KDA, the residual stream, the assembly.
+
+**The next cut: the block's OUTPUT stage** — stage 2 of the
+contract: the shared expert's f64 reference (the mul1 pair +
+single projections through the served linear path) and the full
+weighted combine against f64, on the same real bytes. The
+instrument skeleton (the scan, the Set, the picks now verified
+real) is in member 037; stage 2 adds the shared projection
+reference and the combine diff.
+

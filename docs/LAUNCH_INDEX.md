@@ -573,3 +573,4 @@
 | [round 241] (round 241) THE SHARED-SKIP A/B: THE SHARED EXPERT'S PATH IS | docs/LAUNCH.md | — | — |
 | [(round 241 cont.) THE STAGE BRIEF: THE F] (round 241 cont.) THE STAGE BRIEF: THE FULL MOE-BLOCK CONTRACT | docs/LAUNCH.md | — | — |
 | [round 243] (round 243) THE ROUTING MISMATCH WAS THE INSTRUMENT'S OWN | docs/LAUNCH.md | — | — |
+| [round 244] (round 244) THE ROUTER IS EXONERATED — THE ENGINE'S REAL | docs/LAUNCH.md | — | — |
