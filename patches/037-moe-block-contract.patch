@@ -1,4 +1,4 @@
-From 98d421dc9a518c641b1c837f544297c270087171 Mon Sep 17 00:00:00 2001
+From 457b2fd727e74724b785d9d5ff5a218af41a05b5 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
@@ -9,9 +9,12 @@ Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?=20checkpoint's=20OWN=20layer-3=20router=20weights,=20bias=20an?=
  =?UTF-8?q?d=20a=20real=20hidden=20row;=20the=20f64=20reference=20prints?=
  =?UTF-8?q?=20the=20wanted=20picks=20and=20weights=20and=20the=20run=20dif?=
- =?UTF-8?q?fs=20every=20pick=20and=20weight;=20pub=20on=20runMoeBlock=20(m?=
- =?UTF-8?q?ain.zig's=20dispatch=20needs=20it)=20and=20glm.exl3.top=5Fk's?=
- =?UTF-8?q?=20qualified=20reference=20in=20the=20select=20call?=
+ =?UTF-8?q?fs=20every=20pick=20and=20weight;=20runMoeBlock=20is=20pub=20(m?=
+ =?UTF-8?q?ain.zig's=20dispatch),=20glm.exl3.top=5Fk=20self-referenced,=20?=
+ =?UTF-8?q?and=20experts.Kernels.load=20takes=20its=20full=204-arg=20form?=
+ =?UTF-8?q?=20(block32:=20null=20=E2=80=94=20the=20122929=20void's=20third?=
+ =?UTF-8?q?=20signature=20miss;=20every=20signature=20is=20now=20checked?=
+ =?UTF-8?q?=20against=20the=20file's=20own=20other=20call=20sites)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -22,7 +25,7 @@ Content-Transfer-Encoding: 8bit
  2 files changed, 140 insertions(+)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..5525121192 100644
+index 8237d7334e..896d5bec92 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -78,7 +81,7 @@ index 8237d7334e..5525121192 100644
 +    defer pm.unload();
 +    var k = try glm.exl3.Kernels.load(gpu.d);
 +    defer k.unload();
-+    var ek = try glm.experts.Kernels.load(gpu.d, pm, @intCast(try gpu.ctx.attribute(.multiprocessor_count)));
++    var ek = try glm.experts.Kernels.load(gpu.d, pm, @intCast(try gpu.ctx.attribute(.multiprocessor_count)), null);
 +    defer ek.unload();
 +    const dir = if (dir_in.len > 0) dir_in else "/root/.cache/huggingface/hub/models--Mia-AiLab--GLM-5.3-Flash-EXL3-v2-4bpw/snapshots/d07468e7a82c6e9949cdb6c2a81eae530fa89d74";
 +    std.debug.print("glm-exl3-moe: scanning {s}\n", .{dir});
