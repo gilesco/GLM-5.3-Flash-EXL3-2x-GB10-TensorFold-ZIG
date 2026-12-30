@@ -1,26 +1,26 @@
-From cf9788b779b6876814193172f5bb2817235167b1 Mon Sep 17 00:00:00 2001
+From 467baad23ccf42801754d1f2382f5998f2480de9 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20stages=201+2=20=E2=80=94=20stage=201:=20the=20routing=20vs?=
- =?UTF-8?q?=20f64=20(PASS,=20six=20windows);=20stage=202:=20the=20shared?=
- =?UTF-8?q?=20expert's=20gate/up/down=20vs=20f64=20=E2=80=94=20the=20down?=
- =?UTF-8?q?=20projection=20now=20runs=20at=20the=20ENGINE's=20own=20contra?=
- =?UTF-8?q?ct=20(wide=3Dtrue,=20fp32=20out,=20as=20cuda=5Fmoe.project=20do?=
- =?UTF-8?q?es)=20with=20the=20reference=20reading=20fp32;=20the=20gate/up?=
- =?UTF-8?q?=20stage=20keeps=20its=20wide=3Dfalse=20bf16=20contract=20(both?=
- =?UTF-8?q?=20matched=20the=20engine);=20the=20halves=20convention=20fixed?=
- =?UTF-8?q?=20to=20the=20loader's=20(dim(2)/8)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS,?=
+ =?UTF-8?q?=20seven=20windows);=20stage=202:=20the=20shared=20expert's=20g?=
+ =?UTF-8?q?ate/up/down=20vs=20f64=20at=20the=20engine's=20own=20contracts,?=
+ =?UTF-8?q?=20PLUS=20the=20error-distribution=20diagnostic=20(the=20246=20?=
+ =?UTF-8?q?cut):=20n=5Fbad/mean-ratio/the=20most-positive=20ratio's=20posi?=
+ =?UTF-8?q?tion/sample=20outputs=20=E2=80=94=20the=20distribution=20names?=
+ =?UTF-8?q?=20the=20mechanism=20(a=20scale=20vs=20a=20precision=20step=20v?=
+ =?UTF-8?q?s=20a=20rotation/layout=20offset)=20before=20any=20kernel=20cla?=
+ =?UTF-8?q?im?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 317 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 344 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 327 insertions(+)
+ 4 files changed, 354 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +35,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..1d62ea45e1 100644
+index 8237d7334e..950982e328 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -46,7 +46,7 @@ index 8237d7334e..1d62ea45e1 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,322 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,349 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -251,6 +251,33 @@ index 8237d7334e..1d62ea45e1 100644
 +    std.debug.print("RESULT glm-exl3-moe shared gate/up: largest difference {d:.3} of its tolerance\n", .{worst_gu});
 +    if (worst_gu <= 1) std.debug.print("PASS glm-exl3-moe: the shared expert's gate/up match f64\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the shared expert's gate/up differ from f64 — the diff IS the bug\n", .{});
++    // THE ERROR'S SHAPE (the 246 cut): the distribution names the
++    // mechanism before any kernel claim — uniform (a scale/shift),
++    // proportional (a precision step), or position-dependent (a
++    // rotation/layout offset).
++    std.debug.print("glm-exl3-moe: the gate/up error distribution:\n", .{});
++    var n_bad: usize = 0;
++    var sum_ratio: f64 = 0;
++    var most_signed: f64 = 0;
++    var at_signed: usize = 0;
++    for (0..2 * SH_INTER) |c| {
++        const g = h.bfOf(std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little));
++        const d = g - ref_gu[c];
++        const tol = @abs(ref_gu[c]) * (1.0 / 64.0) + 1e-6;
++        const q = d / tol;
++        sum_ratio += q;
++        if (q > most_signed) {
++            most_signed = q;
++            at_signed = c;
++        }
++        if (@abs(q) > 1) n_bad += 1;
++    }
++    std.debug.print("    n_bad {d}/{d} outputs beyond tolerance; mean ratio {d:.3};\n", .{ n_bad, 2 * SH_INTER, sum_ratio / @as(f64, @floatFromInt(2 * SH_INTER)) });
++    std.debug.print("    the most-positive ratio {d:.3} at output {d} ({});\n", .{ most_signed, at_signed, at_signed < SH_INTER });
++    for ([_]usize{ 0, 1, SH_INTER / 2, SH_INTER - 1, SH_INTER, SH_INTER + 1, 2 * SH_INTER - 1 }) |c| {
++        const g = h.bfOf(std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little));
++        std.debug.print("    out[{d}] got {d:.5} want {d:.5} (delta {d:.5}, ratio {d:.2})\n", .{ c, g, ref_gu[c], g - ref_gu[c], (g - ref_gu[c]) / (@abs(ref_gu[c]) * (1.0 / 64.0) + 1e-6) });
++    }
 +    // SwiGLU on the got values, the down projection, the f64 chain
 +    const sact = try r.zeros(SH_INTER * 2);
 +    const sxs = try r.zeros(SH_INTER / 64 * 4);
