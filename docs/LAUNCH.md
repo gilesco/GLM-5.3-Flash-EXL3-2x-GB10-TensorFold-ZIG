@@ -11704,3 +11704,33 @@ trellis were reinterpreted — naming whether the fault is the
 5-bit linear variant itself or the shared projections' serving
 assembly.
 
+
+## (round 245 cont.) THE CONVICTION'S STRENGTH, STATED HONESTLY
+
+**The two legs:**
+1. The f64 reference: the repo's own small-M host test verifies
+   mul1 at every half width 2..16 against the independent
+   scalar decoder — 5-bit included. The reference is not the
+   fault.
+2. The served linear: TR3 (production, green) runs the linear
+   path at the REAL shapes 4096x2048 — at 4-bit. The v2 pack's
+   5-bit shared FAILS at the same shapes through the same
+   kernels. The fault is specific to the 5-bit shared path.
+
+**The one alternative left standing:** the v2 pack's 5-bit
+shared encoding is nonstandard — the f64 decoder and the kernel
+both read the SAME encoding, so a pack-specific encoding
+difference would make both "wrong" together. The
+stock-ExLlamaV3-green fact argues AGAINST this (exllama reads
+the same bytes and serves the pack correctly), but the test
+that closes it is cheap and belongs in the next window: the
+pack's own dequantize-through-exllama value for ONE weight
+element vs the f64 decoder's, byte-derived on the desk.
+
+**The user-facing state:** the B1 corruption is NAMED to the
+shared expert's mul1 linear path at the pack's 5-bit width —
+the first engine fault in the hunt, receipted end to end. The
+B1 flip decision remains the user's; the evidence now has a
+convicted layer with a mechanism question (gate/up at 9.5x vs
+the down's blow-up) and one alternative left to close.
+
