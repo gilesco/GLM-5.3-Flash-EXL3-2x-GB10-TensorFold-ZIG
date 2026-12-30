@@ -1,4 +1,4 @@
-From ac8a8ccd00bcf7901ed8b2253ab37890ac10f559 Mon Sep 17 00:00:00 2001
+From c0afdc8613555c8492a6d452d8cbd12c5137f44a Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
@@ -6,23 +6,26 @@ Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?routing=20(glue.router=20+=20glue.select)=20against=20the=20f64?=
  =?UTF-8?q?=20reference=20on=20the=20v2=20checkpoint's=20OWN=20layer-3=20r?=
  =?UTF-8?q?outer=20weights,=20bias=20and=20a=20real=20hidden=20row;=20the?=
- =?UTF-8?q?=20router=20tensors=20are=20stored=20F16=20in=20this=20checkpoi?=
- =?UTF-8?q?nt=20(the=20131502=20void=20assumed=20bf16=20=E2=80=94=20the=20?=
- =?UTF-8?q?model=20card's=20dtype=20note=20vs=20the=20actual=20storage),?=
- =?UTF-8?q?=20the=20f64=20reference=20decodes=20them=20f16=20via=20the=20n?=
- =?UTF-8?q?ew=20f16Of=20helper?=
+ =?UTF-8?q?=20router=20tensors=20are=20stored=20F16=20(the=20131502=20void?=
+ =?UTF-8?q?'s=20dtype=20assumption),=20and=20the=20block's=20dims=20are=20?=
+ =?UTF-8?q?the=20REAL=20hidden=204096=20(RD)=20=E2=80=94=20the=20140458=20?=
+ =?UTF-8?q?void=20used=20the=20file's=20synthetic=20D=3D512=20in=20every?=
+ =?UTF-8?q?=20real-data=20line=20(the=20fixture-constants-leak=20class=20a?=
+ =?UTF-8?q?gain:=20the=20round-240=20lesson,=20this=20time=20caught=20by?=
+ =?UTF-8?q?=20the=20shape=20check=20refusing=20[288,512]=20vs=20[288,4096]?=
+ =?UTF-8?q?=20instead=20of=20a=20wrong=20number)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/tests/cuda/glm_exl3_tests.zig  | 142 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 147 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 ++
- 3 files changed, 151 insertions(+)
+ 3 files changed, 156 insertions(+)
 
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..fc486897f3 100644
+index 8237d7334e..086fc69200 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -33,7 +36,7 @@ index 8237d7334e..fc486897f3 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,147 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,152 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -86,31 +89,36 @@ index 8237d7334e..fc486897f3 100644
 +    defer scan.deinit();
 +    std.debug.print("glm-exl3-moe: {d} groups admitted, {d} refused\n", .{ scan.groups.len, scan.bad });
 +    // ---- stage 1: the router ----
-+    // bf16 [count][D] logits matmul, then topk by sigmoid + bias.
++    // bf16 [count][RD] logits matmul, then topk by sigmoid + bias.
 +    // The f64 reference walks the same bytes the kernel reads.
 +    const COUNT: usize = 288;
++    // the REAL hidden size: the file's RD (512) is the synthetic
++    // fixture's dims — the round-240 lesson again (constants from
++    // the fixture leak into real-data code silently). The real
++    // model's hidden is 4096.
++    const RD: usize = 4096;
 +    const rtw = try scan.ck.get("model.language_model.layers.3.mlp.gate.weight");
 +    // the v2 pack stores the router F16 (the header's dtype; the
 +    // 131502 void assumed bf16 from the model card's bfloat16 note —
 +    // the router is a stored-fp16 exception)
-+    if (!rtw.is(.f16, &.{ COUNT, D }))
++    if (!rtw.is(.f16, &.{ COUNT, RD }))
 +        return error.BadRouter;
 +    const rbias = try scan.ck.get("model.language_model.layers.3.mlp.gate.e_score_correction_bias");
 +    if (!rbias.is(.f32, &.{COUNT})) return error.BadBias;
 +    // the real hidden row: the block's input at the SAME bytes as the
 +    // decode contract's probes (bf16, all 1.0) — the routing is
 +    // data-dependent and the reference computes on these bytes too.
-+    const x_row = try r.bfs(D, 1.0);
++    const x_row = try r.bfs(RD, 1.0);
 +    std.debug.print("glm-exl3-moe: the real bytes up; the f64 references decoded\n", .{});
 +
-+    // the f64 reference: logits[r][e] = sum_k bf16(x[r][k]) * bf16(w[e][k]);
++    // the f64 reference: logits[r][e] = sum_k f16(x[r][k]) * f16(w[e][k]);
 +    // the score = sigmoid(logits) = 1/(1+exp(-logits)); the CHOICE =
 +    // score + bias[e]; the top-8 by choice (ties to the LOWER id);
 +    // the weight = score / total * 2.5, total = sum of the 8 scores.
-+    const w_g = try r.a.alloc(f64, COUNT * D);
-+    for (0..COUNT) |e| for (0..D) |c| {
-+        const p = (e * D + c) * 2;
-+        w_g[e * D + c] = h.f16Of(std.mem.readInt(u16, rtw.bytes[p..][0..2], .little));
++    const w_g = try r.a.alloc(f64, COUNT * RD);
++    for (0..COUNT) |e| for (0..RD) |c| {
++        const p = (e * RD + c) * 2;
++        w_g[e * RD + c] = h.f16Of(std.mem.readInt(u16, rtw.bytes[p..][0..2], .little));
 +    };
 +    const bias_g = try r.a.alloc(f64, COUNT);
 +    for (0..COUNT) |e| {
@@ -120,7 +128,7 @@ index 8237d7334e..fc486897f3 100644
 +    var logits_g = try r.a.alloc(f64, COUNT);
 +    for (0..COUNT) |e| {
 +        var acc: f64 = 0;
-+        for (0..D) |c| acc += h.bfOf(x_row[c]) * w_g[e * D + c];
++        for (0..RD) |c| acc += h.bfOf(x_row[c]) * w_g[e * RD + c];
 +        logits_g[e] = acc;
 +    }
 +    var score_g = try r.a.alloc(f64, COUNT);
@@ -158,7 +166,7 @@ index 8237d7334e..fc486897f3 100644
 +    const part = try r.zeros(glue.router_ks * COUNT * 4);
 +    const rw_dev = try r.dev(rtw.bytes);
 +    const rb_dev = try r.dev(rbias.bytes);
-+    try glue.router(gset, stream, xp, D, rw_dev, mlog, part, 1, D, COUNT);
++    try glue.router(gset, stream, xp, RD, rw_dev, mlog, part, 1, RD, COUNT);
 +    const pick_dev = try r.zeros(9 * 4); // [1][slots] i32
 +    const wts_dev = try r.zeros(9 * 4); // [1][slots] fp32
 +    try glue.select(gset, stream, mlog, rb_dev, pick_dev, wts_dev, 1, glm.exl3.top_k, COUNT, 2.5, true, null);
