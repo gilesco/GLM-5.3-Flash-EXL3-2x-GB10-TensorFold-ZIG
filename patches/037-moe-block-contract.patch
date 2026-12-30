@@ -1,21 +1,16 @@
-From f8843299af9983403c3ad4f9caf2e9518ff82fc3 Mon Sep 17 00:00:00 2001
+From f51faae6019f4f906cefe37ca234a79880059e21 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20glm-exl3-moe=20runs=20the=20ENGINE's=20real=20?=
  =?UTF-8?q?routing=20(glue.router=20+=20glue.select)=20against=20the=20f64?=
  =?UTF-8?q?=20reference=20on=20the=20v2=20checkpoint's=20OWN=20layer-3=20r?=
- =?UTF-8?q?outer=20weights,=20bias=20and=20a=20real=20hidden=20row;=20THE?=
- =?UTF-8?q?=20LOADER'S=20CONTRACT=20now=20rides=20the=20upload:=20f16=20st?=
- =?UTF-8?q?orage=20converts=20to=20bf16=20before=20the=20device=20(member?=
- =?UTF-8?q?=20029's=20arm,=20bit-exact=20per=20round=20225)=20=E2=80=94=20?=
- =?UTF-8?q?the=20145504=20void=20uploaded=20raw=20f16=20and=20the=20bf16?=
- =?UTF-8?q?=20router=20kernel=20read=20near-zero=20values:=20exactly-0.5?=
- =?UTF-8?q?=20scores,=20the=20picks=20collapsed=20to=20the=20top-8=20BIASE?=
- =?UTF-8?q?S=20alone=20([19,47,134,140,142,153,197,205]=20=E2=80=94=20exac?=
- =?UTF-8?q?tly=20the=20bias=20top-8)=20and=20every=20weight=20exactly=202.?=
- =?UTF-8?q?5/8=20=3D=200.3125;=20the=20engine's=20routing=20was=20never=20?=
- =?UTF-8?q?wrong,=20the=20instrument=20skipped=20its=20load=20contract?=
+ =?UTF-8?q?outer=20weights,=20bias=20and=20a=20real=20hidden=20row;=20the?=
+ =?UTF-8?q?=20loader=20contract=20rides=20the=20upload=20(f16->bf16=20as?=
+ =?UTF-8?q?=20member=20029's=20arm=20does,=20bit-exact=20round=20225);=20f?=
+ =?UTF-8?q?16Of=20returns=20f32=20(the=20154504=20void:=20f64=20forced=20t?=
+ =?UTF-8?q?he=20conversion-typed=20const)=20and=20the=20f64=20reference=20?=
+ =?UTF-8?q?widens=20implicitly?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -219,7 +214,7 @@ index eb1bba2ed0..1e315588d8 100644
      if (std.mem.eql(u8, cmd, "glm-exl3-layer")) return @import("glm_exl3_layer_tests.zig").run(gpu, try arg(rest, 0), try arg(rest, 1), try arg(rest, 2), try arg(rest, 3));
      if (std.mem.eql(u8, cmd, "glm-mm-fixed")) return @import("glm_mm_fixed_tests.zig").run(gpu);
 diff --git a/zig/tests/cuda/quant_ref_tests.zig b/zig/tests/cuda/quant_ref_tests.zig
-index faf0f1fcd8..bee27b3c75 100644
+index faf0f1fcd8..cabfd7d48e 100644
 --- a/zig/tests/cuda/quant_ref_tests.zig
 +++ b/zig/tests/cuda/quant_ref_tests.zig
 @@ -252,6 +252,14 @@ pub fn run(gpu: Gpu) !void {
@@ -229,7 +224,7 @@ index faf0f1fcd8..bee27b3c75 100644
 +    /// fp16 (ieee, the CUDA h storage) to f64 — the router tensors
 +    /// are stored F16 in the v2 checkpoint.
 +    pub const f16Of = struct {
-+        fn f16Of(bits: u16) f64 {
++        fn f16Of(bits: u16) f32 {
 +            const v: f16 = @bitCast(bits);
 +            return v;
 +        }
