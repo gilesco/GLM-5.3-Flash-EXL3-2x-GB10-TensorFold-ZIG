@@ -11535,3 +11535,47 @@ the bf16 path while the routed experts stay mul1, the shared
 projection's quantized path is the root cause, convicted at
 serve level.
 
+
+## (round 241 cont.) THE STAGE BRIEF: THE FULL MOE-BLOCK CONTRACT
+## (the round-140 discipline: the brief before the build)
+
+- **The question:** does the ENGINE's full MoE block (router
+  matmul -> topk -> routed experts -> shared expert -> weighted
+  combine) produce f64-reference values from the v2 pack's real
+  checkpoint bytes, when every piece is fed the same real
+  hidden-state row? The pieces passed individually; the block
+  has never run as a unit against f64 with REAL routing.
+- **The value-if-yes:** the MoE block is exonerated as a unit;
+  the hunt moves to attention/KDA/the residual stream with a
+  receipt-backed boundary — and the B1 flip question finally has
+  a full-block green or a named failing piece.
+- **The value-if-no:** the diff line names the failing piece
+  INSIDE the block (the router's picks/scale, the shared
+  expert's contribution, or the combine's order), because the
+  instrument prints each stage's f64 delta separately.
+- **The cost:** one window (the runner already carries the scan +
+  upload machinery from member 035; the new command adds the
+  router reference, the shared expert's f64, and the wts
+  assembly — the desk work is the f64 reference of noaux_tc
+  exactly as the kernel reads: sigmoid scores + bias RANKING,
+  original scores WEIGHTS, norm, x 2.5, ties-to-lower-id).
+- **The alternatives rejected:** the serve-level A/B
+  (DENSE_BITS on the shared projections — no knob reaches them;
+  the loader's decision is the checkpoint marker); the router
+  unit fuzz (weaker than the full block — the block test also
+  covers the combine order and the wts assembly the fuzz
+  would miss).
+- **The kill criterion:** if the instrument's own f64 reference
+  disagrees with the dequantized weights ALREADY verified
+  (member 035's PASS), the instrument is wrong — fix the
+  reference before reading any kernel verdict.
+- **The constant inventory (desk-calibrated first):** sigmoid =
+  1/(1+exp(-x)) — the kernel uses exp_approx; the reference
+  uses exact exp and the tolerance must absorb the approx's
+  error (measure exp_approx's max deviation desk-side first).
+  The norm denominator + 1e-20f. The scale 2.5 exactly. The
+  tie-break to the LOWER id (the kernel's shfl-min pattern).
+  The shared expert's slot weight is wts[wslots + slots]... the
+  kernel reads a.wts[r * a.wslots + a.slots] — wslots is top_k+1
+  and the shared weight is the LAST entry of the row's wts.
+

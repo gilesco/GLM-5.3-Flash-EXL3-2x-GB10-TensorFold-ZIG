@@ -571,3 +571,4 @@
 | [round 238] (round 238) THE PROMPT ROW LADDER: NO CLIFF — THE PROMPT PATH | docs/LAUNCH.md | — | — |
 | [round 239] (round 239) THE EXPERT KERNELS ARE FULLY EXONERATED — DECODE AND | docs/LAUNCH.md | — | — |
 | [round 241] (round 241) THE SHARED-SKIP A/B: THE SHARED EXPERT'S PATH IS | docs/LAUNCH.md | — | — |
+| [(round 241 cont.) THE STAGE BRIEF: THE F] (round 241 cont.) THE STAGE BRIEF: THE FULL MOE-BLOCK CONTRACT | docs/LAUNCH.md | — | — |
