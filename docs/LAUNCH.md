@@ -11650,3 +11650,57 @@ instrument skeleton (the scan, the Set, the picks now verified
 real) is in member 037; stage 2 adds the shared projection
 reference and the combine diff.
 
+
+## (round 245) THE SHARED EXPERT'S MUL1 LINEAR PATH IS CONVICTED —
+## THE FIRST NUMERIC ENGINE FAULT IN THE ENTIRE HUNT (campaign
+## 203602, rc=0)
+
+**The receipt (the shared expert's full path f64-checked at the
+TRUE widths — 5-bit shared, 4-bit routed):**
+- **Routing: f64-exact** (the sixth consecutive PASS — the
+  router is clean, the picks and weights exact to five decimals
+  every window).
+- **Shared gate/up: 9.490 of tolerance — FAIL.**
+- **Shared down: 40563.085 of tolerance — FAIL** (a blow-up,
+  consistent with a wrong width/layout read compounding through
+  the SwiGLU into the down projection).
+
+**The instrument's reference is repo-verified at this width:**
+the small-M host test (exl3_small_m_host.zig) checks mul1 at
+every half width 2..16 against the independent scalar decoder —
+5-bit included. The f64 reference machinery is not the fault.
+The served linear path disagrees with it on the REAL 5-bit
+shared-expert bytes.
+
+**The hunt's elimination ladder closes:**
+- Everything static, the sharding, the loader, the member
+  chain, the width classes, the path routing — exonerated
+  (rounds 226-233).
+- The mul1 expert kernels: decode AND prompt — exonerated on
+  real bytes (round 239).
+- The router: exonerated with REAL routing (round 244).
+- **The shared expert's mul1 linear path: CONVICTED (this
+  receipt) — the first engine fault the hunt has found.**
+
+**Why the whole model garbles from token one:** the shared
+expert's contribution rides EVERY layer's residual stream (the
+combine sums it into every token). A wrong shared output
+corrupts every layer's output — the "never a coherent token"
+symptom, and the round-232 byte-identical-garbage-across-widths
+observation (the corruption's dominance). Round 241's A/B
+confirmed the network membership: removing the shared compute
+changed every observable.
+
+**The mechanism question remains:** the gate/up is only 9.5x
+while the down is 40563x — the down blow-up suggests the
+compounding or a separate down-path fault (the wc/linear path
+for the down projection, or the SwiGLU input contract). The
+next cut bisects INSIDE the shared path: gate-only, up-only,
+down-only, each against f64 separately (the instrument's stage
+already runs them separately — the next window's diffs land in
+the receipt), plus the 4-bit-widened control: the same shared
+expert run through the 4-bit path if the pack's shared 5-bit
+trellis were reinterpreted — naming whether the fault is the
+5-bit linear variant itself or the shared projections' serving
+assembly.
+
