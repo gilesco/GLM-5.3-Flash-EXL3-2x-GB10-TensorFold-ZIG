@@ -1,28 +1,25 @@
-From abd5449753f06b9c6f8f57ed8519b10e47c3f6ea Mon Sep 17 00:00:00 2001
+From d644933984371bc1c54df4b9e3706724323f7073 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20stages=201+2=20COMPLETE=20=E2=80=94=20stage=201:=20the=20r?=
- =?UTF-8?q?outing=20vs=20f64=20(PASS,=20round=20244);=20stage=202:=20the?=
- =?UTF-8?q?=20shared=20expert's=20gate/up/down=20through=20the=20SERVED=20?=
- =?UTF-8?q?linear=20path=20vs=20f64=20(the=20dequantized-weight=20referenc?=
- =?UTF-8?q?e=20the=20round-225=20decoder=20defines),=20SwiGLU=20with=20the?=
- =?UTF-8?q?=2010.0=20limit,=20the=20full=20down=20projection,=20every=20st?=
- =?UTF-8?q?age's=20f64=20delta=20printed;=20the=20mul1Ref=20reference=20wa?=
- =?UTF-8?q?lks=20the=20checkpoint's=20own=20trellis+scales=20through=20cor?=
- =?UTF-8?q?e's=20f64=20decoder=20=E2=80=94=20the=20SAME=20math=20the=20rou?=
- =?UTF-8?q?nd-225=20exactness=20receipt=20and=20member=20035's=20ladder=20?=
- =?UTF-8?q?verified?=
+ =?UTF-8?q?ct=20stages=201+2=20=E2=80=94=20stage=201:=20the=20routing=20vs?=
+ =?UTF-8?q?=20f64=20(PASS);=20stage=202:=20the=20shared=20expert's=20gate/?=
+ =?UTF-8?q?up/down=20through=20the=20served=20linear=20path=20vs=20f64;=20?=
+ =?UTF-8?q?the=20r.back-alignment=20fixed=20(the=20171836=20void's=20three?=
+ =?UTF-8?q?=20errors:=20bytesAsSlice=20over=20align(1)=20back-buffers=20?=
+ =?UTF-8?q?=E2=80=94=20the=20realSet=20pattern's=20alloc+memcpy=20re-types?=
+ =?UTF-8?q?=20them)=20in=20both=20the=20mul1Ref=20body=20and=20the=20down?=
+ =?UTF-8?q?=20reference?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 286 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 294 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 296 insertions(+)
+ 4 files changed, 304 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -37,7 +34,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..e97208f93b 100644
+index 8237d7334e..dedcae8704 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -48,7 +45,7 @@ index 8237d7334e..e97208f93b 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,291 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,299 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -262,10 +259,14 @@ index 8237d7334e..e97208f93b 100644
 +    var ref_y = try r.a.alloc(f64, D);
 +    {
 +        const W_d = try r.a.alloc(f64, SH_INTER * D);
-+        const tr_bits = try r.back(sh_d.trellis, SH_INTER / 16 * (D / 16) * 8 * 16 * 2);
-+        const su_bits = try r.back(sh_d.suh, SH_INTER * 2);
-+        const sv_bits = try r.back(sh_d.svh, D * 2);
-+        fmt.dequantize(.{ .halves = 8 }, .mul1, std.mem.bytesAsSlice(i16, tr_bits), SH_INTER / 16, D / 16, std.mem.bytesAsSlice(f16, su_bits), std.mem.bytesAsSlice(f16, sv_bits), W_d, try r.a.alloc(f64, 2 * SH_INTER * D));
++        const n_tr_d: usize = SH_INTER / 16 * (RD / 16) * 8 * 16;
++        const tr_d = try r.a.alloc(i16, n_tr_d);
++        @memcpy(tr_d, @as([*]const i16, @ptrCast(@alignCast((try r.back(sh_d.trellis, n_tr_d * 2)).ptr)))[0..n_tr_d]);
++        const suh_d_h = try r.a.alloc(f16, SH_INTER);
++        @memcpy(suh_d_h, @as([*]const f16, @ptrCast(@alignCast((try r.back(sh_d.suh, SH_INTER * 2)).ptr)))[0..SH_INTER]);
++        const svh_d_h = try r.a.alloc(f16, RD);
++        @memcpy(svh_d_h, @as([*]const f16, @ptrCast(@alignCast((try r.back(sh_d.svh, RD * 2)).ptr)))[0..RD]);
++        fmt.dequantize(.{ .halves = 8 }, .mul1, tr_d, SH_INTER / 16, RD / 16, suh_d_h, svh_d_h, W_d, try r.a.alloc(f64, 2 * SH_INTER * RD));
 +        for (0..D) |c| ref_y[c] = 0;
 +        for (0..SH_INTER) |kk| {
 +            const av: f64 = ref_act[kk];
@@ -319,15 +320,19 @@ index 8237d7334e..e97208f93b 100644
 +    const K16 = k / 16;
 +    const N16 = n / 16;
 +    const words_per_tile: usize = 8 * 16; // halves(8) * 16 values a tile
-+    const tr_bits = try r.back(w.trellis, K16 * N16 * words_per_tile * 2);
-+    const su_bits = try r.back(w.suh, k * 2);
-+    const sv_bits = try r.back(w.svh, n * 2);
-+    const tr = std.mem.bytesAsSlice(i16, tr_bits);
-+    const suh = std.mem.bytesAsSlice(u16, su_bits);
-+    const svh = std.mem.bytesAsSlice(u16, sv_bits);
++    // r.back returns align(1) bytes: the realSet pattern re-types them
++    // through an alloc+memcpy (the dequantize signature wants aligned
++    // slices; the 171836 void's three errors were this pattern's gap).
++    const n_tr = K16 * N16 * words_per_tile;
++    const tr_host = try r.a.alloc(i16, n_tr);
++    @memcpy(tr_host, @as([*]const i16, @ptrCast(@alignCast((try r.back(w.trellis, n_tr * 2)).ptr)))[0..n_tr]);
++    const suh_host = try r.a.alloc(f16, k);
++    @memcpy(suh_host, @as([*]const f16, @ptrCast(@alignCast((try r.back(w.suh, k * 2)).ptr)))[0..k]);
++    const svh_host = try r.a.alloc(f16, n);
++    @memcpy(svh_host, @as([*]const f16, @ptrCast(@alignCast((try r.back(w.svh, n * 2)).ptr)))[0..n]);
 +    // core's dequantize: f64 out, the scratch 2 * k * n
 +    const W = try r.a.alloc(f64, k * n);
-+    fmt.dequantize(.{ .halves = 8 }, .mul1, tr, K16, N16, std.mem.bytesAsSlice(f16, su_bits), std.mem.bytesAsSlice(f16, sv_bits), W, try r.a.alloc(f64, 2 * k * n));
++    fmt.dequantize(.{ .halves = 8 }, .mul1, tr_host, K16, N16, suh_host, svh_host, W, try r.a.alloc(f64, 2 * k * n));
 +    for (0..n) |c| out[c] = 0;
 +    for (0..k) |kk| {
 +        const xv: f64 = h.bfOf(x[kk]);
