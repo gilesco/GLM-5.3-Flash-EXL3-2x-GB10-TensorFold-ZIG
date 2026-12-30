@@ -1,26 +1,25 @@
-From 467baad23ccf42801754d1f2382f5998f2480de9 Mon Sep 17 00:00:00 2001
+From 0afc1554f67e1b2398c52e77cd15c42696bd6454 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS,?=
- =?UTF-8?q?=20seven=20windows);=20stage=202:=20the=20shared=20expert's=20g?=
- =?UTF-8?q?ate/up/down=20vs=20f64=20at=20the=20engine's=20own=20contracts,?=
- =?UTF-8?q?=20PLUS=20the=20error-distribution=20diagnostic=20(the=20246=20?=
- =?UTF-8?q?cut):=20n=5Fbad/mean-ratio/the=20most-positive=20ratio's=20posi?=
- =?UTF-8?q?tion/sample=20outputs=20=E2=80=94=20the=20distribution=20names?=
- =?UTF-8?q?=20the=20mechanism=20(a=20scale=20vs=20a=20precision=20step=20v?=
- =?UTF-8?q?s=20a=20rotation/layout=20offset)=20before=20any=20kernel=20cla?=
- =?UTF-8?q?im?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS)?=
+ =?UTF-8?q?;=20stage=202:=20the=20shared=20expert's=20gate/up/down=20vs=20?=
+ =?UTF-8?q?f64=20with=20the=20distribution=20diagnostic=20AND=20the=20outl?=
+ =?UTF-8?q?ier=20print=20(the=20247=20cut):=20every=20bad=20output's=20pro?=
+ =?UTF-8?q?jection=20(gate/up),=20column,=20mod-128=20position=20and=20got?=
+ =?UTF-8?q?/want=20bit=20patterns=20=E2=80=94=20clustered=20positions=20na?=
+ =?UTF-8?q?me=20a=20layout=20bug,=20scattered=20ones=20the=20tolerance=20m?=
+ =?UTF-8?q?odel=20or=20a=20code-value=20bug?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 344 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 365 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 354 insertions(+)
+ 4 files changed, 375 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +34,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..950982e328 100644
+index 8237d7334e..76c6ebb6b9 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -46,7 +45,7 @@ index 8237d7334e..950982e328 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,349 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,370 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -278,6 +277,27 @@ index 8237d7334e..950982e328 100644
 +        const g = h.bfOf(std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little));
 +        std.debug.print("    out[{d}] got {d:.5} want {d:.5} (delta {d:.5}, ratio {d:.2})\n", .{ c, g, ref_gu[c], g - ref_gu[c], (g - ref_gu[c]) / (@abs(ref_gu[c]) * (1.0 / 64.0) + 1e-6) });
 +    }
++    // THE OUTLIERS THEMSELVES (the 247 cut): which outputs, their
++    // positions mod 128 (a column-tile boundary?) and mod 2048
++    // (which projection), the got/want bit patterns — clustered
++    // positions name a layout bug; scattered ones a code-value
++    // bug or the tolerance model at small values.
++    std.debug.print("glm-exl3-moe: the bad outputs:\n", .{});
++    var printed: usize = 0;
++    for (0..2 * SH_INTER) |c| {
++        const g = h.bfOf(std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little));
++        const d = g - ref_gu[c];
++        const tol = @abs(ref_gu[c]) * (1.0 / 64.0) + 1e-6;
++        if (@abs(d) > tol) {
++            if (printed < 32) {
++                const bits_g = std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little);
++                std.debug.print("    out[{d}] (proj {s}, col {d}, mod128 {d}): got {d:.6} ({x:0>4}) want {d:.6} delta {d:.6} ratio {d:.2}\n",
++                    .{ c, if (c < SH_INTER) "gate" else "up", c % SH_INTER, c % 128, g, bits_g, ref_gu[c], d, d / tol });
++            }
++            printed += 1;
++        }
++    }
++    std.debug.print("glm-exl3-moe: {d} bad outputs total\n", .{printed});
 +    // SwiGLU on the got values, the down projection, the f64 chain
 +    const sact = try r.zeros(SH_INTER * 2);
 +    const sxs = try r.zeros(SH_INTER / 64 * 4);
