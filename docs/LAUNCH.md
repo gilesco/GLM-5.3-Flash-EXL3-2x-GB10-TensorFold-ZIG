@@ -11482,3 +11482,56 @@ the quantized-expert serving path our members build — the
 fourteen-member compose stack is clean at the kernel level. The
 endgame narrows to the un-quantized glue: router, attention,
 assembly.
+
+## (round 241) THE SHARED-SKIP A/B: THE SHARED EXPERT'S PATH IS
+## INSIDE THE CORRUPTION — THE OUTPUT'S SHAPE CHANGES WHEN IT IS
+## REMOVED, AND THE CRASH SIGNATURE MOVES (campaign 101433, rc=0)
+
+**The three arms (all serves up, all probes ran):**
+- serve 1 (unfused glue): prime 30 GARBAGE (EMPTY content);
+  T1 dies CudaContextLost.
+- serve 2 (direct flat-picks): prime 30 GARBAGE (EMPTY);
+  T1 dies CudaContextLost.
+- serve 3 (member 036, the shared expert's decode compute OFF):
+  prime 30 GARBAGE — **NON-EMPTY, DIFFERENT CHARACTER**
+  ('即ewe,atively      ,izes  erd,,ench.izes ,');
+  T1 dies **rc=52** (not CudaContextLost).
+
+**The three signatures that moved when the shared expert's
+compute was removed:**
+1. The boot-smoke content sha CHANGED (4ead21d3... vs the
+   337f5a01... the other serves carry) — the shared expert's
+   compute demonstrably feeds every output token.
+2. The garbage CHARACTER changed (empty -> non-empty CJK-latin
+   fragments) — the corruption's texture is a function of the
+   shared path.
+3. The T1 crash signature MOVED (CudaContextLost -> rc=52).
+
+**The honest reading:**
+- The shared expert's path is INSIDE the corruption network —
+  removing it changes every observable. This is the first arm in
+  the whole hunt whose removal changed ANY output byte.
+- But removal did NOT cure: the output is still garbage and the
+  T1 request still dies. The shared expert is a CONTRIBUTOR, not
+  the sole root: its removal removes one corrupted input to the
+  residual stream; the remaining corruption (whatever feeds the
+  37-token Xid-31) persists.
+- The round-239 kernel exoneration STANDS: the kernels compute
+  correctly on real bytes. The corruption is in WHAT the layers
+  around the kernels FEED them (the shared expert's fp8g path,
+  the router, the attention/KDA stream), or in the assembly.
+
+**The next cut: the shared expert's LOAD path.** Member 036
+removed its compute; the output changed. The v2 pack quantizes
+the shared experts mul1 (TR3 does not) — and the shared_gu/
+shared_down projections ride the fp8g/l2pf formatter. The desk
+question: does the loader admit the shared experts' mul1 groups
+into a path whose width/stride math assumes the DENSE linears'
+packing (the round-232 width-class exoneration covered the
+dense linears, NOT the shared projections)? The A/B that names
+it: DENSE_BITS=16 + the shared experts unquantized-equivalent
+(bf16) — if the serve goes green with the shared experts on
+the bf16 path while the routed experts stay mul1, the shared
+projection's quantized path is the root cause, convicted at
+serve level.
+
