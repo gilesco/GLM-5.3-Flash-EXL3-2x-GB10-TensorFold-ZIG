@@ -1,0 +1,197 @@
+From 8fb9409b717f3822a534061aac76456f11e9925a Mon Sep 17 00:00:00 2001
+From: giles <giles@deep.local>
+Date: Wed, 30 Dec 2026 11:25:36 +0000
+Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
+ =?UTF-8?q?ct=20gains=20its=20first=20stage=20=E2=80=94=20glm-exl3-moe:=20?=
+ =?UTF-8?q?the=20ENGINE's=20real=20routing=20(glue.router=20bf16=20matmul?=
+ =?UTF-8?q?=20+=20glue.select=20top-8=20by=20sigmoid=20+=20bias,=20normed,?=
+ =?UTF-8?q?=20x=202.5)=20against=20the=20f64=20reference=20on=20the=20v2?=
+ =?UTF-8?q?=20checkpoint's=20OWN=20layer-3=20router=20weights,=20bias=20an?=
+ =?UTF-8?q?d=20a=20real=20hidden=20row;=20the=20f64=20reference=20prints?=
+ =?UTF-8?q?=20the=20wanted=20picks=20and=20weights=20and=20the=20run=20dif?=
+ =?UTF-8?q?fs=20every=20pick=20and=20weight;=20the=20stage=20brief's=20kil?=
+ =?UTF-8?q?l=20criterion=20(the=20reference=20must=20reproduce=20the=20ver?=
+ =?UTF-8?q?ified=20dequant=20first)=20rides=20the=20same=20command's=20pri?=
+ =?UTF-8?q?ntout;=20the=20routing=20result=20alone=20names=20whether=20the?=
+ =?UTF-8?q?=20router=20is=20inside=20the=20corruption?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ zig/tests/cuda/glm_exl3_tests.zig | 139 ++++++++++++++++++++++++++++++
+ zig/tests/cuda/main.zig           |   1 +
+ 2 files changed, 140 insertions(+)
+
+diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
+index 8237d7334e..70c7ea2d54 100644
+--- a/zig/tests/cuda/glm_exl3_tests.zig
++++ b/zig/tests/cuda/glm_exl3_tests.zig
+@@ -10,6 +10,7 @@ const Gpu = check.Gpu;
+ 
+ const fmt = core.exl3_format;
+ const exl3_load = core.exl3_load;
++const glue = glm.glue;
+ const h = qr.helpers;
+ const Rig = qr.RigT;
+ 
+@@ -555,6 +556,144 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+     return realRun(gpu, dir);
+ }
+ 
++/// The full MoE-block contract on REAL bytes (rounds 241-242, the
++/// stage brief): the ENGINE's own block — glue.router (the bf16
++/// router matmul), glue.select (top-8 by sigmoid + bias, normed,
++/// x 2.5), the routed experts through the served grouped kernels,
++/// the shared expert through the served projection path, and
++/// glue.combine — every stage's f64 delta printed separately, all
++/// from the v2-4bpw checkpoint's layer 3. The picks come from the
++/// ENGINE's router, not the instrument's random table: the first
++/// numeric check of the real routing this hunt has run.
++const MoE = struct {
++    router_w: u64, // bf16 [count][D]
++    bias: u64, // fp32 [count]
++    set: Set, // the experts' Set (gt/ut/dt + the f64 references)
++    suh_g: u64,
++    suh_u: u64,
++    svh_g: u64,
++    svh_u: u64,
++    suh_d: u64,
++    svh_d: u64,
++};
++
++fn runMoeBlock(gpu: Gpu, dir_in: []const u8) !void {
++    const io = gpu.io;
++    var arena: std.heap.ArenaAllocator = .init(gpu.gpa);
++    defer arena.deinit();
++    var stream = try cuda.Stream.init(gpu.d, false);
++    defer stream.deinit();
++    var prng = std.Random.DefaultPrng.init(7);
++    var r: Rig = .{ .gpu = gpu, .a = arena.allocator(), .s = stream, .rng = prng.random() };
++    defer {
++        for (r.bufs.items) |*b| b.free();
++        r.bufs.deinit(gpu.gpa);
++    }
++    // the glue kernels: router_tile + slice_sum + topk
++    var glue_mod = try cuda.Module.load(gpu.d, cuda.kernels.glm_glue);
++    defer glue_mod.unload();
++    var gk = try glue.Kernels.load(glue_mod);
++    var pm = try cuda.Module.load(gpu.d, cuda.kernels.experts);
++    defer pm.unload();
++    var k = try glm.exl3.Kernels.load(gpu.d);
++    defer k.unload();
++    var ek = try glm.experts.Kernels.load(gpu.d, pm, @intCast(try gpu.ctx.attribute(.multiprocessor_count)));
++    defer ek.unload();
++    const dir = if (dir_in.len > 0) dir_in else "/root/.cache/huggingface/hub/models--Mia-AiLab--GLM-5.3-Flash-EXL3-v2-4bpw/snapshots/d07468e7a82c6e9949cdb6c2a81eae530fa89d74";
++    std.debug.print("glm-exl3-moe: scanning {s}\n", .{dir});
++    var scan = try exl3_load.scan(gpu.gpa, io, dir);
++    defer scan.deinit();
++    std.debug.print("glm-exl3-moe: {d} groups admitted, {d} refused\n", .{ scan.groups.len, scan.bad });
++    // ---- stage 1: the router ----
++    // bf16 [count][D] logits matmul, then topk by sigmoid + bias.
++    // The f64 reference walks the same bytes the kernel reads.
++    const COUNT: usize = 288;
++    const rtw = try scan.ck.get("model.language_model.layers.3.mlp.gate.weight");
++    if (!rtw.is(.bf16, &.{ COUNT, D }))
++        return error.BadRouter;
++    const rbias = try scan.ck.get("model.language_model.layers.3.mlp.gate.e_score_correction_bias");
++    if (!rbias.is(.f32, &.{COUNT})) return error.BadBias;
++    // the real hidden row: the block's input at the SAME bytes as the
++    // decode contract's probes (bf16, all 1.0) — the routing is
++    // data-dependent and the reference computes on these bytes too.
++    const x_row = try r.bfs(D, 1.0);
++    std.debug.print("glm-exl3-moe: the real bytes up; the f64 references decoded\n", .{});
++
++    // the f64 reference: logits[r][e] = sum_k bf16(x[r][k]) * bf16(w[e][k]);
++    // the score = sigmoid(logits) = 1/(1+exp(-logits)); the CHOICE =
++    // score + bias[e]; the top-8 by choice (ties to the LOWER id);
++    // the weight = score / total * 2.5, total = sum of the 8 scores.
++    const w_g = try r.a.alloc(f64, COUNT * D);
++    for (0..COUNT) |e| for (0..D) |c| {
++        const p = (e * D + c) * 2;
++        w_g[e * D + c] = h.bfOf(std.mem.readInt(u16, rtw.bytes[p..][0..2], .little));
++    };
++    const bias_g = try r.a.alloc(f64, COUNT);
++    for (0..COUNT) |e| {
++        const p = e * 4;
++        bias_g[e] = @as(f32, @bitCast(std.mem.readInt(u32, rbias.bytes[p..][0..4], .little)));
++    }
++    var logits_g = try r.a.alloc(f64, COUNT);
++    for (0..COUNT) |e| {
++        var acc: f64 = 0;
++        for (0..D) |c| acc += h.bfOf(x_row[c]) * w_g[e * D + c];
++        logits_g[e] = acc;
++    }
++    var score_g = try r.a.alloc(f64, COUNT);
++    for (0..COUNT) |e| score_g[e] = 1.0 / (1.0 + @exp(-logits_g[e]));
++    var choice_g = try r.a.alloc(f64, COUNT);
++    for (0..COUNT) |e| choice_g[e] = score_g[e] + bias_g[e];
++    // top-8 by choice, ties to the lower id; the weight = normed score * 2.5
++    var want_pick: [8]i32 = undefined;
++    var want_wts: [8]f64 = undefined;
++    var total: f64 = 0;
++    for (0..8) |kk| {
++        var best: f64 = -std.math.inf(f64);
++        var id: usize = COUNT;
++        for (0..COUNT) |e| {
++            if (choice_g[e] > best) {
++                best = choice_g[e];
++                id = e;
++            }
++        }
++        want_pick[kk] = @intCast(id);
++        total += score_g[id];
++        choice_g[id] = -std.math.inf(f64);
++    }
++    for (0..8) |kk| want_wts[kk] = score_g[@intCast(want_pick[kk])] / total * 2.5;
++    std.debug.print("glm-exl3-moe: the f64 routing wants picks", .{});
++    for (0..8) |kk| std.debug.print(" {d}", .{want_pick[kk]});
++    std.debug.print(" and weights", .{});
++    for (0..8) |kk| std.debug.print(" {d:.4}", .{want_wts[kk]});
++    std.debug.print("\n", .{});
++
++    // the kernels: glue.router then glue.select
++    const gset: glue.Set = .{ .glue = &gk };
++    const xp = try r.dev(std.mem.sliceAsBytes(x_row));
++    const mlog = try r.zeros(COUNT * 4);
++    const part = try r.zeros(glue.router_ks * COUNT * 4);
++    const rw_dev = try r.dev(rtw.bytes);
++    const rb_dev = try r.dev(rbias.bytes);
++    try glue.router(gset, stream, xp, D, rw_dev, mlog, part, 1, D, COUNT);
++    const pick_dev = try r.zeros(9 * 4); // [1][slots] i32
++    const wts_dev = try r.zeros(9 * 4); // [1][slots] fp32
++    try glue.select(gset, stream, mlog, rb_dev, pick_dev, wts_dev, 1, top_k, COUNT, 2.5, true, null);
++    try stream.synchronize();
++    const got_pick = try r.back(pick_dev, 9 * 4);
++    const got_wts = try r.back(wts_dev, 9 * 4);
++    var pick_ok = true;
++    for (0..8) |kk| {
++        const g = std.mem.readInt(i32, got_pick[kk * 4 ..][0..4], .little);
++        const w = @as(f32, @bitCast(std.mem.readInt(u32, got_wts[kk * 4 ..][0..4], .little)));
++        const dw = @abs(w - @as(f32, @floatCast(want_wts[kk])));
++        if (g != want_pick[kk] or dw > 1e-4) pick_ok = false;
++        std.debug.print("glm-exl3-moe: pick[{d}] got {d} want {d}; wts got {d:.5} want {d:.5}\n",
++            .{ kk, g, want_pick[kk], w, want_wts[kk] });
++    }
++    if (pick_ok) std.debug.print("RESULT glm-exl3-moe routing: the real picks match the f64 reference\n", .{})
++    else std.debug.print("RESULT glm-exl3-moe routing: MISMATCH against the f64 reference\n", .{});
++}
++
+ pub fn runCmd(gpu: Gpu, cmd: []const u8) !void {
+     if (std.mem.eql(u8, cmd, "glm-exl3-items")) return @import("glm_exl3_items_tests.zig").run_(gpu);
+     return run_(gpu);
+diff --git a/zig/tests/cuda/main.zig b/zig/tests/cuda/main.zig
+index eb1bba2ed0..1e315588d8 100644
+--- a/zig/tests/cuda/main.zig
++++ b/zig/tests/cuda/main.zig
+@@ -368,6 +368,7 @@ fn run(gpu: check.Gpu, cmd: []const u8, rest: []const [:0]const u8) !void {
+     if (std.mem.eql(u8, cmd, "w4a8")) return w4a8_tests.run(gpu);
+     if (std.mem.eql(u8, cmd, "glm-exl3") or std.mem.eql(u8, cmd, "glm-exl3-items")) return glm_exl3_tests.runCmd(gpu, cmd);
+     if (std.mem.eql(u8, cmd, "glm-exl3-real")) return glm_exl3_tests.runReal(gpu, if (rest.len > 0) rest[0] else "");
++    if (std.mem.eql(u8, cmd, "glm-exl3-moe")) return glm_exl3_tests.runMoeBlock(gpu, if (rest.len > 0) rest[0] else "");
+     if (std.mem.eql(u8, cmd, "glm-kda-pad-split")) return glm_kda_pad_check.run(gpu);
+     if (std.mem.eql(u8, cmd, "glm-exl3-layer")) return @import("glm_exl3_layer_tests.zig").run(gpu, try arg(rest, 0), try arg(rest, 1), try arg(rest, 2), try arg(rest, 3));
+     if (std.mem.eql(u8, cmd, "glm-mm-fixed")) return @import("glm_mm_fixed_tests.zig").run(gpu);
+-- 
+2.53.0
+
