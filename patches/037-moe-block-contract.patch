@@ -1,26 +1,26 @@
-From 01ac1df827550d16d38a45f3e7d0c416c0d5871e Mon Sep 17 00:00:00 2001
+From cf9788b779b6876814193172f5bb2817235167b1 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20stages=201+2=20=E2=80=94=20stage=201:=20the=20routing=20vs?=
- =?UTF-8?q?=20f64=20(PASS,=20five=20windows=20running);=20stage=202:=20the?=
- =?UTF-8?q?=20shared=20expert's=20gate/up/down=20vs=20f64=20at=20the=20TRU?=
- =?UTF-8?q?E=20widths=20and=20the=20LOADER's=20halves=20convention=20(Weig?=
- =?UTF-8?q?ht.halves=20=3D=20dim(2)/8=20=E2=80=94=20the=20194528=20void=20?=
- =?UTF-8?q?doubled=20it=20to=20dim(2)/8*2,=20mul1Ref=20backed=20twice=20th?=
- =?UTF-8?q?e=20buffer=20and=20the=20DtoH=20copy=20refused:=20INVALID=5FVAL?=
- =?UTF-8?q?UE;=20the=20word=20counts=20carry=20w.halves*8=20=3D=20the=20tr?=
- =?UTF-8?q?ellis's=20true=20last=20dim=20now)?=
+ =?UTF-8?q?=20f64=20(PASS,=20six=20windows);=20stage=202:=20the=20shared?=
+ =?UTF-8?q?=20expert's=20gate/up/down=20vs=20f64=20=E2=80=94=20the=20down?=
+ =?UTF-8?q?=20projection=20now=20runs=20at=20the=20ENGINE's=20own=20contra?=
+ =?UTF-8?q?ct=20(wide=3Dtrue,=20fp32=20out,=20as=20cuda=5Fmoe.project=20do?=
+ =?UTF-8?q?es)=20with=20the=20reference=20reading=20fp32;=20the=20gate/up?=
+ =?UTF-8?q?=20stage=20keeps=20its=20wide=3Dfalse=20bf16=20contract=20(both?=
+ =?UTF-8?q?=20matched=20the=20engine);=20the=20halves=20convention=20fixed?=
+ =?UTF-8?q?=20to=20the=20loader's=20(dim(2)/8)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 311 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 317 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 321 insertions(+)
+ 4 files changed, 327 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +35,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..155f3edce1 100644
+index 8237d7334e..1d62ea45e1 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -46,7 +46,7 @@ index 8237d7334e..155f3edce1 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,316 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,322 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -255,8 +255,14 @@ index 8237d7334e..155f3edce1 100644
 +    const sact = try r.zeros(SH_INTER * 2);
 +    const sxs = try r.zeros(SH_INTER / 64 * 4);
 +    try glue.swiglu(gset, stream, sgu, sact, sxs, 10.0, 1, SH_INTER);
++    // the ENGINE's own contract: the shared down projection runs
++    // wide=TRUE (fp32 out — cuda_moe.project line 232) while the
++    // gate/up run wide=false (bf16 out). The 203602 receipt's
++    // down blow-up (40563x) was this instrument's wide=false run
++    // read as fp32: bf16 bits as fp32 = enormous values. The
++    // corrected run matches the engine exactly.
 +    const sy = try r.zeros(RD * 4);
-+    try mul1_rt.run(stream, sh_d, sact, SH_INTER, sy, RD, 1, false, false);
++    try mul1_rt.run(stream, sh_d, sact, SH_INTER, sy, RD, 1, true, false);
 +    try stream.synchronize();
 +    // the f64: the reference swiglu then the down matmul
 +    var ref_act = try r.a.alloc(f64, SH_INTER);
