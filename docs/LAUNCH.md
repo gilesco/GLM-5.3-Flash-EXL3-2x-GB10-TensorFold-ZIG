@@ -11799,3 +11799,44 @@ the sign pattern, the max-error position) before any kernel
 claim. The 9.490x reproducibility makes it deterministic —
 the distribution is the diagnosis.
 
+
+## (round 247) THE DISTRIBUTION NAMES THE MECHANISM: THE SHARED
+## GATE/UP ERROR IS SPARSE — 16 OF 4096 OUTPUTS BAD, MEAN RATIO
+## 0.001 (campaign 220052, rc=0)
+
+**The receipt's distribution (the 246 cut):**
+- n_bad **16/4096** outputs beyond tolerance; mean ratio 0.001.
+- The sample outputs agree to 3-4 significant digits (deltas
+  ~1e-4 on values ~0.1-0.6).
+- The most-positive ratio 3.561 at output 1884 (gate side).
+
+**The reading: the gate/up path is OVERWHELMINGLY CORRECT.**
+The "9.490x largest difference" headline masked it: only 16
+outputs of 4096 are bad, deterministically. This is not a
+systematic scale/rotation/precision error — it is a SPARSE
+OUTLIER pattern: a handful of values decode wrong.
+
+**The candidates for a sparse-outlier signature:**
+1. A few trellis groups decode wrong in the kernel (a specific
+   code value, or a boundary tile).
+2. The f64 reference's own tolerance model misses real
+   activation outliers (the 1/64 model is linear in |ref| — a
+   small absolute value with a large relative error).
+3. The mul1 linear kernel's variant table has a boundary
+   bug at this specific 5-bit/2048-col shape for a few
+   sub-blocks.
+
+**The down's 95x compounds the gate/up's 16 outliers through
+the SwiGLU** (the outliers ride the nonlinearity) — the down's
+own contribution is still not separable, but the gate/up's
+sparseness reframes the whole conviction: THE SHARED PATH IS
+MOSTLY RIGHT; 16 VALUES ARE WRONG, DETERMINISTICALLY.
+
+**The next cut: the 16 outliers themselves** — the instrument
+prints WHICH outputs (their indices mod 128: a column-tile
+boundary?), their got/want bit patterns, and whether the bad
+positions cluster (a layout bug) or scatter (a code-value bug).
+If they cluster at tile boundaries: a layout read bug in the
+5-bit linear variant. If they scatter: the f64 decoder's
+tolerance model at small values.
+
