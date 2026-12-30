@@ -1,0 +1,197 @@
+From 46d67f4a5d34ce545dd0feeb24b261dfffc245ff Mon Sep 17 00:00:00 2001
+From: giles <giles@deep.local>
+Date: Wed, 30 Dec 2026 08:50:39 +0000
+Subject: [PATCH] =?UTF-8?q?member=20036:=20the=20shared-skip=20diagnostic?=
+ =?UTF-8?q?=20=E2=80=94=20TF=5FGLM=5FSKIP=5FSHARED=3D1=20turns=20the=20sha?=
+ =?UTF-8?q?red=20expert's=20DECODE=20COMPUTE=20off=20(the=20stock=20TF=5FG?=
+ =?UTF-8?q?LM=5FSHARED=5FEXPERT=3D0=20only=20removes=20the=20side-stream?=
+ =?UTF-8?q?=20fork=20while=20shared()=20ran=20inline=20either=20way=20?=
+ =?UTF-8?q?=E2=80=94=20the=20round-240=20desk=20read):=20the=20three=20fil?=
+ =?UTF-8?q?l=20arms=20gate=20on=20k.skip=5Fshared,=20the=20shared=20slot's?=
+ =?UTF-8?q?=20rows=20zeroed=20via=20cuMemsetD8Async=20so=20the=20combine?=
+ =?UTF-8?q?=20sums=20the=20routed=20part=20alone=20over=20deterministic=20?=
+ =?UTF-8?q?zeros=20(wrong-but-deterministic=20output;=20the=20probe=20read?=
+ =?UTF-8?q?s=20the=20CRASH=20signature=20=E2=80=94=20does=20the=2037-token?=
+ =?UTF-8?q?=20Xid-31=20move,=20vanish,=20or=20persist=3F=20=E2=80=94=20and?=
+ =?UTF-8?q?=20the=20garbage=20character);=20the=20env=20wire:=20Settings.s?=
+ =?UTF-8?q?kip=5Fshared=20->=20Engine=20->=20Forward=20->=20moe.Kernels;?=
+ =?UTF-8?q?=20default=200=20inert?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ zig/src/families/glm/cuda_decode_settings.zig | 14 +++++++++++
+ zig/src/families/glm/cuda_engine.zig          |  4 +++-
+ zig/src/families/glm/cuda_engine_verify.zig   |  2 +-
+ zig/src/families/glm/cuda_forward.zig         |  3 ++-
+ zig/src/families/glm/cuda_moe.zig             | 23 ++++++++++++++++---
+ zig/src/families/glm/cuda_ranks.zig           |  2 ++
+ 6 files changed, 42 insertions(+), 6 deletions(-)
+
+diff --git a/zig/src/families/glm/cuda_decode_settings.zig b/zig/src/families/glm/cuda_decode_settings.zig
+index 742398bee1..eeb3ed9f03 100644
+--- a/zig/src/families/glm/cuda_decode_settings.zig
++++ b/zig/src/families/glm/cuda_decode_settings.zig
+@@ -7,6 +7,20 @@ pub fn sharedExpert(get: *const fn ([:0]const u8) ?[]const u8, problem: *[]const
+     problem.* = "TF_GLM_SHARED_EXPERT: 0 or 1";
+     return error.BadSetting;
+ }
++
++/// DIAGNOSTIC (member 036): TF_GLM_SKIP_SHARED=1 turns the shared
++/// expert's DECODE COMPUTE off — the stock TF_GLM_SHARED_EXPERT=0
++/// only removes the side-stream fork while shared() ran inline
++/// either way (the round-240 desk read). The outputs are
++/// wrong-differently; the probe reads the CRASH signature and the
++/// garbage character, not content quality. Default 0: inert.
++pub fn skipShared(get: *const fn ([:0]const u8) ?[]const u8, problem: *[]const u8) !bool {
++    const v = get("TF_GLM_SKIP_SHARED") orelse return false;
++    if (std.mem.eql(u8, v, "0")) return false;
++    if (std.mem.eql(u8, v, "1")) return true;
++    problem.* = "TF_GLM_SKIP_SHARED: 0 or 1";
++    return error.BadSetting;
++}
+ pub fn gatherPost(get: *const fn ([:0]const u8) ?[]const u8, problem: *[]const u8) !bool {
+     const v = get("TF_GLM_GATHER_POST") orelse return true;
+     if (std.mem.eql(u8, v, "0")) return false;
+diff --git a/zig/src/families/glm/cuda_engine.zig b/zig/src/families/glm/cuda_engine.zig
+index 14275a38e7..1738753cdc 100644
+--- a/zig/src/families/glm/cuda_engine.zig
++++ b/zig/src/families/glm/cuda_engine.zig
+@@ -81,6 +81,7 @@ pub const Engine = struct {
+     stream: cuda.Stream,
+     pieces: fw.Pieces,
+     moe_fuse: bool = true, // TF_GLM_MOE_FUSE=0: a decode window's EXL3 MoE glue unfused (the same bits either way)
++    skip_shared: bool = false, // TF_GLM_SKIP_SHARED=1 (the diagnostic member 036): the shared expert's decode compute off
+     w: weights.Weights,
+     bp: fw.Buffers, // prompt chunks
+     pair: ?prompt_pair.Pair = null, // TF_GLM_PROMPT_PAIR: a paired prompt step's second chunk
+@@ -251,6 +252,7 @@ pub const Engine = struct {
+         errdefer e.freeProfs();
+         try @import("cuda_engine_prof.zig").setup(e, layers.len);
+         if (o.settings.shared_expert) e.shared_side = try @import("cuda_shared_side.zig").Side.init(d, &e.m);
++        e.skip_shared = o.settings.skip_shared; // the diagnostic member 036
+         errdefer if (e.shared_side) |*side| side.deinit();
+         e.prompt_out = try prompt_lp.Output.init(d);
+         errdefer e.prompt_out.free();
+@@ -335,7 +337,7 @@ pub const Engine = struct {
+     pub fn view(e: *Engine, b: *fw.Buffers, out: *[1]fw.Rank) fw.Forward {
+         out.* = .{.{ .w = &e.w, .st = &e.cur.st, .b = b }};
+         const im: ?fw.ImageRows = if (e.images) |v| .{ .v = v, .slot = e.slot } else null;
+-        return .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = if (e.local.len > 0) held_shares.ranks(e, b) else out, .exchange = e.exchange(), .pieces = prompt_pair.piecesOf(e, b), .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .absorb_mma = e.settings.numerics.absorb_mma, .images = im, .taps = if (e.drafter) |dr| dr.taps(b == &e.bp) else null, .l2pf = if (e.l2pf) |*p| p else null, .shared_side = if (e.shared_side) |*side| side else null, .moe_fuse = e.moe_fuse, .pair_experts = e.pair != null and e.settings.pair_experts };
++        return .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = if (e.local.len > 0) held_shares.ranks(e, b) else out, .exchange = e.exchange(), .pieces = prompt_pair.piecesOf(e, b), .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .absorb_mma = e.settings.numerics.absorb_mma, .images = im, .taps = if (e.drafter) |dr| dr.taps(b == &e.bp) else null, .l2pf = if (e.l2pf) |*p| p else null, .shared_side = if (e.shared_side) |*side| side else null, .moe_fuse = e.moe_fuse, .skip_shared = e.skip_shared, .pair_experts = e.pair != null and e.settings.pair_experts };
+     }
+ 
+     /// Binds slot `slot`'s sequence for the steps that follow, making it (a zeroed state) on first use.
+diff --git a/zig/src/families/glm/cuda_engine_verify.zig b/zig/src/families/glm/cuda_engine_verify.zig
+index 3918d0664e..9df6ed4485 100644
+--- a/zig/src/families/glm/cuda_engine_verify.zig
++++ b/zig/src/families/glm/cuda_engine_verify.zig
+@@ -55,7 +55,7 @@ pub fn verifyShared(e: *Engine, parts: []const Part) !void {
+         rows += parts[i].ids.len;
+     }
+     var one: [1]fw.Rank = .{.{ .w = &e.w, .st = segs[0].st, .b = b, .segs = segs[0..parts.len] }};
+-const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .index_share = e.settings.index_share, .absorb_mma = e.settings.numerics.absorb_mma, .moe_fuse = e.moe_fuse, .taps = if (e.drafter) |dr| dr.taps(false) else null, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null };
++const f: fw.Forward = .{ .d = e.d, .m = &e.m, .stream = e.stream, .ranks = &one, .exchange = e.exchange(), .pieces = null, .split = e.settings.split, .ring = e.settings.ring, .bi = e.settings.bi, .kda_wide = e.settings.kda_wide, .index_share = e.settings.index_share, .absorb_mma = e.settings.numerics.absorb_mma, .moe_fuse = e.moe_fuse, .taps = if (e.drafter) |dr| dr.taps(false) else null, .skip_shared = e.skip_shared, .shared_side = if (e.shared_side) |*side| side else null, .l2pf = if (e.l2pf) |*p| p else null };
+     try window_graph.windows(e, &f, @ptrCast(ids[0..rows]), slots[0..parts.len]);
+     if (e.drafter) |dr| for (parts, own[0..parts.len], 0..) |p, g, i| try dr.noteVerify(p.slot, g.row0, g.rows, g.st.pos, i == 0);
+     var picks: [shared_rows]u32 = undefined;
+diff --git a/zig/src/families/glm/cuda_forward.zig b/zig/src/families/glm/cuda_forward.zig
+index 329d5f0775..fffdb6a6cb 100644
+--- a/zig/src/families/glm/cuda_forward.zig
++++ b/zig/src/families/glm/cuda_forward.zig
+@@ -217,6 +217,7 @@ pub const Forward = struct {
+     shared_side: ?*@import("cuda_shared_side.zig").Side = null, // a decode window's shared expert stream (the fork's TF_GLM_SHARED_SIDE machinery,
+     // the tag's #5679 promotion: the Side type lives in cuda_shared_side.zig with TFQ scratch)
+     moe_fuse: bool = false, // a decode window's EXL3 MoE glue fused (TF_GLM_MOE_FUSE, default on in the engine)
++    skip_shared: bool = false, // the diagnostic member 036: the shared expert's decode compute off
+     absorb_mma: bool = false, // TF_GLM_ABSORB_MMA=1: a prompt pass's absorb_q and expand_v on tensor cores
+     l2pf: ?*const l2pf_mod.L2pf = null, // TF_GLM_L2PF: a decode window's sites read their next weights into L2
+     index_share: bool = false, // TF_GLM_INDEX_SHARE: a shared window's runs over one kept prefix score it once (cuda_index_share)
+@@ -320,7 +321,7 @@ pub const Forward = struct {
+     }
+ 
+     pub fn moeKernels(f: *const Forward) moe.Kernels {
+-return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .tfq3_prompt = f.m.tfq3_prompt, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq6 = if (f.m.tfq6) |*x| x else null, .put_slot = f.m.put_slot, .prof = f.prof, .side = if (f.ranks[0].b.prefill) null else f.shared_side, .fuse = f.moe_fuse, .direct = f.m.moe_direct };
++return .{ .set = f.set(), .experts = &f.m.experts, .exl3 = &f.m.exl3, .tfq3 = if (f.m.tfq3) |*x| x else null, .tfq3_grouped = f.m.tfq3_grouped, .tfq3_prompt = f.m.tfq3_prompt, .tfq5 = if (f.m.tfq5) |*x| x else null, .tfq6 = if (f.m.tfq6) |*x| x else null, .put_slot = f.m.put_slot, .prof = f.prof, .side = if (f.ranks[0].b.prefill) null else f.shared_side, .fuse = f.moe_fuse, .direct = f.m.moe_direct, .skip_shared = f.skip_shared };
+     }
+ 
+     pub const Site = enum { mixer, ffn };
+diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
+index a152c7f310..97ca6488fc 100644
+--- a/zig/src/families/glm/cuda_moe.zig
++++ b/zig/src/families/glm/cuda_moe.zig
+@@ -61,6 +61,7 @@ pub const Kernels = struct {
+     // shared expert on a second stream (the fork 0010 port)
+     fuse: bool = true, // a decode window's MoE glue fused (TF_GLM_MOE_FUSE=0 unfuses)
+     direct: bool = false, // TF_GLM_MOE_DIRECT=1 (opt-in): see `direct`
++    skip_shared: bool = false, // the diagnostic member 036: TF_GLM_SKIP_SHARED=1
+ };
+ 
+ /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
+@@ -189,6 +190,16 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+     try experts.run(k.experts, stream, if (prompt) .down else .down_f32, l.routed, plan, s.eact, l.routed.width, rows, s.ey, shared_id);
+ }
+ 
++/// DIAGNOSTIC helper (member 036): zero the shared slot's rows so
++/// the combine sums the routed part alone over deterministic zeros.
++fn zeroSharedSlot(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, rows: usize) !void {
++    const d = l.routed.dims;
++    const lo_slot: usize = l.top_k; // the shared slot is the last
++    const off = lo_slot * d * 4; // fp32 slot rows
++    const bytes = rows * d * 4;
++    try stream.check(stream.d.api.cuMemsetD8Async(s.sy + off, 0, bytes, stream.handle));
++}
++
+ /// Shared expert and its slot, before the slot sum; paired passes call this on the original exchange pieces.
+ pub fn shared(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool, slot: bool) !void {
+     const d = l.routed.dims;
+@@ -236,16 +247,22 @@ pub fn fill(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+     const eb: usize = if (bf16_slots) 2 else 4;
+     if (grouped(k, l, hi, prompt)) { // body ran the grouped path on rows 0..hi: one fill of them all
+         if (lo != 0) return error.BadFill;
+-        if (forks(k, prompt)) try stream.wait(k.side.?.join) else try shared(k, stream, l, s, x, x_stride, 0, hi, prompt, false);
++        if (k.skip_shared) {
++            // the diagnostic: the shared slot stays UNFILLED — the
++            // combine reads all slots, so the shared rows keep the
++            // zeros fill8 laid at alloc (wrong-but-deterministic;
++            // the probe reads the crash signature).
++            if (lo == 0) try zeroSharedSlot(k, stream, l, s, hi);
++        } else if (forks(k, prompt)) try stream.wait(k.side.?.join) else try shared(k, stream, l, s, x, x_stride, 0, hi, prompt, false);
+         return exl3.combineDecode(k.exl3, stream, l.exl3.?, s.x3, hi, l.count, d, l.routed.width, l.routed.limit, s.wts, s.sy, out);
+     }
+     if (direct(k, l, hi, prompt)) { // TF_GLM_MOE_DIRECT: body ran these rows direct; fill sums the flat picks' slot rows
+         if (lo != 0) return error.BadWindow;
+-        if (forks(k, prompt)) try stream.wait(k.side.?.join) else try shared(k, stream, l, s, x, x_stride, lo, hi, prompt, false);
++        if (k.skip_shared and lo == 0) try zeroSharedSlot(k, stream, l, s, hi) else if (forks(k, prompt)) try stream.wait(k.side.?.join) else try shared(k, stream, l, s, x, x_stride, lo, hi, prompt, false);
+         const y = try exl3.directOut(l.exl3.?, s.x3, hi, l.count, d, l.routed.width, l.routed.limit);
+         return glue.combineTail(k.set, stream, y, s.sy, s.wts, out, hi - lo, d, l.top_k + 1);
+     }
+-    if (forks(k, prompt)) try stream.wait(k.side.?.join) else try shared(k, stream, l, s, x, x_stride, lo, hi, prompt, true);
++    if (k.skip_shared and lo == 0) try zeroSharedSlot(k, stream, l, s, hi) else if (forks(k, prompt)) try stream.wait(k.side.?.join) else try shared(k, stream, l, s, x, x_stride, lo, hi, prompt, true);
+     try glue.combine(k.set, stream, s.ey + lo * slots * d * eb, !bf16_slots, s.wts + lo * slots * 4, out, n, d, slots);
+ }
+ 
+diff --git a/zig/src/families/glm/cuda_ranks.zig b/zig/src/families/glm/cuda_ranks.zig
+index 9618e19c51..ca76824e69 100644
+--- a/zig/src/families/glm/cuda_ranks.zig
++++ b/zig/src/families/glm/cuda_ranks.zig
+@@ -72,6 +72,7 @@ pub const Settings = struct {
+             return error.BadSetting;
+         } orelse 0) != 0;
+         s.shared_expert = try @import("cuda_decode_settings.zig").sharedExpert(get, problem);
++        s.skip_shared = try @import("cuda_decode_settings.zig").skipShared(get, problem);
+         s.gather_post = try @import("cuda_decode_settings.zig").gatherPost(get, problem);
+         if (get("TF_GLM_DFLASH2_ONE_SYNC")) |v| {
+             if (std.mem.eql(u8, v, "1")) s.dflash2_one_sync = true else if (std.mem.eql(u8, v, "0")) s.dflash2_one_sync = false else {
+@@ -350,6 +351,7 @@ pub const Fingerprint = extern struct {
+     kept_slot: u32 = 1, // TF_GLM_KEPT_SLOT: every rank must retain and evict the same slot states
+     l2pf: [4]u32 = @splat(0), // TF_GLM_L2PF's words: every rank prefetches alike, so none waits on a slower one's windows
+     shared_expert: u32 = 1,
++    skip_shared: bool = false, // TF_GLM_SKIP_SHARED=1: the diagnostic member 036
+     gather_post: u32 = 1,
+     bits: u32 = 16 << 8 | 16, // TF_GLM_DENSE_BITS << 8 | TF_GLM_HEAD_BITS: every rank's matmuls read the same codes
+     numerics: u32 = 0, // the Numerics packed bits: every rank rounds the same opt-in kernels alike
+-- 
+2.53.0
+

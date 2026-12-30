@@ -6630,12 +6630,21 @@ if want mul1moe && ! phase_done mul1moe; then
 023-launchsync.patch,027-admit-mul1.patch,028-mul1-tp.patch,\
 029-f16-plain.patch,030-f16-format.patch,\
 031-name-the-tensor.patch,032-name-the-shape.patch,\
-033-dense-width.patch,034-draft-set-mul1.patch"
+033-dense-width.patch,034-draft-set-mul1.patch,\
+035-mul1-real-decode-contract.patch,\
+036-shared-skip-diagnostic.patch"
   declare -a MOES=() LL=()
   MOES+=("TF_GLM_MOE_FUSE=0")
   LL+=("unfused glue (the default grouped decode)")
   MOES+=("TF_GLM_MOE_DIRECT=1")
   LL+=("direct flat-picks decode")
+  # The round-240 arm: the shared expert's DECODE COMPUTE off (the
+  # stock TF_GLM_SHARED_EXPERT=0 only removes the side-stream fork
+  # while shared() ran inline either way — the desk read). The
+  # probe reads the CRASH signature (does the 37-token Xid-31
+  # move, vanish, or persist?) and the garbage character.
+  MOES+=("TF_GLM_SKIP_SHARED=1")
+  LL+=("the shared expert's decode compute OFF (member 036)")
   s=0
   for MOE in "${MOES[@]}"; do
     s=$((s+1))
