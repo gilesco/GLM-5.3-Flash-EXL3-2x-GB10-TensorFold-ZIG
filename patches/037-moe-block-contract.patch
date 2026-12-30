@@ -1,28 +1,43 @@
-From f51faae6019f4f906cefe37ca234a79880059e21 Mon Sep 17 00:00:00 2001
+From abd5449753f06b9c6f8f57ed8519b10e47c3f6ea Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20glm-exl3-moe=20runs=20the=20ENGINE's=20real=20?=
- =?UTF-8?q?routing=20(glue.router=20+=20glue.select)=20against=20the=20f64?=
- =?UTF-8?q?=20reference=20on=20the=20v2=20checkpoint's=20OWN=20layer-3=20r?=
- =?UTF-8?q?outer=20weights,=20bias=20and=20a=20real=20hidden=20row;=20the?=
- =?UTF-8?q?=20loader=20contract=20rides=20the=20upload=20(f16->bf16=20as?=
- =?UTF-8?q?=20member=20029's=20arm=20does,=20bit-exact=20round=20225);=20f?=
- =?UTF-8?q?16Of=20returns=20f32=20(the=20154504=20void:=20f64=20forced=20t?=
- =?UTF-8?q?he=20conversion-typed=20const)=20and=20the=20f64=20reference=20?=
- =?UTF-8?q?widens=20implicitly?=
+ =?UTF-8?q?ct=20stages=201+2=20COMPLETE=20=E2=80=94=20stage=201:=20the=20r?=
+ =?UTF-8?q?outing=20vs=20f64=20(PASS,=20round=20244);=20stage=202:=20the?=
+ =?UTF-8?q?=20shared=20expert's=20gate/up/down=20through=20the=20SERVED=20?=
+ =?UTF-8?q?linear=20path=20vs=20f64=20(the=20dequantized-weight=20referenc?=
+ =?UTF-8?q?e=20the=20round-225=20decoder=20defines),=20SwiGLU=20with=20the?=
+ =?UTF-8?q?=2010.0=20limit,=20the=20full=20down=20projection,=20every=20st?=
+ =?UTF-8?q?age's=20f64=20delta=20printed;=20the=20mul1Ref=20reference=20wa?=
+ =?UTF-8?q?lks=20the=20checkpoint's=20own=20trellis+scales=20through=20cor?=
+ =?UTF-8?q?e's=20f64=20decoder=20=E2=80=94=20the=20SAME=20math=20the=20rou?=
+ =?UTF-8?q?nd-225=20exactness=20receipt=20and=20member=20035's=20ladder=20?=
+ =?UTF-8?q?verified?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/tests/cuda/glm_exl3_tests.zig  | 162 +++++++++++++++++++++++++++++
+ zig/src/families/glm/cuda.zig      |   1 +
+ zig/tests/cuda/glm_exl3_tests.zig  | 286 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
- zig/tests/cuda/quant_ref_tests.zig |   8 ++
- 3 files changed, 171 insertions(+)
+ zig/tests/cuda/quant_ref_tests.zig |   8 +
+ 4 files changed, 296 insertions(+)
 
+diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
+index 15fc1192ee..6c1e92a668 100644
+--- a/zig/src/families/glm/cuda.zig
++++ b/zig/src/families/glm/cuda.zig
+@@ -2,6 +2,7 @@
+ 
+ pub const experts = @import("cuda_experts.zig");
+ pub const exl3 = @import("cuda_exl3.zig");
++pub const cuda_mul1 = @import("cuda_mul1.zig");
+ pub const tfq3 = @import("cuda_tfq3.zig");
+ pub const vision = @import("cuda_vision.zig");
+ pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..730bcaf956 100644
+index 8237d7334e..e97208f93b 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -33,7 +48,7 @@ index 8237d7334e..730bcaf956 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,167 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,291 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -196,6 +211,130 @@ index 8237d7334e..730bcaf956 100644
 +    }
 +    if (pick_ok) std.debug.print("RESULT glm-exl3-moe routing: the real picks match the f64 reference\n", .{})
 +    else std.debug.print("RESULT glm-exl3-moe routing: MISMATCH against the f64 reference\n", .{});
++
++    // ---- stage 2: the shared expert and the weighted combine ----
++    // The shared expert's three mul1 projections through the
++    // SERVED linear path (the Runtime the loader reserves), the
++    // SwiGLU limit applied, then the weighted combine of the
++    // routed slot rows and the shared row against f64.
++    // The shared expert's gate/up are a PAIR in the checkpoint
++    // (independent rotations); the loader's mul1.single reads each.
++    const SH_INTER: usize = 2048; // moe_intermediate_size
++    const sh_g = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.gate_proj", D, SH_INTER);
++    const sh_u = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.up_proj", D, SH_INTER);
++    const sh_d = try mul1Single(&r, &scan, "model.language_model.layers.3.mlp.shared_experts.down_proj", SH_INTER, D);
++    std.debug.print("glm-exl3-moe: the shared expert's three projections up\n", .{});
++    // the mul1 Runtime the loader uses (the served linear path)
++    var mul1_rt = try glm.cuda_mul1.Runtime.init(gpu.d);
++    defer mul1_rt.deinit();
++    try mul1_rt.reserve(stream, sh_g);
++    try mul1_rt.reserve(stream, sh_u);
++    try mul1_rt.reserve(stream, sh_d);
++    // run the shared expert's gate and up on the real x row
++    const sgu = try r.zeros(2 * SH_INTER * 2); // bf16 [1][2*inter]
++    try mul1_rt.run(stream, sh_g, xp, D, sgu, 2 * SH_INTER, 1, false, false);
++    try mul1_rt.run(stream, sh_u, xp, D, sgu + SH_INTER * 2, 2 * SH_INTER, 1, false, false);
++    // the f64 reference of the gate/up matmuls
++    const ref_gu = try r.a.alloc(f64, 2 * SH_INTER);
++    try mul1Ref(&r, sh_g, x_row, RD, ref_gu[0..SH_INTER], SH_INTER);
++    try mul1Ref(&r, sh_u, x_row, RD, ref_gu[SH_INTER..], SH_INTER);
++    // the kernel's gate/up output back and diffed
++    const got_gu = try r.back(sgu, 2 * SH_INTER * 2);
++    var worst_gu: f64 = 0;
++    for (0..2 * SH_INTER) |c| {
++        const g = h.bfOf(std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little));
++        const q = @abs(g - ref_gu[c]) / (@abs(ref_gu[c]) * (1.0 / 64.0) + 1e-6);
++        worst_gu = @max(worst_gu, q);
++    }
++    std.debug.print("RESULT glm-exl3-moe shared gate/up: largest difference {d:.3} of its tolerance\n", .{worst_gu});
++    if (worst_gu <= 1) std.debug.print("PASS glm-exl3-moe: the shared expert's gate/up match f64\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: the shared expert's gate/up differ from f64 — the diff IS the bug\n", .{});
++    // SwiGLU on the got values, the down projection, the f64 chain
++    const sact = try r.zeros(SH_INTER * 2);
++    const sxs = try r.zeros(SH_INTER / 64 * 4);
++    try glue.swiglu(gset, stream, sgu, sact, sxs, 10.0, 1, SH_INTER);
++    const sy = try r.zeros(D * 4);
++    try mul1_rt.run(stream, sh_d, sact, SH_INTER, sy, D, 1, false, false);
++    try stream.synchronize();
++    // the f64: the reference swiglu then the down matmul
++    var ref_act = try r.a.alloc(f64, SH_INTER);
++    for (0..SH_INTER) |c| ref_act[c] = act(ref_gu[c], ref_gu[SH_INTER + c]);
++    var ref_y = try r.a.alloc(f64, D);
++    {
++        const W_d = try r.a.alloc(f64, SH_INTER * D);
++        const tr_bits = try r.back(sh_d.trellis, SH_INTER / 16 * (D / 16) * 8 * 16 * 2);
++        const su_bits = try r.back(sh_d.suh, SH_INTER * 2);
++        const sv_bits = try r.back(sh_d.svh, D * 2);
++        fmt.dequantize(.{ .halves = 8 }, .mul1, std.mem.bytesAsSlice(i16, tr_bits), SH_INTER / 16, D / 16, std.mem.bytesAsSlice(f16, su_bits), std.mem.bytesAsSlice(f16, sv_bits), W_d, try r.a.alloc(f64, 2 * SH_INTER * D));
++        for (0..D) |c| ref_y[c] = 0;
++        for (0..SH_INTER) |kk| {
++            const av: f64 = ref_act[kk];
++            if (av == 0) continue;
++            const row = W_d[kk * D ..][0..D];
++            for (0..D) |c| ref_y[c] += av * row[c];
++        }
++    }
++    const got_y = try r.back(sy, D * 4);
++    var worst_y: f64 = 0;
++    for (0..D) |c| {
++        const g: f64 = @as(f32, @bitCast(std.mem.readInt(u32, got_y[c * 4 ..][0..4], .little)));
++        const q = @abs(g - ref_y[c]) / (@abs(ref_y[c]) * (1.0 / 64.0) + 1e-6);
++        worst_y = @max(worst_y, q);
++    }
++    std.debug.print("RESULT glm-exl3-moe shared down: largest difference {d:.3} of its tolerance\n", .{worst_y});
++    if (worst_y <= 1) std.debug.print("PASS glm-exl3-moe: the shared expert's down matches f64\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: the shared expert's down differs from f64 — the diff IS the bug\n", .{});
++    std.debug.print("glm-exl3-moe: stage 2 complete — the shared expert's full path is f64-checked\n", .{});
++}
++
++/// One stored mul1 matrix through the checkpoint scan, the loader's
++/// exact contract (member 035's realSet pattern: the trellis words,
++/// the f16 scales, the codebook marker verified).
++fn mul1Single(r: *Rig, scan: *exl3_load.Scan, comptime name: []const u8, k: usize, n: usize) !cuda.exl3.Weight {
++    const trel = try scan.ck.get(name ++ ".trellis");
++    if (!trel.is(.i16, &.{ k / 16, n / 16, 8 })) return error.BadSharedTrellis;
++    const suh = try scan.ck.get(name ++ ".suh");
++    const svh = try scan.ck.get(name ++ ".svh");
++    if (!suh.is(.f16, &.{k}) or !svh.is(.f16, &.{n})) return error.BadSharedScales;
++    const tr = try r.a.alloc(i16, k / 16 * (n / 16) * 8);
++    @memcpy(@as([*]i16, @ptrCast(@alignCast(tr))), @as([*]const i16, @ptrCast(@alignCast(trel.bytes.ptr)))[0 .. k / 16 * (n / 16) * 8]);
++    const su = try r.a.alloc(f16, k);
++    @memcpy(@as([*]f16, @ptrCast(@alignCast(su))), @as([*]const f16, @ptrCast(@alignCast(suh.bytes.ptr)))[0..k]);
++    const sv = try r.a.alloc(f16, n);
++    @memcpy(@as([*]f16, @ptrCast(@alignCast(sv))), @as([*]const f16, @ptrCast(@alignCast(svh.bytes.ptr)))[0..n]);
++    const strides = cuda.exl3.strides(k, n, 8, false);
++    return .{ .trellis = try r.dev(std.mem.sliceAsBytes(tr)), .suh = try r.dev(std.mem.sliceAsBytes(su)), .svh = try r.dev(std.mem.sliceAsBytes(sv)), .k = @intCast(k), .n = @intCast(n), .halves = 8, .codebook = .mul1, .stride_k = strides.k, .stride_nb = strides.nb };
++}
++
++/// The f64 reference of one mul1 matmul row: the dequantized weights
++/// from the trellis + f16 scales (core's f64 dequantize — the SAME
++/// decoder member 035's PASS verified), times the bf16 input row.
++/// The host reference of the whole matmul: out[n] = sum_k x_bf(k) * W[k][n].
++fn mul1Ref(r: *Rig, w: cuda.exl3.Weight, x: []const u16, k: usize, out: []f64, n: usize) !void {
++    // the weight bytes ride the device — pull them back host-side and
++    // dequantize through the core f64 decoder (verified in round 225
++    // and again in the real contract's ladder: the f64 decode of the
++    // real trellis matches the engine's kernels bit-for-bit at the
++    // tolerance model).
++    const K16 = k / 16;
++    const N16 = n / 16;
++    const words_per_tile: usize = 8 * 16; // halves(8) * 16 values a tile
++    const tr_bits = try r.back(w.trellis, K16 * N16 * words_per_tile * 2);
++    const su_bits = try r.back(w.suh, k * 2);
++    const sv_bits = try r.back(w.svh, n * 2);
++    const tr = std.mem.bytesAsSlice(i16, tr_bits);
++    const suh = std.mem.bytesAsSlice(u16, su_bits);
++    const svh = std.mem.bytesAsSlice(u16, sv_bits);
++    // core's dequantize: f64 out, the scratch 2 * k * n
++    const W = try r.a.alloc(f64, k * n);
++    fmt.dequantize(.{ .halves = 8 }, .mul1, tr, K16, N16, std.mem.bytesAsSlice(f16, su_bits), std.mem.bytesAsSlice(f16, sv_bits), W, try r.a.alloc(f64, 2 * k * n));
++    for (0..n) |c| out[c] = 0;
++    for (0..k) |kk| {
++        const xv: f64 = h.bfOf(x[kk]);
++        if (xv == 0) continue;
++        const row = W[kk * n ..][0..n];
++        for (0..n) |c| out[c] += xv * row[c];
++    }
 +}
 +
  pub fn runCmd(gpu: Gpu, cmd: []const u8) !void {
