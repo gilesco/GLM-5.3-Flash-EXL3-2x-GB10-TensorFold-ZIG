@@ -1,33 +1,27 @@
-From 87f77e1a0b035c25c10169f9ae8504eb4a9bdf20 Mon Sep 17 00:00:00 2001
+From fd9304ac80857fd49d75763232cb505122235ea0 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 08:50:39 +0000
 Subject: [PATCH] =?UTF-8?q?member=20036:=20the=20shared-skip=20diagnostic?=
  =?UTF-8?q?=20=E2=80=94=20TF=5FGLM=5FSKIP=5FSHARED=3D1=20turns=20the=20sha?=
- =?UTF-8?q?red=20expert's=20DECODE=20COMPUTE=20off=20(the=20stock=20TF=5FG?=
- =?UTF-8?q?LM=5FSHARED=5FEXPERT=3D0=20only=20removes=20the=20side-stream?=
- =?UTF-8?q?=20fork=20while=20shared()=20ran=20inline=20either=20way=20?=
- =?UTF-8?q?=E2=80=94=20the=20round-240=20desk=20read):=20the=20three=20fil?=
- =?UTF-8?q?l=20arms=20gate=20on=20k.skip=5Fshared,=20the=20shared=20slot's?=
- =?UTF-8?q?=20rows=20zeroed=20via=20cuMemsetD8Async=20so=20the=20combine?=
- =?UTF-8?q?=20sums=20the=20routed=20part=20alone=20over=20deterministic=20?=
- =?UTF-8?q?zeros;=20the=20env=20wire:=20Settings.skip=5Fshared=20(the=20RE?=
- =?UTF-8?q?AL=20Settings=20struct=20=E2=80=94=20the=20085209=20void=20put?=
- =?UTF-8?q?=20the=20field=20in=20the=20rank-wire=20struct=20and=20the=20co?=
- =?UTF-8?q?mpile=20caught=20it)=20->=20Engine=20->=20Forward=20->=20moe.Ke?=
- =?UTF-8?q?rnels;=20the=20zeroSharedSlot=20helper=20drops=20its=20unused?=
- =?UTF-8?q?=20k;=20default=200=20inert?=
+ =?UTF-8?q?red=20expert's=20DECODE=20COMPUTE=20off:=20the=20three=20fill?=
+ =?UTF-8?q?=20arms=20gate=20on=20k.skip=5Fshared,=20the=20shared=20slot's?=
+ =?UTF-8?q?=20rows=20zeroed=20via=20cuMemsetD8Async=20(Driver.check=20take?=
+ =?UTF-8?q?s=20res=20+=20what=20=E2=80=94=20the=20desk=20second=20look=20a?=
+ =?UTF-8?q?fter=20the=20093417=20void),=20the=20env=20wire=20Settings=20->?=
+ =?UTF-8?q?=20Engine=20->=20Forward=20->=20moe.Kernels;=20default=200=20in?=
+ =?UTF-8?q?ert?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/src/families/glm/cuda_decode_settings.zig | 14 +++++++++++
- zig/src/families/glm/cuda_engine.zig          |  4 +++-
+ zig/src/families/glm/cuda_decode_settings.zig | 14 ++++++++++
+ zig/src/families/glm/cuda_engine.zig          |  4 ++-
  zig/src/families/glm/cuda_engine_verify.zig   |  2 +-
  zig/src/families/glm/cuda_forward.zig         |  3 ++-
- zig/src/families/glm/cuda_moe.zig             | 23 ++++++++++++++++---
- zig/src/families/glm/cuda_ranks.zig           |  4 +++-
- 6 files changed, 43 insertions(+), 7 deletions(-)
+ zig/src/families/glm/cuda_moe.zig             | 26 ++++++++++++++++---
+ zig/src/families/glm/cuda_ranks.zig           |  4 ++-
+ 6 files changed, 46 insertions(+), 7 deletions(-)
 
 diff --git a/zig/src/families/glm/cuda_decode_settings.zig b/zig/src/families/glm/cuda_decode_settings.zig
 index 742398bee1..eeb3ed9f03 100644
@@ -118,7 +112,7 @@ index 329d5f0775..fffdb6a6cb 100644
  
      pub const Site = enum { mixer, ffn };
 diff --git a/zig/src/families/glm/cuda_moe.zig b/zig/src/families/glm/cuda_moe.zig
-index a152c7f310..bbd0baed9d 100644
+index a152c7f310..53b06218f7 100644
 --- a/zig/src/families/glm/cuda_moe.zig
 +++ b/zig/src/families/glm/cuda_moe.zig
 @@ -61,6 +61,7 @@ pub const Kernels = struct {
@@ -129,7 +123,7 @@ index a152c7f310..bbd0baed9d 100644
  };
  
  /// TF_GLM_MOE_DIRECT=1: a decode window's EXL3 experts on flat picks, their slot rows summed in place (no copies).
-@@ -189,6 +190,16 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+@@ -189,6 +190,19 @@ pub fn body(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
      try experts.run(k.experts, stream, if (prompt) .down else .down_f32, l.routed, plan, s.eact, l.routed.width, rows, s.ey, shared_id);
  }
  
@@ -140,13 +134,16 @@ index a152c7f310..bbd0baed9d 100644
 +    const lo_slot: usize = l.top_k; // the shared slot is the last
 +    const off = lo_slot * d * 4; // fp32 slot rows
 +    const bytes = rows * d * 4;
-+    try stream.check(stream.d.api.cuMemsetD8Async(s.sy + off, 0, bytes, stream.handle));
++    try stream.d.check(
++        stream.d.api.cuMemsetD8Async(s.sy + off, 0, bytes, stream.handle),
++        "cuMemsetD8Async",
++    );
 +}
 +
  /// Shared expert and its slot, before the slot sum; paired passes call this on the original exchange pieces.
  pub fn shared(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_stride: usize, lo: usize, hi: usize, prompt: bool, slot: bool) !void {
      const d = l.routed.dims;
-@@ -236,16 +247,22 @@ pub fn fill(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
+@@ -236,16 +250,22 @@ pub fn fill(k: Kernels, stream: cuda.Stream, l: Layer, s: Scratch, x: u64, x_str
      const eb: usize = if (bf16_slots) 2 else 4;
      if (grouped(k, l, hi, prompt)) { // body ran the grouped path on rows 0..hi: one fill of them all
          if (lo != 0) return error.BadFill;
