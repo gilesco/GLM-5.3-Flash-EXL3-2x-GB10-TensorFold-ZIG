@@ -1,25 +1,27 @@
-From d644933984371bc1c54df4b9e3706724323f7073 Mon Sep 17 00:00:00 2001
+From 6f86f59fde1251b83b4a6ee0f155e2ce5ba190e7 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20stages=201+2=20=E2=80=94=20stage=201:=20the=20routing=20vs?=
- =?UTF-8?q?=20f64=20(PASS);=20stage=202:=20the=20shared=20expert's=20gate/?=
- =?UTF-8?q?up/down=20through=20the=20served=20linear=20path=20vs=20f64;=20?=
- =?UTF-8?q?the=20r.back-alignment=20fixed=20(the=20171836=20void's=20three?=
- =?UTF-8?q?=20errors:=20bytesAsSlice=20over=20align(1)=20back-buffers=20?=
- =?UTF-8?q?=E2=80=94=20the=20realSet=20pattern's=20alloc+memcpy=20re-types?=
- =?UTF-8?q?=20them)=20in=20both=20the=20mul1Ref=20body=20and=20the=20down?=
- =?UTF-8?q?=20reference?=
+ =?UTF-8?q?=20f64=20(PASS,=20reproduced=20across=20three=20windows);=20sta?=
+ =?UTF-8?q?ge=202:=20the=20shared=20expert's=20gate/up/down=20vs=20f64=20?=
+ =?UTF-8?q?=E2=80=94=20the=20shared=20experts=20are=205-BIT=20in=20the=20v?=
+ =?UTF-8?q?2=20pack=20(the=20trellis's=20last=20dim=2080=20=3D=2016x5;=20t?=
+ =?UTF-8?q?he=20180524=20void=20assumed=20the=20routed=20experts'=204-bit;?=
+ =?UTF-8?q?=20the=20pack's=20avg=5Fbits=204.02=20=3D=204-bit=20routed=20+?=
+ =?UTF-8?q?=205-bit=20shared)=20and=20every=20trellis=20word=20count,=20We?=
+ =?UTF-8?q?ight.halves=20and=20dequantize=20call=20now=20rides=20the=20ten?=
+ =?UTF-8?q?sor's=20own=20halves=20value?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 294 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 303 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 304 insertions(+)
+ 4 files changed, 313 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -34,7 +36,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..dedcae8704 100644
+index 8237d7334e..1ac64f2a20 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -45,7 +47,7 @@ index 8237d7334e..dedcae8704 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,299 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,308 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -259,14 +261,14 @@ index 8237d7334e..dedcae8704 100644
 +    var ref_y = try r.a.alloc(f64, D);
 +    {
 +        const W_d = try r.a.alloc(f64, SH_INTER * D);
-+        const n_tr_d: usize = SH_INTER / 16 * (RD / 16) * 8 * 16;
++        const n_tr_d: usize = SH_INTER / 16 * (RD / 16) * @as(usize, sh_d.halves) * 16;
 +        const tr_d = try r.a.alloc(i16, n_tr_d);
 +        @memcpy(tr_d, @as([*]const i16, @ptrCast(@alignCast((try r.back(sh_d.trellis, n_tr_d * 2)).ptr)))[0..n_tr_d]);
 +        const suh_d_h = try r.a.alloc(f16, SH_INTER);
 +        @memcpy(suh_d_h, @as([*]const f16, @ptrCast(@alignCast((try r.back(sh_d.suh, SH_INTER * 2)).ptr)))[0..SH_INTER]);
 +        const svh_d_h = try r.a.alloc(f16, RD);
 +        @memcpy(svh_d_h, @as([*]const f16, @ptrCast(@alignCast((try r.back(sh_d.svh, RD * 2)).ptr)))[0..RD]);
-+        fmt.dequantize(.{ .halves = 8 }, .mul1, tr_d, SH_INTER / 16, RD / 16, suh_d_h, svh_d_h, W_d, try r.a.alloc(f64, 2 * SH_INTER * RD));
++        fmt.dequantize(.{ .halves = @intCast(sh_d.halves) }, .mul1, tr_d, SH_INTER / 16, RD / 16, suh_d_h, svh_d_h, W_d, try r.a.alloc(f64, 2 * SH_INTER * RD));
 +        for (0..D) |c| ref_y[c] = 0;
 +        for (0..SH_INTER) |kk| {
 +            const av: f64 = ref_act[kk];
@@ -293,18 +295,27 @@ index 8237d7334e..dedcae8704 100644
 +/// the f16 scales, the codebook marker verified).
 +fn mul1Single(r: *Rig, scan: *exl3_load.Scan, comptime name: []const u8, k: usize, n: usize) !cuda.exl3.Weight {
 +    const trel = try scan.ck.get(name ++ ".trellis");
-+    if (!trel.is(.i16, &.{ k / 16, n / 16, 8 })) return error.BadSharedTrellis;
++    // the trellis's last dim is 16 * halves: the v2 pack's shared
++    // experts are 5-BIT (80 = 16 x 5 — the 180524 void assumed the
++    // routed experts' 4-bit; the pack's avg_bits 4.02 = 4-bit routed
++    // + 5-bit shared). The halves ride the tensor's own last dim.
++    if (trel.rank != 3 or trel.dim(0) != k / 16 or trel.dim(1) != n / 16)
++        return error.BadSharedTrellis;
++    const halves: u16 = @intCast(trel.dim(2) / 16);
++    if (trel.dim(2) % 16 != 0 or halves < 2 or halves > 16)
++        return error.BadSharedTrellis;
 +    const suh = try scan.ck.get(name ++ ".suh");
 +    const svh = try scan.ck.get(name ++ ".svh");
 +    if (!suh.is(.f16, &.{k}) or !svh.is(.f16, &.{n})) return error.BadSharedScales;
-+    const tr = try r.a.alloc(i16, k / 16 * (n / 16) * 8);
-+    @memcpy(@as([*]i16, @ptrCast(@alignCast(tr))), @as([*]const i16, @ptrCast(@alignCast(trel.bytes.ptr)))[0 .. k / 16 * (n / 16) * 8]);
++    const n_words: usize = k / 16 * (n / 16) * trel.dim(2);
++    const tr = try r.a.alloc(i16, n_words);
++    @memcpy(@as([*]i16, @ptrCast(@alignCast(tr))), @as([*]const i16, @ptrCast(@alignCast(trel.bytes.ptr)))[0..n_words]);
 +    const su = try r.a.alloc(f16, k);
 +    @memcpy(@as([*]f16, @ptrCast(@alignCast(su))), @as([*]const f16, @ptrCast(@alignCast(suh.bytes.ptr)))[0..k]);
 +    const sv = try r.a.alloc(f16, n);
 +    @memcpy(@as([*]f16, @ptrCast(@alignCast(sv))), @as([*]const f16, @ptrCast(@alignCast(svh.bytes.ptr)))[0..n]);
-+    const strides = cuda.exl3.strides(k, n, 8, false);
-+    return .{ .trellis = try r.dev(std.mem.sliceAsBytes(tr)), .suh = try r.dev(std.mem.sliceAsBytes(su)), .svh = try r.dev(std.mem.sliceAsBytes(sv)), .k = @intCast(k), .n = @intCast(n), .halves = 8, .codebook = .mul1, .stride_k = strides.k, .stride_nb = strides.nb };
++    const strides = cuda.exl3.strides(k, n, halves, false);
++    return .{ .trellis = try r.dev(std.mem.sliceAsBytes(tr)), .suh = try r.dev(std.mem.sliceAsBytes(su)), .svh = try r.dev(std.mem.sliceAsBytes(sv)), .k = @intCast(k), .n = @intCast(n), .halves = halves * 2, .codebook = .mul1, .stride_k = strides.k, .stride_nb = strides.nb };
 +}
 +
 +/// The f64 reference of one mul1 matmul row: the dequantized weights
@@ -319,7 +330,7 @@ index 8237d7334e..dedcae8704 100644
 +    // tolerance model).
 +    const K16 = k / 16;
 +    const N16 = n / 16;
-+    const words_per_tile: usize = 8 * 16; // halves(8) * 16 values a tile
++    const words_per_tile: usize = @as(usize, w.halves) * 16; // 16 values a tile x the half-bits
 +    // r.back returns align(1) bytes: the realSet pattern re-types them
 +    // through an alloc+memcpy (the dequantize signature wants aligned
 +    // slices; the 171836 void's three errors were this pattern's gap).
@@ -332,7 +343,7 @@ index 8237d7334e..dedcae8704 100644
 +    @memcpy(svh_host, @as([*]const f16, @ptrCast(@alignCast((try r.back(w.svh, n * 2)).ptr)))[0..n]);
 +    // core's dequantize: f64 out, the scratch 2 * k * n
 +    const W = try r.a.alloc(f64, k * n);
-+    fmt.dequantize(.{ .halves = 8 }, .mul1, tr_host, K16, N16, suh_host, svh_host, W, try r.a.alloc(f64, 2 * k * n));
++    fmt.dequantize(.{ .halves = @intCast(w.halves) }, .mul1, tr_host, K16, N16, suh_host, svh_host, W, try r.a.alloc(f64, 2 * k * n));
 +    for (0..n) |c| out[c] = 0;
 +    for (0..k) |kk| {
 +        const xv: f64 = h.bfOf(x[kk]);
