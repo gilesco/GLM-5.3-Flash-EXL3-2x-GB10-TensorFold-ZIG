@@ -579,3 +579,4 @@
 | [(round 245 cont. 2) THE DOWN'S BLOW-UP I] (round 245 cont. 2) THE DOWN'S BLOW-UP IS THE INSTRUMENT'S OWN | docs/LAUNCH.md | — | — |
 | [round 246] (round 246) THE SHARED PATH IS f64-WRONG END TO END — THE DOWN'S | docs/LAUNCH.md | — | — |
 | [round 247] (round 247) THE DISTRIBUTION NAMES THE MECHANISM: THE SHARED | docs/LAUNCH.md | — | — |
+| [(round 247 cont.) THE OUTLIERS' STRUCTUR] (round 247 cont.) THE OUTLIERS' STRUCTURE: SCATTERED, SMALL — | docs/LAUNCH.md | — | — |

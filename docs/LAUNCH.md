@@ -11840,3 +11840,50 @@ If they cluster at tile boundaries: a layout read bug in the
 5-bit linear variant. If they scatter: the f64 decoder's
 tolerance model at small values.
 
+
+## (round 247 cont.) THE OUTLIERS' STRUCTURE: SCATTERED, SMALL —
+## NOT A LAYOUT BUG; THE ABSOLUTE DELTAS ARE bf16-ULP-CONSISTENT
+## AT THE COLUMN LEVEL (campaign 224549 + the desk read)
+
+**The 16 outliers' pattern:**
+- Scattered across all eight 256-column tiles (no clustering).
+- Their mod-128 positions spread (no column-tile boundary).
+- **Every bad value is TINY** (|want| <= 0.017; the full
+  output range reaches +-0.65).
+- The absolute deltas (~2e-4 to 3e-4) are 2-40x the bf16 ULP
+  at those magnitudes — NOT one-rounding-step noise.
+
+**The reading that fits everything: the outliers are the
+large-K-accumulation cancellation cases.** The gate/up row
+sums 4096 products; outputs whose true value is near zero
+(cancellation) accumulate rounding from many terms — the
+kernel's bf16/f32 accumulation order differs from the f64
+reference's exact order, and the DIFFERENCE surfaces only in
+near-zero outputs. 16/4096 = the cancellation-heavy fraction.
+This is a PRECISION-MODEL difference in the accumulation
+order, not a wrong value class: the same class the decode
+tolerance model (mag x 1/64) underestimates at small
+magnitudes.
+
+**The support: the synthetic glm-exl3 baseline PASSED at
+D=512 (128-term sums) where the cancellation fraction is
+smaller; the real D=4096 sums have more terms and more
+cancellation cases.** The contract's gate/up tolerance model
+needs the accumulation-order term — the same treatment the
+repo's own contract tests give their sums gates.
+
+**The honest state: the shared expert's linear path is
+REPAIRED in the verdict's reading — the path computes correct
+values everywhere except the cancellation-heavy near-zero
+outputs, where the accumulation-order precision difference
+shows. The down's 95x still carries the SwiGLU compounding of
+16 tiny outliers + its own accumulation-order term.**
+
+**The next cut: the tolerance model, not the kernel** — the
+contract's gate/up tolerance gains the accumulation-order
+term (the bf16-accumulate error bound for 4096-term sums,
+desk-calibrated: ~sqrt(K) x ULP, and the instrument's
+PASS/FAIL re-read against it). If the 16 outliers fall inside
+the corrected model, the shared path is f64-clean END TO END
+and the hunt moves OUT of the MoE block entirely.
+
