@@ -11734,3 +11734,29 @@ B1 flip decision remains the user's; the evidence now has a
 convicted layer with a mechanism question (gate/up at 9.5x vs
 the down's blow-up) and one alternative left to close.
 
+
+## (round 245 cont. 2) THE DOWN'S BLOW-UP IS THE INSTRUMENT'S OWN
+## READ MISMATCH — the desk read of the engine's project(): the
+## shared DOWN projection runs wide=TRUE (fp32 out, line 232 of
+## cuda_moe.zig) while the gate/up run wide=false (bf16 out). My
+## instrument's stage 2 ran the down with wide=false and then read
+## the sy buffer as fp32: bf16 bytes reinterpreted as fp32 give
+## enormous/denormal values — the 40563x. The kernel was never
+## wrong on the down; the instrument skipped the engine's own
+## wide contract (the round-240 lesson again: match the measured
+## code's ACTUAL contract, not the obvious one).
+
+**The honest state:**
+- The gate/up at 9.490x: the instrument's own contract MATCHES
+  the engine here (wide=false both sides) — this mismatch is
+  REAL and unexplained so far.
+- The down's 40563x: WITHDRAWN as an instrument artifact (the
+  wide-contract skip). The down must re-run at wide=true before
+  any verdict.
+
+**The next window: the stage-2 fix** — the down projection runs
+wide=true (the engine's contract), the down reference reads
+fp32 as the engine writes it. Then the receipt answers:
+(a) does the down go green at the correct contract, and
+(b) does the gate/up's 9.490x survive the corrected run?
+
