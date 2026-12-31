@@ -1,18 +1,12 @@
-From 8b9255fd0f71cfc59a26d058caad4c0a2669dbe3 Mon Sep 17 00:00:00 2001
+From 9ddcfc0eba912fd7054af61ab69394eeb2bc2540 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206=20(the=20KDA=20mixer's=20chain=20on?=
- =?UTF-8?q?=20the=20real=20layer-0=20bytes=20vs=20f64):=20the=20imports=20?=
- =?UTF-8?q?for=20the=20kda=20and=20b16=20namespaces=20join;=20the=20serve?=
- =?UTF-8?q?=20(the=20qkv=20mul1=20projection=20with=20the=20strided-output?=
- =?UTF-8?q?=20contract,=20the=20rest=20stack=20[f=5Fa|g=5Fa|b]=20as=20one?=
- =?UTF-8?q?=20bf16=20weight,=20ka/kg=20from=20f=5Fb=20x=20f=5Fa=5Frow=20an?=
- =?UTF-8?q?d=20g=5Fb=20x=20g=5Fa=5Frow,=20the=20fused=20chain=20at=20rows?=
- =?UTF-8?q?=3D1=20with=20zero=20state)=20and=20the=20f64=20reference=20(th?=
- =?UTF-8?q?e=20chain's=20own=20op=20sequence=20from=20the=20desk-read=20co?=
- =?UTF-8?q?ntract,=20the=20f64=20qkv=20row=20through=20the=20core=20decode?=
- =?UTF-8?q?r)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20KDA=20mixer's=20chain=20con?=
+ =?UTF-8?q?tract;=20the=20dead=20taps=20array=20removed=20(the=20161303=20?=
+ =?UTF-8?q?void:=20a=20[4]f64=20literal=20without=20the=20'=3D'=20?=
+ =?UTF-8?q?=E2=80=94=20and=20it=20was=20unused=20anyway;=20the=20comment?=
+ =?UTF-8?q?=20carries=20the=20conv-tap=20explanation=20now)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -37,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..62e10b2264 100644
+index 8237d7334e..4cbfcc9cc9 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -709,9 +703,9 @@ index 8237d7334e..62e10b2264 100644
 +            // the conv taps: at = 0..3 for r = 0; at < 3 reads the
 +            // conv state (zeros), at = 3 reads P[0]. The P q-block
 +            // channel index: (t/DK)*H*DK + h*DK + (t%DK) — q rides
-+            // P[cq], k P[ALL + ck], v P[2*ALL + cv].
-+            const taps: [4]f64{ conv_f32[cq * 4], conv_f32[cq * 4 + 1], conv_f32[cq * 4 + 2], conv_f32[cq * 4 + 3] };
-+            _ = taps;
++            // P[cq], k P[ALL + ck], v P[2*ALL + cv]. The conv taps:
++            // at = 0..3 for r = 0, the state's zeros at at < 3, the
++            // P row's value at at = 3 (the kernel's tap loop).
 +            var accq: f64 = conv_f32[cq * 4 + 3] * qkv_ref[cq];
 +            var acck: f64 = conv_f32[ck2 * 4 + 3] * qkv_ref[ck2];
 +            var accv: f64 = conv_f32[cv2 * 4 + 3] * qkv_ref[cv2];
