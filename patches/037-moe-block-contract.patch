@@ -1,22 +1,21 @@
-From 0662a4ecb0fb0e22efe9e0436e71ecca126f2238 Mon Sep 17 00:00:00 2001
+From 7ef6bf3d6294e1c73ccf2f28af0a1e62ea4498b9 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20KDA=20mixer's=20chain=20con?=
- =?UTF-8?q?tract;=20the=20kda=20module's=20load=20from=20the=20rig's=20dri?=
- =?UTF-8?q?ver=20too=20(the=20173828=20void:=20the=20same=20scope=20class?=
- =?UTF-8?q?=20as=20165331=20=E2=80=94=20the=20kda=20Module.load=20took=20g?=
- =?UTF-8?q?pu.d;=20the=20rig=20carries=20it)?=
+ =?UTF-8?q?tract;=20the=20zero-state=20init's=20nested=20for=20as=20braces?=
+ =?UTF-8?q?=20(the=20181836=20void:=20for-as-statement=20chaining=20is=20i?=
+ =?UTF-8?q?nvalid=20Zig)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1298 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1301 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1308 insertions(+)
+ 4 files changed, 1311 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +30,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..1140ebe477 100644
+index 8237d7334e..25a850ac25 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -44,7 +43,7 @@ index 8237d7334e..1140ebe477 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1301 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1304 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -691,7 +690,10 @@ index 8237d7334e..1140ebe477 100644
 +    var at_out6: usize = 0;
 +    for (0..HEADS) |hj| {
 +        var s64: [4][4]f64 = undefined;
-+        for (0..4) |j| for (0..4) |i| s64[j][i] = 0; // zero state
++        // zero state (the engine's init)
++        for (0..4) |j| {
++            for (0..4) |i| s64[j][i] = 0;
++        }
 +        const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
 +        var q_v: [DK]f64 = undefined;
 +        var k_v: [DK]f64 = undefined;
