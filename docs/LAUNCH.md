@@ -12158,3 +12158,21 @@ the propagated comb/post approx (abs_terms), the branch's own
 pre-fma round (|branch x p| x 2^-9), and the final output
 round (|want| x 2^-9). The instrument reruns.
 
+
+## (round 257) THE HCSPOST RESIDUAL 1.707 IS THE BOUND'S HALVED
+## bf16 CONSTANT — 2^-9 WAS HALF THE HALF-ULP BOUND
+## (the receipt campaign-20261231-103834, the desk read)
+
+**The branch-round term moved the worst ratio (1.971 -> 1.707)
+but a DIFFERENT position (16264) now tops** — the terms were
+mixed, not exhausted. The desk check found the systematic
+error: my bf16 round terms used 2^-9, but the half-ULP
+relative bound for bf16 is 2^-8 (ULP at |v| in [2^e, 2^(e+1))
+is 2^(e-7); half of it relative to |v| >= 2^e is 2^-8 at the
+binade bottom). Both round terms carried half the bound.
+
+**The fix: 2^-9 -> 2^-8 on both round terms** — the
+theoretical half-ULP bound is exact at the binade bottom; no
+fudge. The predicted effect: ratios near 2 drop to ~0.85-0.9.
+The instrument reruns.
+
