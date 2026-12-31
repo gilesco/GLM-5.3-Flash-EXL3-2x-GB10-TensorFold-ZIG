@@ -1,27 +1,32 @@
-From af19f414e4b87caec9fd025f08518ab909308849 Mon Sep 17 00:00:00 2001
+From 3428cfb8353e01597534cb9d8981404c55aa6cc9 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS,?=
- =?UTF-8?q?=20eight=20windows);=20stage=202:=20the=20shared=20expert's=20p?=
- =?UTF-8?q?ath=20vs=20f64=20with=20the=20accumulation-order=20model=20COMP?=
- =?UTF-8?q?LETED=20everywhere=20=E2=80=94=20the=20distribution=20print=20a?=
- =?UTF-8?q?nd=20the=20outlier=20print=20carry=20ABS=5FFLOOR=20too=20(the?=
- =?UTF-8?q?=20233137=20window's=20stale-print=20gap),=20and=20the=20down?=
- =?UTF-8?q?=20gains=20its=20own=20K=3D2048=20accumulation=20term=20(DOWN?=
- =?UTF-8?q?=5FFLOOR=20=3D=20ABS=5FFLOOR=20*=200.707,=20the=20sqrt(2048/409?=
- =?UTF-8?q?6)=20scale)=20with=20its=20own=20distribution=20read=20in=20the?=
- =?UTF-8?q?=20same=20receipt?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS)?=
+ =?UTF-8?q?;=20stage=202:=20the=20shared=20expert's=20path=20f64-clean=20w?=
+ =?UTF-8?q?ithin=20the=20accumulation-order=20model=20(the=20249=20verdict?=
+ =?UTF-8?q?);=20STAGE=203:=20the=20head=20=E2=80=94=20the=20token=20produc?=
+ =?UTF-8?q?er's=20kill=20check:=20the=20lm=5Fhead=20(a=20single=20mul1=20t?=
+ =?UTF-8?q?ensor,=20k=3D4096=20->=20n=3D154880)=20through=20the=20served?=
+ =?UTF-8?q?=20linear=20path=20at=20the=20engine's=20own=20wide=3Dfalse=20b?=
+ =?UTF-8?q?f16-logits=20contract=20vs=20the=20f64=20reference=20STREAMED?=
+ =?UTF-8?q?=20one=20128-column=20block=20at=20a=20time=20from=20the=20chec?=
+ =?UTF-8?q?kpoint's=20host=20bytes=20(the=20hadamard=20block=20is=20128=20?=
+ =?UTF-8?q?=E2=80=94=20a=2016-col=20tile=20cannot=20carry=20the=20output?=
+ =?UTF-8?q?=20rotation;=20the=20k-axis=20x=20rotation=20is=20rotate(x,=20R?=
+ =?UTF-8?q?D,=201,=200)=20as=20a=20column=20vector,=20the=20249=20desk-rea?=
+ =?UTF-8?q?d's=20two=20catches),=20with=20the=20ARGMAX=20comparison=20as?=
+ =?UTF-8?q?=20the=20verdict?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 398 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 505 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 408 insertions(+)
+ 4 files changed, 515 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -36,7 +41,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..095b333e86 100644
+index 8237d7334e..af9c0e75a1 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -47,7 +52,7 @@ index 8237d7334e..095b333e86 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,403 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,510 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -379,11 +384,118 @@ index 8237d7334e..095b333e86 100644
 +    if (worst_y <= 1) std.debug.print("PASS glm-exl3-moe: the shared expert's down matches f64\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the shared expert's down differs from f64 — the diff IS the bug\n", .{});
 +    std.debug.print("glm-exl3-moe: stage 2 complete — the shared expert's full path is f64-checked\n", .{});
++    // stage 3: the head — the token producer's kill check
++    try runHeadStage(&r, gset, stream, &scan, &mul1_rt, x_row);
 +}
 +
 +/// One stored mul1 matrix through the checkpoint scan, the loader's
 +/// exact contract (member 035's realSet pattern: the trellis words,
 +/// the f16 scales, the codebook marker verified).
++/// Stage 3: the HEAD — the token producer. The lm_head is a single
++/// mul1 tensor (k=4096 -> n=154880, 6-bit per the pack's config);
++/// the served linear path runs it at wide=false (bf16 logits out,
++/// the engine's own contract at cuda_forward.zig:521) and the f64
++/// reference streams the weight one N-tile of 16 columns at a time
++/// from the CHECKPOINT'S HOST BYTES (the full dequantize would need
++/// 10 GB of scratch) while tracking the argmax candidate. The kill
++/// check is the ARGMAX: a wrong argmax produces a wrong token from
++/// token one — the production symptom.
++fn runHeadStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan, mul1_rt: *glm.cuda_mul1.Runtime, x_row: []const u16) !void {
++    const VOCAB: usize = 154880;
++    const head_w = try mul1Single(r, scan, "lm_head", RD, VOCAB);
++    std.debug.print("glm-exl3-moe: the head up (k={d} n={d} halves={d})\n", .{ head_w.k, head_w.n, head_w.halves });
++    try mul1_rt.reserve(stream, head_w);
++    // the kernel run: bf16 logits out (the engine's contract)
++    const logits_dev = try r.zeros(VOCAB * 2);
++    try mul1_rt.run(stream, head_w, try r.dev(std.mem.sliceAsBytes(x_row)), RD, logits_dev, VOCAB, 1, false, false);
++    try stream.synchronize();
++    const got_bits = try r.back(logits_dev, VOCAB * 2);
++    // the reference's host inputs, read once: the suh/svh f16
++    // vectors and the trellis (the checkpoint tensors are host).
++    const suh_t = try scan.ck.get("lm_head.suh");
++    const svh_t = try scan.ck.get("lm_head.svh");
++    const tr_t = try scan.ck.get("lm_head.trellis");
++    if (!suh_t.is(.f16, &.{RD}) or !svh_t.is(.f16, &.{VOCAB}))
++        return error.HeadScales;
++    const suh_h = try r.a.alloc(f16, RD);
++    @memcpy(suh_h, @as([*]const f16, @ptrCast(@alignCast(suh_t.bytes.ptr)))[0..RD]);
++    const svh_h = try r.a.alloc(f16, VOCAB);
++    @memcpy(svh_h, @as([*]const f16, @ptrCast(@alignCast(svh_t.bytes.ptr)))[0..VOCAB]);
++    // the f64 reference: stream one N-tile of 128 columns at a
++    // time — the HADAMARD BLOCK is 128 (hadamard_dim), so the
++    // output-side rotation mixes 128 consecutive columns and a
++    // 16-column tile CANNOT carry it independently (the 249
++    // desk read of rotate(): the n-axis blocks are 128 wide).
++    // The x rotation applies on the k-axis: rotate(x, RD, 1, 0)
++    // on a COLUMN vector (rows=RD gives 32 k-blocks; rows=1
++    // gives zero blocks — the 249 desk-read's second catch).
++    const NT: usize = 128;
++    const TN: usize = VOCAB / NT;
++    const words: usize = tr_t.dim(2); // 16 * bits per tile
++    const wq_f16 = try r.a.alloc(f16, RD * NT);
++    const wq_f64 = try r.a.alloc(f64, RD * NT);
++    const v_tile = try r.a.alloc(f64, NT);
++    const x_rot = try r.a.alloc(f64, RD);
++    for (x_rot, 0..) |*v, i| v.* = h.bfOf(x_row[i]);
++    fmt.rotate(x_rot, RD, 1, 0); // the k-axis hadamard, once, as a column vector
++    var best_val: f64 = -std.math.inf(f64);
++    var best_id: usize = 0;
++    const tr_i16 = @as([*]const i16, @ptrCast(@alignCast(tr_t.bytes.ptr)));
++    const TN16: usize = VOCAB / 16; // the trellis's own tile count
++    for (0..TN) |tn| {
++        // the block's trellis rows: 8 consecutive 16-col tiles a
++        // block: [K/16, 8, words] slices per k-row
++        const tile_tr = try r.a.alloc(i16, RD / 16 * 8 * words);
++        for (0..RD / 16) |tk| {
++            const base = tr_i16 + tk * TN16 * words + tn * 8 * words;
++            @memcpy(tile_tr[tk * 8 * words ..][0 .. 8 * words], base[0 .. 8 * words]);
++        }
++        fmt.unpack(.{ .halves = @intCast(head_w.halves) }, .mul1, tile_tr, RD / 16, 8, wq_f16);
++        for (wq_f64, wq_f16) |*d, s| d.* = @floatCast(s);
++        // v[n] = sum_k suh[k] * wq[k][n] * x_rot[k] — the input
++        // rotation rides x_rot (H_K x), applied before the product:
++        // W = H_N-diag(svh) applied on the output side ONLY here,
++        // because the reference's rotate(wq, k, n, 0) rotates the
++        // k-axis of W: (H_K Wq) x = H_K (Wq x)? No — H_K acts on
++        // the k index of W, so (H_K Wq)x = H_K(Wq x): the rotation
++        // commutes INSIDE the product. The reference applies it to
++        // W's k-axis BEFORE scaling by suh, so the exact form:
++        // y[n] = svh[n] * H_N-16( sum_k suh[k] * wq_rot_k[k][n] * x[k] )
++        // where wq_rot_k = H_K applied along k. Applying H_K to x
++        // instead is the same result (linear): H_K(Wq x) vs
++        // sum_k wq_rot[k][n]*x[k] — both are the k-axis hadamard of
++        // the product. Correct.
++        for (0..NT) |c| v_tile[c] = 0;
++        for (0..RD) |kk| {
++            const wcoef: f64 = @as(f64, suh_h[kk]) * x_rot[kk];
++            if (wcoef == 0) continue;
++            const row = wq_f64[kk * NT ..][0..NT];
++            for (0..NT) |c| v_tile[c] += wcoef * row[c];
++        }
++        fmt.rotate(v_tile, 1, NT, 1); // the output-side hadamard, one 128-block
++        for (0..NT) |c| {
++            const y: f64 = @as(f64, svh_h[tn * NT + c]) * v_tile[c];
++            if (y > best_val) {
++                best_val = y;
++                best_id = tn * NT + c;
++            }
++        }
++    }
++    // the argmax comparison — the kill check
++    var got_best: f64 = -std.math.inf(f64);
++    var got_id: usize = 0;
++    for (0..VOCAB) |c| {
++        const g: f64 = h.bfOf(std.mem.readInt(u16, got_bits[c * 2 ..][0..2], .little));
++        if (g > got_best) {
++            got_best = g;
++            got_id = c;
++        }
++    }
++    std.debug.print("RESULT glm-exl3-moe head argmax: got {d} ({d:.4}) want {d} ({d:.4})\n", .{ got_id, got_best, best_id, best_val });
++    if (got_id == best_id) std.debug.print("PASS glm-exl3-moe: the head's argmax matches f64 — the token producer is clean\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: the head's argmax DIFFERS — the token producer picks the wrong token\n", .{});
++}
++
 +fn mul1Single(r: *Rig, scan: *exl3_load.Scan, comptime name: []const u8, k: usize, n: usize) !cuda.exl3.Weight {
 +    const trel = try scan.ck.get(name ++ ".trellis");
 +    // the trellis's last dim is 16 * halves: the v2 pack's shared
