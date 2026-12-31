@@ -1,33 +1,22 @@
-From efbc8eb0868fbba4943ee2e89374fa2fa9f52e91 Mon Sep 17 00:00:00 2001
+From 56426e4b341b099894f0178a545b72fa787db33a Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20KDA=20mixer's=20chain=20con?=
- =?UTF-8?q?tract;=20the=20rows=3D8=20cut=20staged:=20the=20recompute=20loo?=
- =?UTF-8?q?p=20over=208=20distinct=20real=20tokens=20(the=20normed=20rows)?=
- =?UTF-8?q?,=20the=20serve=20at=20ROWS=3D8=20(the=20qkv=20mul1=20run,=20th?=
- =?UTF-8?q?e=20rest=20stack=20through=20the=20block's=20own=20columns()=20?=
- =?UTF-8?q?scatter=20pattern=20with=20the=20copy=5Frows=20kernel=20loaded?=
- =?UTF-8?q?=20into=20the=20gset=20from=20the=20ops=20module,=20ka/kg=20fro?=
- =?UTF-8?q?m=20f=5Fb=20x=20f=5Fa=5Frow=20and=20g=5Fb=20x=20g=5Fa=5Frow=20a?=
- =?UTF-8?q?t=20m=3D8),=20the=20chain=20at=20ROWS=20with=20the=20state=20ca?=
- =?UTF-8?q?rry,=20the=20f64=20reference=20scaled=20(the=20per-row=20qkv=20?=
- =?UTF-8?q?through=20the=20core=20decoder,=20the=20per-row=20f=5Fa/g=5Fa/b?=
- =?UTF-8?q?=20and=20ka/kg=20f64=20dots),=20the=20per-row=20chain=20referen?=
- =?UTF-8?q?ce=20(the=20conv=20taps=20sliding=20over=20P=20once=20r=20>=3D?=
- =?UTF-8?q?=203,=20the=20state=20carried=20row=20to=20row),=20the=20state?=
- =?UTF-8?q?=5Fout=20comparison=20after=208=20rows=20against=20the=20f64=20?=
- =?UTF-8?q?state?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20sta?=
+ =?UTF-8?q?te=20block's=20zero-state=20init=20as=20braces=20(the=20211051?=
+ =?UTF-8?q?=20void:=20the=20same=20for-chaining=20class=20as=20the=2018183?=
+ =?UTF-8?q?6=20void=20=E2=80=94=20the=20inner=20loop=20needs=20a=20braced?=
+ =?UTF-8?q?=20body=20when=20the=20outer=20for=20is=20a=20statement)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1416 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1418 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1426 insertions(+)
+ 4 files changed, 1428 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -42,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..9fbc1c5d19 100644
+index 8237d7334e..a4dee5d1ef 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -55,7 +44,7 @@ index 8237d7334e..9fbc1c5d19 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1419 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1421 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -842,7 +831,9 @@ index 8237d7334e..9fbc1c5d19 100644
 +        const state_got = std.mem.bytesAsSlice(f32, state_bits);
 +        for (0..HEADS) |hj| {
 +            var s64: [4][4]f64 = undefined;
-+            for (0..4) |j| for (0..4) |i| s64[j][i] = 0;
++            for (0..4) |j| {
++                for (0..4) |i| s64[j][i] = 0;
++            }
 +            const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
 +            var q_v: [DK]f64 = undefined;
 +            var k_v: [DK]f64 = undefined;
