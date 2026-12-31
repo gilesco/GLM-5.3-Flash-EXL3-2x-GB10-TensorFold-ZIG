@@ -1,11 +1,12 @@
-From 7ef6bf3d6294e1c73ccf2f28af0a1e62ea4498b9 Mon Sep 17 00:00:00 2001
+From 5e5abb15895c2f217ddd4d83fb1c69b8114511d7 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20KDA=20mixer's=20chain=20con?=
- =?UTF-8?q?tract;=20the=20zero-state=20init's=20nested=20for=20as=20braces?=
- =?UTF-8?q?=20(the=20181836=20void:=20for-as-statement=20chaining=20is=20i?=
- =?UTF-8?q?nvalid=20Zig)?=
+ =?UTF-8?q?tract;=20the=20never-mutated=20locals=20consted=20(the=20185831?=
+ =?UTF-8?q?=20void:=20qkv=5Fref=20and=20the=20three=20conv=20accumulators?=
+ =?UTF-8?q?=20are=20single-assignment=20=E2=80=94=20var=20is=20only=20for?=
+ =?UTF-8?q?=20mutation=20in=20Zig)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -30,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..25a850ac25 100644
+index 8237d7334e..f31dac5ab0 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -624,7 +625,7 @@ index 8237d7334e..25a850ac25 100644
 +    // as f64 dots of the normed row x the f16 (bf16-exact) weights
 +    // rounded bf16 (the b16 matmul's contract), then the chain's op
 +    // sequence per head.
-+    var qkv_ref = try r.a.alloc(f64, 3 * ALL);
++    const qkv_ref = try r.a.alloc(f64, 3 * ALL);
 +    try mul1Ref(r, qkv_w, normed_bf, HK, qkv_ref, 3 * ALL);
 +    // fa_ref/ga_ref are the DECAY/GATE rows: f_b x f_a_row and
 +    // g_b x g_a_row (the block's contract — the f_a row of P is
@@ -708,9 +709,9 @@ index 8237d7334e..25a850ac25 100644
 +            // P[cq], k P[ALL + ck], v P[2*ALL + cv]. The conv taps:
 +            // at = 0..3 for r = 0, the state's zeros at at < 3, the
 +            // P row's value at at = 3 (the kernel's tap loop).
-+            var accq: f64 = conv_f32[cq * 4 + 3] * qkv_ref[cq];
-+            var acck: f64 = conv_f32[ck2 * 4 + 3] * qkv_ref[ck2];
-+            var accv: f64 = conv_f32[cv2 * 4 + 3] * qkv_ref[cv2];
++            const accq: f64 = conv_f32[cq * 4 + 3] * qkv_ref[cq];
++            const acck: f64 = conv_f32[ck2 * 4 + 3] * qkv_ref[ck2];
++            const accv: f64 = conv_f32[cv2 * 4 + 3] * qkv_ref[cv2];
 +            // SiLU then the bf16 round (the kernel's act)
 +            q_v[i] = q_silu(accq);
 +            k_v[i] = q_silu(acck);
