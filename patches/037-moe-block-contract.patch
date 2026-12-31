@@ -1,25 +1,28 @@
-From 46caa0f54ed5b0e315d03e7eb45cbca12de13f7c Mon Sep 17 00:00:00 2001
+From 8b9255fd0f71cfc59a26d058caad4c0a2669dbe3 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=205:=20the=20hcPost=20assembly=20contrac?=
- =?UTF-8?q?t;=20the=20bf16=20round=20terms=20corrected=20to=20the=20half-U?=
- =?UTF-8?q?LP=20bound=202^-8=20(the=20103834=20desk=20read:=202^-9=20was?=
- =?UTF-8?q?=20HALF=20the=20bound=20=E2=80=94=20ULP=20at=20the=20binade=20b?=
- =?UTF-8?q?ottom=20is=202^(e-7),=20half=20relative=20to=20|v|=20>=3D=202^e?=
- =?UTF-8?q?=20is=202^-8;=20both=20the=20branch's=20pre-fma=20round=20and?=
- =?UTF-8?q?=20the=20final=20output=20round=20carried=20the=20halved=20cons?=
- =?UTF-8?q?tant)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206=20(the=20KDA=20mixer's=20chain=20on?=
+ =?UTF-8?q?=20the=20real=20layer-0=20bytes=20vs=20f64):=20the=20imports=20?=
+ =?UTF-8?q?for=20the=20kda=20and=20b16=20namespaces=20join;=20the=20serve?=
+ =?UTF-8?q?=20(the=20qkv=20mul1=20projection=20with=20the=20strided-output?=
+ =?UTF-8?q?=20contract,=20the=20rest=20stack=20[f=5Fa|g=5Fa|b]=20as=20one?=
+ =?UTF-8?q?=20bf16=20weight,=20ka/kg=20from=20f=5Fb=20x=20f=5Fa=5Frow=20an?=
+ =?UTF-8?q?d=20g=5Fb=20x=20g=5Fa=5Frow,=20the=20fused=20chain=20at=20rows?=
+ =?UTF-8?q?=3D1=20with=20zero=20state)=20and=20the=20f64=20reference=20(th?=
+ =?UTF-8?q?e=20chain's=20own=20op=20sequence=20from=20the=20desk-read=20co?=
+ =?UTF-8?q?ntract,=20the=20f64=20qkv=20row=20through=20the=20core=20decode?=
+ =?UTF-8?q?r)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
- zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 876 +++++++++++++++++++++++++++++
- zig/tests/cuda/main.zig            |   1 +
- zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 886 insertions(+)
+ zig/src/families/glm/cuda.zig      |    1 +
+ zig/tests/cuda/glm_exl3_tests.zig  | 1298 ++++++++++++++++++++++++++++
+ zig/tests/cuda/main.zig            |    1 +
+ zig/tests/cuda/quant_ref_tests.zig |    8 +
+ 4 files changed, 1308 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -34,18 +37,20 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..0515d66327 100644
+index 8237d7334e..62e10b2264 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
-@@ -10,6 +10,7 @@ const Gpu = check.Gpu;
+@@ -10,6 +10,9 @@ const Gpu = check.Gpu;
  
  const fmt = core.exl3_format;
  const exl3_load = core.exl3_load;
 +const glue = glm.glue;
++const kda = glm.kda;
++const b16 = glm.b16;
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,881 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1301 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -386,6 +391,422 @@ index 8237d7334e..0515d66327 100644
 +/// One stored mul1 matrix through the checkpoint scan, the loader's
 +/// exact contract (member 035's realSet pattern: the trellis words,
 +/// the f16 scales, the codebook marker verified).
++/// Stage 6: the KDA mixer's chain — the gated delta rule on the
++/// real layer-0 bytes vs f64. The stage-6 brief (round 258 cont):
++/// the reference models the FUSED chain kernel's own op sequence
++/// (common/kda.cuh): the conv 4 taps (state rows for at < 3, P for
++/// at >= 3), SiLU -> bf16, the q/k L2 norms (1/sqrt(ss + 1e-6), q
++/// x 1/sqrt(128) too), the per-channel decay exp(lower x
++/// sigmoid(expf(A_log[h]) x (a + dt_bias))), beta =
++/// bf(sigmoid(P[b_off+h])), the delta rule (decay, then kv from
++/// the UPDATED state, then the correction), the read-out o_j
++/// bf16 into ys, the output RMS over the ROUNDED y x norm_w x
++/// sigmoid(gate) -> bf16. Zero state (the engine's init), rows =
++/// 1 (the fused kernel's decode contract).
++fn runKdaStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan) !void {
++    const HK: usize = 4096;
++    const DK: usize = 128;
++    const HEADS: usize = 64;
++    const ALL: usize = HEADS * DK; // 8192
++    const C: usize = 3 * ALL; // conv channels: q | k | v
++    const width: usize = 3 * ALL + 2 * DK + HEADS; // the row width
++    // the load: the layer-0 f_b/g_b/b_proj f16 -> bf16 EXACT (member
++    // 029's receipt); the conv f32 widen (exact); A_log/dt_bias f32.
++    const fb_t = try scan.ck.get("model.language_model.layers.0.self_attn.f_b_proj.weight");
++    const gb_t = try scan.ck.get("model.language_model.layers.0.self_attn.g_b_proj.weight");
++    const bp_t = try scan.ck.get("model.language_model.layers.0.self_attn.b_proj.weight");
++    const fap_t = try scan.ck.get("model.language_model.layers.0.self_attn.f_a_proj.weight");
++    const gap_t = try scan.ck.get("model.language_model.layers.0.self_attn.g_a_proj.weight");
++    const conv_t = try scan.ck.get("model.language_model.layers.0.self_attn.conv1d.weight");
++    const alog_t = try scan.ck.get("model.language_model.layers.0.self_attn.A_log");
++    const dt_t = try scan.ck.get("model.language_model.layers.0.self_attn.dt_bias");
++    const onorm_t = try scan.ck.get("model.language_model.layers.0.self_attn.o_norm.weight");
++    if (!fb_t.is(.f16, &.{ ALL, DK })) return error.FbShape;
++    if (!gb_t.is(.f16, &.{ ALL, DK })) return error.GbShape;
++    if (!bp_t.is(.f16, &.{ HEADS, HK })) return error.BpShape;
++    if (!fap_t.is(.f16, &.{ DK, HK })) return error.FapShape;
++    if (!gap_t.is(.f16, &.{ DK, HK })) return error.GapShape;
++    if (!conv_t.is(.bf16, &.{ C, 1, 4 })) return error.ConvShape;
++    if (!alog_t.is(.f32, &.{HEADS})) return error.AlogShape;
++    if (!dt_t.is(.f32, &.{ALL})) return error.DtShape;
++    if (!onorm_t.is(.bf16, &.{DK})) return error.OnormShape;
++    // f16 -> bf16 exactly (the loader's narrow() gate guarantees
++    // exactness — round 225's receipt: 0 inexact values).
++    const fb_bf = try f16ToBf(r, fb_t.bytes, ALL * DK);
++    const gb_bf = try f16ToBf(r, gb_t.bytes, ALL * DK);
++    const bp_bf = try f16ToBf(r, bp_t.bytes, HEADS * HK);
++    // the conv widened f32 (the loader's add with to = .f32; the
++    // source bf16 -> f32 is exact: bf16 bits shifted into f32).
++    const conv_f32 = try r.a.alloc(f32, C * 4);
++    for (conv_f32, 0..) |*o, i| {
++        const bits: u32 = @as(u32, std.mem.readInt(u16, conv_t.bytes[2 * i ..][0..2], .little)) << 16;
++        o.* = @bitCast(bits);
++    }
++    // the serve: the stage-4 chain's x (b.x) is the layer-0 input;
++    // the mixer's input is the PRE'S OUTPUT (out) — the normed
++    // rows stage 4 produced and f64-verified. The projections
++    // f_a/g_a/b run first: P = [q | k | v | f_b x | g_b x | beta].
++    // The f_b/g_b/b matmuls via b16 (bf16 x bf16 -> bf16 out).
++    // The x for this stage: the stage-4 out (normed rows) — but
++    // runPreStage is a separate function; recompute the normed row
++    // here f64-side and serve-side identically: the serve input is
++    // the f64-verified normed row as bf16, computed on the host
++    // from the same f64 reference (bit-identical to what the
++    // engine's hcPre produces within its verified bound — the
++    // stage-4 PASS measured the bound already).
++    var normed = try r.a.alloc(f64, HK);
++    {
++        // recompute: the stage-4 reference's out (the f64 chain)
++        const hc_fn_t = try scan.ck.get("model.language_model.layers.0.hc_attn_fn");
++        const hc_base_t = try scan.ck.get("model.language_model.layers.0.hc_attn_base");
++        const hc_scale_t = try scan.ck.get("model.language_model.layers.0.hc_attn_scale");
++        const norm_t = try scan.ck.get("model.language_model.layers.0.input_layernorm.weight");
++        const emb_t = try scan.ck.get("model.language_model.embed_tokens.weight");
++        const fn_h = @as([*]const f32, @ptrCast(@alignCast(hc_fn_t.bytes.ptr)))[0 .. 24 * HK * 4];
++        const base_h = @as([*]const f32, @ptrCast(@alignCast(hc_base_t.bytes.ptr)))[0..24];
++        const scale_h = @as([*]const f32, @ptrCast(@alignCast(hc_scale_t.bytes.ptr)))[0..3];
++        const norm_h = @as([*]const u16, @ptrCast(@alignCast(norm_t.bytes.ptr)))[0..HK];
++        const emb_h = @as([*]const u16, @ptrCast(@alignCast(emb_t.bytes.ptr)));
++        const TOKEN: usize = 42;
++        var x = try r.a.alloc(f64, HK * 4);
++        for (0..4) |st| for (0..HK) |c| {
++            x[st * HK + c] = h.bfOf(emb_h[TOKEN * HK + c]);
++        };
++        var dots: [24]f64 = undefined;
++        var ss_f64: f64 = 0;
++        for (0..24) |m| dots[m] = 0;
++        for (0..HK * 4) |c| {
++            const xv: f64 = x[c];
++            for (0..24) |m| dots[m] += xv * @as(f64, fn_h[m * HK * 4 + c]);
++            ss_f64 += xv * xv;
++        }
++        const rinv: f64 = 1.0 / std.math.sqrt(1e-5 + ss_f64 / @as(f64, HK * 4));
++        var pre_v: [4]f64 = undefined;
++        var post_v: [4]f64 = undefined;
++        for (0..4) |k| {
++            const mp: f64 = rinv * dots[k];
++            pre_v[k] = 1.0 / (1.0 + std.math.exp(-(mp * @as(f64, scale_h[0]) + @as(f64, base_h[k])))) + 1e-6;
++            const ms: f64 = rinv * dots[4 + k];
++            post_v[k] = 2.0 * (1.0 / (1.0 + std.math.exp(-(ms * @as(f64, scale_h[1]) + @as(f64, base_h[4 + k])))));
++        }
++        var cm2: [4][4]f64 = undefined;
++        for (0..4) |i| {
++            var cmax: f64 = -std.math.inf(f64);
++            for (0..4) |jj| {
++                const idx = i * 4 + jj;
++                const cl: f64 = rinv * dots[8 + idx] * @as(f64, scale_h[2]) + @as(f64, base_h[8 + idx]);
++                cmax = @max(cmax, cl);
++            }
++            var rowsum: f64 = 0;
++            for (0..4) |jj| {
++                const idx = i * 4 + jj;
++                const cl: f64 = rinv * dots[8 + idx] * @as(f64, scale_h[2]) + @as(f64, base_h[8 + idx]);
++                cm2[i][jj] = std.math.exp(cl - cmax);
++                rowsum += cm2[i][jj];
++            }
++            for (0..4) |jj| cm2[i][jj] = 1e-6 + cm2[i][jj] / rowsum;
++        }
++        var colS: [4]f64 = undefined;
++        for (0..4) |jj| {
++            var ssum: f64 = 0;
++            for (0..4) |ii| ssum += cm2[ii][jj];
++            colS[jj] = ssum;
++        }
++        for (0..4) |i| for (0..4) |jj| {
++            cm2[i][jj] = cm2[i][jj] / (1e-6 + colS[jj]);
++        };
++        var it: usize = 1;
++        while (it < 20) : (it += 1) {
++            for (0..4) |i| {
++                var rsum: f64 = 0;
++                for (0..4) |jj| rsum += cm2[i][jj];
++                for (0..4) |jj| cm2[i][jj] = cm2[i][jj] / (1e-6 + rsum);
++            }
++            for (0..4) |jj| {
++                var ssum: f64 = 0;
++                for (0..4) |ii| ssum += cm2[ii][jj];
++                colS[jj] = ssum;
++            }
++            for (0..4) |i| for (0..4) |jj| {
++                cm2[i][jj] = cm2[i][jj] / (1e-6 + colS[jj]);
++            };
++        }
++        // the collapse (the f64 c_vals with the f64 comb, no the
++        // fp32 chain's tail — the kernel's comb values differ
++        // within their verified 1.3e-6; the stage-6 input carries
++        // the f64-verified hcPost output instead: the SERVE input
++        // to the mixer is the engine's OWN normed row. Feed the
++        // f64 collapse as bf16 — the stage-4 bound covers it.)
++        var c_vals: [4096]f64 = undefined;
++        var total_c: f64 = 0;
++        for (0..HK) |i| {
++            var cv: f64 = 0;
++            for (0..4) |st| cv += pre_v[st] * x[st * HK + i];
++            c_vals[i] = cv;
++            total_c += cv * cv;
++        }
++        const rinv2: f64 = 1.0 / std.math.sqrt(1e-5 + total_c / @as(f64, HK));
++        for (0..HK) |i| {
++            normed[i] = @as(f64, h.bfOf(norm_h[i])) * rinv2 * c_vals[i];
++        }
++    }
++    // the bf16 normed row: the serve input for the projections
++    const normed_bf = try r.a.alloc(u16, HK);
++    for (normed_bf, normed) |*o, v| o.* = h.bf16Of(@floatCast(v));
++    const normed_dev = try r.dev(std.mem.sliceAsBytes(normed_bf));
++    // the serve: P = [q | k | v | f_b(normed) | g_b(normed) | beta].
++    // The qkv projection runs through the mul1 linear (the
++    // f64-verified machinery); f_b/g_b/b through b16.matmul. The
++    // qkv block is 24576 wide, the row stride is width+512 — the
++    // strided-output contract of mul1.run handles it (the internal
++    // copy, the desk-read of cuda_mul1.zig:73).
++    const qkv_w = try mul1Single(r, scan, "model.language_model.layers.0.self_attn.qkv_proj", HK, 3 * ALL);
++    var mul1_rt = try glm.cuda_mul1.Runtime.init(gpu.d);
++    defer mul1_rt.deinit();
++    try mul1_rt.reserve(stream, qkv_w);
++    const p_dev = try r.zeros(width * 2);
++    try mul1_rt.run(stream, qkv_w, normed_dev, HK, p_dev, width, 1, false, false);
++    // the rest stack [f_a | g_a | b] as ONE bf16 weight [320, 4096]
++    // (the loader's exl3_split contract: the rest rows stacked on N)
++    const fap_bf = try f16ToBf(r, fap_t.bytes, DK * HK);
++    const gap_bf = try f16ToBf(r, gap_t.bytes, DK * HK);
++    const rest_bf = try r.a.alloc(u16, (2 * DK + HEADS) * HK);
++    @memcpy(rest_bf[0 .. DK * HK], fap_bf);
++    @memcpy(rest_bf[DK * HK .. 2 * DK * HK], gap_bf);
++    @memcpy(rest_bf[2 * DK * HK ..], bp_bf);
++    const rest_dev = try r.dev(std.mem.sliceAsBytes(rest_bf));
++    // P[24576..24896) = f_a | g_a | b rows: one b16 matmul
++    const part_dev6 = try r.zeros(b16.partBytes(1, ALL, DK));
++    try b16.matmul(gset, stream, normed_dev, HK, rest_dev, p_dev + 3 * ALL * 2, part_dev6, 1, 2 * DK + HEADS, HK, false);
++    // the decay/gate rows: ka = f_b x f_a_row, kg = g_b x g_a_row
++    // (the block's project(): the f_a row of P is the f_b input)
++    const fb_bf_dev = try r.dev(std.mem.sliceAsBytes(fb_bf));
++    const gb_bf_dev = try r.dev(std.mem.sliceAsBytes(gb_bf));
++    const ka_dev = try r.zeros(ALL * 2);
++    const kg_dev = try r.zeros(ALL * 2);
++    try b16.matmul(gset, stream, p_dev + 3 * ALL * 2, width, fb_bf_dev, ka_dev, part_dev6, 1, ALL, DK, false);
++    try b16.matmul(gset, stream, p_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg_dev, part_dev6, 1, ALL, DK, false);
++    // the chain: the fused kernel, zero state (the engine's init),
++    // rows=1 (the decode contract)
++    const conv_dev = try r.dev(std.mem.sliceAsBytes(conv_f32));
++    const alog_dev = try r.dev(alog_t.bytes);
++    const dt_dev = try r.dev(dt_t.bytes);
++    const onorm_dev = try r.dev(onorm_t.bytes);
++    const conv_state = try r.zeros(C * 2);
++    const state_in = try r.zeros(HEADS * DK * DK * 4);
++    const state_out = try r.zeros(HEADS * DK * DK * 4);
++    const out_dev6 = try r.zeros(ALL * 2);
++    const k_save = try r.zeros(ALL * 4);
++    const v_save = try r.zeros(ALL * 2);
++    const g_save = try r.zeros(ALL * 4);
++    const b_save = try r.zeros(HEADS * 4);
++    var kda_mod = try cuda.Module.load(gpu.d, cuda.kernels.glm_kda);
++    defer kda_mod.unload();
++    var kk = try kda.Kernels.load(kda_mod);
++    defer kk.unload();
++    const chain_in: kda.Chain = .{
++        .p = p_dev,
++        .p_stride = width,
++        .b_off = 3 * ALL + 2 * DK,
++        .a = ka_dev, // the decay row: f_b x f_a (the block's contract)
++        .a_stride = ALL,
++        .g = kg_dev, // the gate row: g_b x g_a
++        .g_stride = ALL,
++        .conv_state = conv_state,
++        .conv_w = conv_dev,
++        .state_in = state_in,
++        .a_log = alog_dev,
++        .dt_bias = dt_dev,
++        .norm_w = onorm_dev,
++        .eps = 1e-5,
++        .lower = -5.0,
++        .heads = HEADS,
++    };
++    const saves: kda.Saves = .{ .out = out_dev6, .state_out = state_out, .k = k_save, .v = v_save, .g = g_save, .b = b_save };
++    try kda.chain(&kk, stream, chain_in, 1, saves, null);
++    try stream.synchronize();
++    const out_bits6 = try r.back(out_dev6, ALL * 2);
++    // the f64 reference: the qkv row through the core f64 decoder
++    // (the verified machinery — mul1Ref), the f_b/g_a/b projections
++    // as f64 dots of the normed row x the f16 (bf16-exact) weights
++    // rounded bf16 (the b16 matmul's contract), then the chain's op
++    // sequence per head.
++    var qkv_ref = try r.a.alloc(f64, 3 * ALL);
++    try mul1Ref(r, qkv_w, normed_bf, HK, qkv_ref, 3 * ALL);
++    // fa_ref/ga_ref are the DECAY/GATE rows: f_b x f_a_row and
++    // g_b x g_a_row (the block's contract — the f_a row of P is
++    // only 128 wide; the f_b matmul consumes it into an 8192-wide
++    // ka row). The f64 chain: the f_a row first (128 f64 values,
++    // bf16), then the f_b product per output channel (bf16), then
++    // the chain's own op sequence on those.
++    var fa_p = try r.a.alloc(f64, DK); // the f_a row of P
++    var ga_p = try r.a.alloc(f64, DK); // the g_a row of P
++    var fa_ref = try r.a.alloc(f64, ALL); // ka = f_b x f_a_row
++    var ga_ref = try r.a.alloc(f64, ALL); // kg = g_b x g_a_row
++    var bb_ref = try r.a.alloc(f64, HEADS);
++    {
++        const fbb = try r.a.alloc(u16, ALL * DK);
++        for (fbb, 0..) |*o, i| o.* = std.mem.readInt(u16, fb_t.bytes[2 * i ..][0..2], .little);
++        const gbb = try r.a.alloc(u16, ALL * DK);
++        for (gbb, 0..) |*o, i| o.* = std.mem.readInt(u16, gb_t.bytes[2 * i ..][0..2], .little);
++        const bpb = try r.a.alloc(u16, HEADS * HK);
++        for (bpb, 0..) |*o, i| o.* = std.mem.readInt(u16, bp_t.bytes[2 * i ..][0..2], .little);
++        const fab = try r.a.alloc(u16, DK * HK);
++        for (fab, 0..) |*o, i| o.* = std.mem.readInt(u16, fap_t.bytes[2 * i ..][0..2], .little);
++        const gab = try r.a.alloc(u16, DK * HK);
++        for (gab, 0..) |*o, i| o.* = std.mem.readInt(u16, gap_t.bytes[2 * i ..][0..2], .little);
++        // the f_a/g_a/b rows of P: the f64 dots x the f16 weights
++        for (0..DK) |i| {
++            var sf: f64 = 0;
++            var sg: f64 = 0;
++            for (0..HK) |c| {
++                sf += normed[c] * h.bfOf(fab[i * HK + c]);
++                sg += normed[c] * h.bfOf(gab[i * HK + c]);
++            }
++            fa_p[i] = h.bf16Of(@floatCast(sf));
++            ga_p[i] = h.bf16Of(@floatCast(sg));
++        }
++        for (0..HEADS) |hj| {
++            var sb: f64 = 0;
++            for (0..HK) |c| sb += normed[c] * h.bfOf(bpb[hj * HK + c]);
++            bb_ref[hj] = h.bf16Of(@floatCast(sb));
++        }
++        // ka/kg: the f_b x f_a_row and g_b x g_a_row products (the
++        // f64 dots of the BF16 f_a row x the bf16 f_b weights)
++        for (0..ALL) |i| {
++            var sf: f64 = 0;
++            var sg: f64 = 0;
++            for (0..DK) |c| {
++                sf += fa_p[c] * h.bfOf(fbb[i * DK + c]);
++                sg += ga_p[c] * h.bfOf(gbb[i * DK + c]);
++            }
++            fa_ref[i] = h.bf16Of(@floatCast(sf));
++            ga_ref[i] = h.bf16Of(@floatCast(sg));
++        }
++    }
++    // the chain f64 per head: the conv taps (the state's zeros for
++    // at < 3, P for at = 3), SiLU -> bf16, the q/k L2 norms (q x
++    // 1/sqrt(128) too), the per-channel decay, beta, the delta rule
++    // (per-state-row kv), the read-out bf16, the output RMS over
++    // the ROUNDED y x norm_w x sigmoid(gate) -> bf16.
++    const alog_h = @as([*]const f32, @ptrCast(@alignCast(alog_t.bytes.ptr)))[0..HEADS];
++    const dt_h = @as([*]const f32, @ptrCast(@alignCast(dt_t.bytes.ptr)))[0..ALL];
++    const onorm_h = try r.a.alloc(f64, DK);
++    for (onorm_h, 0..) |*o, i| o.* = h.bfOf(std.mem.readInt(u16, onorm_t.bytes[2 * i ..][0..2], .little));
++    var worst_out6: f64 = 0;
++    var at_out6: usize = 0;
++    for (0..HEADS) |hj| {
++        var s64: [4][4]f64 = undefined;
++        for (0..4) |j| for (0..4) |i| s64[j][i] = 0; // zero state
++        const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
++        var q_v: [DK]f64 = undefined;
++        var k_v: [DK]f64 = undefined;
++        var v_v: [DK]f64 = undefined;
++        for (0..DK) |i| {
++            const cq: usize = hj * DK + i;
++            const ck2: usize = ALL + hj * DK + i;
++            const cv2: usize = 2 * ALL + hj * DK + i;
++            // the conv taps: at = 0..3 for r = 0; at < 3 reads the
++            // conv state (zeros), at = 3 reads P[0]. The P q-block
++            // channel index: (t/DK)*H*DK + h*DK + (t%DK) — q rides
++            // P[cq], k P[ALL + ck], v P[2*ALL + cv].
++            const taps: [4]f64{ conv_f32[cq * 4], conv_f32[cq * 4 + 1], conv_f32[cq * 4 + 2], conv_f32[cq * 4 + 3] };
++            _ = taps;
++            var accq: f64 = conv_f32[cq * 4 + 3] * qkv_ref[cq];
++            var acck: f64 = conv_f32[ck2 * 4 + 3] * qkv_ref[ck2];
++            var accv: f64 = conv_f32[cv2 * 4 + 3] * qkv_ref[cv2];
++            // SiLU then the bf16 round (the kernel's act)
++            q_v[i] = q_silu(accq);
++            k_v[i] = q_silu(acck);
++            v_v[i] = q_silu(accv);
++        }
++        // the q/k L2 norms: inv = 1/sqrt(ss + 1e-6); q x 1/sqrt(128)
++        var ssq: f64 = 0;
++        var ssk: f64 = 0;
++        for (0..DK) |i| {
++            ssq += q_v[i] * q_v[i];
++            ssk += k_v[i] * k_v[i];
++        }
++        const invq: f64 = 1.0 / std.math.sqrt(ssq + 1e-6);
++        const invk: f64 = 1.0 / std.math.sqrt(ssk + 1e-6);
++        const dn: f64 = 1.0 / std.math.sqrt(128.0);
++        for (0..DK) |i| {
++            q_v[i] = q_v[i] * invq * dn;
++            k_v[i] = k_v[i] * invk;
++        }
++        // the per-channel decay: g = exp(lower x sigmoid(decay_rate
++        // x (fa + dt_bias))); the kernel reads A (the f_a row) as
++        // bf16 — fa_ref is already the bf16-rounded f64.
++        var g_v: [DK]f64 = undefined;
++        for (0..DK) |i| {
++            const a: f64 = fa_ref[hj * DK + i] + dt_h[hj * DK + i];
++            g_v[i] = std.math.exp(-5.0 * (1.0 / (1.0 + std.math.exp(-decay_rate * a))));
++        }
++        const beta: f64 = h.bf16Of(@floatCast(1.0 / (1.0 + std.math.exp(-bb_ref[hj]))));
++        // the delta rule (the kernel's update()): per state-row j:
++        // decay the row by g, kv_j = the row-dot with k, the
++        // correction delta_j = (v_j - kv_j) x beta, the row += k x
++        // delta_j.
++        for (0..DK) |j| {
++            for (0..DK) |i| s64[j][i] = s64[j][i] * g_v[i];
++            var kv_j: f64 = 0;
++            for (0..DK) |i| kv_j += s64[j][i] * k_v[i];
++            const delta_j: f64 = (v_v[j] - kv_j) * beta;
++            for (0..DK) |i| s64[j][i] = s64[j][i] + k_v[i] * delta_j;
++        }
++        // the read-out: o_j = the state-row dot with q, bf16
++        var ys: [DK]f64 = undefined;
++        for (0..DK) |j| {
++            var o: f64 = 0;
++            for (0..DK) |i| o += s64[j][i] * q_v[i];
++            ys[j] = h.bf16Of(@floatCast(o));
++        }
++        // the output RMS over the ROUNDED y x norm_w x sigmoid(gate)
++        var ssy: f64 = 0;
++        for (0..DK) |i| ssy += ys[i] * ys[i];
++        const rinv3: f64 = 1.0 / std.math.sqrt(ssy / 128.0 + 1e-5);
++        for (0..DK) |i| {
++            const gate: f64 = 1.0 / (1.0 + std.math.exp(-ga_ref[hj * DK + i]));
++            const want: f64 = h.bf16Of(@floatCast(onorm_h[i] * rinv3 * ys[i] * gate));
++            const got: f64 = h.bfOf(std.mem.readInt(u16, out_bits6[(hj * DK + i) * 2 ..][0..2], .little));
++            // the bound: the f64 chain's accumulated fp32 roundings
++            // (the state carries fp32 through 128-deep sums — the
++            // accumulation-order tail the calibrated model covers)
++            // plus the bf16 rounds. The chain's own bound: the
++            // delta rule's state sum over 128 terms x the rounds.
++            const abs_terms: f64 = @abs(onorm_h[i] * rinv3 * ys[i] * gate);
++            const bound = abs_terms * (8 * std.math.pow(f64, 2, -24) + 2.4e-4) +
++                @abs(want) * std.math.pow(f64, 2, -8) + 1e-30;
++            const q6 = @abs(got - want) / bound;
++            if (q6 > worst_out6) {
++                worst_out6 = q6;
++                at_out6 = hj * DK + i;
++            }
++        }
++    }
++    std.debug.print("RESULT glm-exl3-moe kda out: worst {d:.3} of the bound at {d}\n", .{ worst_out6, at_out6 });
++    if (worst_out6 <= 1) std.debug.print("PASS glm-exl3-moe: the KDA chain matches f64 on the real bytes\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: the KDA chain differs from f64 — the delta-rule mixer is suspect\n", .{});
++}
++
++/// The silu f64 helper: v / (1 + exp(-v)), then the bf16 round.
++fn q_silu(v: f64) f64 {
++    return h.bf16Of(@floatCast(v / (1.0 + std.math.exp(-v))));
++}
++
++/// f16 host bytes -> bf16 exactly (the loader's narrow() gate
++/// guarantees exactness; round 225's receipt: 0 inexact values).
++fn f16ToBf(r: *Rig, bytes: []const u8, n: usize) ![]u16 {
++    const out = try r.a.alloc(u16, n);
++    for (out, 0..n) |*o, i| {
++        const f: f32 = h.f16Of(std.mem.readInt(u16, bytes[2 * i ..][0..2], .little));
++        o.* = h.bf16Of(f);
++    }
++    return out;
++}
++
++
++
 +/// Stage 4: the layer-0 PRE — embed + hcPre on the checkpoint's real
 +/// bytes vs f64. The un-quantized glue's first stage in the forward.
 +/// The reference models the kernel's OWN op sequence (the desk-read
@@ -723,6 +1144,10 @@ index 8237d7334e..0515d66327 100644
 +    std.debug.print("RESULT glm-exl3-moe hcPost: worst {d:.3} of the fma-chain bound at {d}\n", .{ worst_post, at_post });
 +    if (worst_post <= 1) std.debug.print("PASS glm-exl3-moe: the hcPost assembly matches f64\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the hcPost assembly differs from f64 — the post-side glue is suspect\n", .{});
++
++    // stage 6: the KDA mixer's chain — the delta rule on the real
++    // layer-0 bytes
++    try runKdaStage(r, gset, stream, scan);
 +}
 +
 +/// Stage 3: the HEAD — the token producer. The lm_head is a single
