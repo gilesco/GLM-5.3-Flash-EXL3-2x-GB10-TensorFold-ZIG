@@ -1,22 +1,28 @@
-From ee576cbde18543643a414f451c7090aff02a5467 Mon Sep 17 00:00:00 2001
+From a060583b7a6e86ccee3bd9288d138541df5478b9 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=204:=20the=20layer-0=20pre=20on=20the=20?=
- =?UTF-8?q?real=20bytes=20vs=20f64;=20the=20fn-conversion=20loop=20derefs?=
- =?UTF-8?q?=20its=20value=20(the=20062456=20void:=20for=20over=20a=20many-?=
- =?UTF-8?q?item=20pointer=20yields=20VALUES=20=E2=80=94=20v=20not=20v.*);?=
- =?UTF-8?q?=20the=20loader's=20toBf16=20rounding=20unchanged?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=205:=20the=20hcPost=20assembly=20contrac?=
+ =?UTF-8?q?t=20(the=20post-side=20un-quantized=20glue)=20=E2=80=94=20the?=
+ =?UTF-8?q?=20kernel's=20own=20fma=20order=20from=20the=20desk-read=20cont?=
+ =?UTF-8?q?ract=20(x1*c1=20first,=20then=20x0*c0,=20x2*c2,=20x3*c3,=20rbf(?=
+ =?UTF-8?q?branch)*p=20last;=20the=20branch=20bf16-rounded=20BEFORE=20its?=
+ =?UTF-8?q?=20fma),=20a=20synthetic=20fp32=20gathered=20branch=20at=20the?=
+ =?UTF-8?q?=20mixer's=20output=20scale,=20the=20f64=20reference=20with=20t?=
+ =?UTF-8?q?he=20branch's=20rbf=20modeled=20exactly=20and=20the=206-roundin?=
+ =?UTF-8?q?g=20fma-chain=20bound=20plus=20the=20final=20bf16=20round;=20re?=
+ =?UTF-8?q?uses=20stage=204's=20serve=20outputs=20(the=20normed=20rows,=20?=
+ =?UTF-8?q?post,=20comb)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 786 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 856 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 796 insertions(+)
+ 4 files changed, 866 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +37,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..c948d3d79f 100644
+index 8237d7334e..03c0e3bbb7 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -42,7 +48,7 @@ index 8237d7334e..c948d3d79f 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,791 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,861 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -630,6 +636,76 @@ index 8237d7334e..c948d3d79f 100644
 +    const ok = worst_dot <= 1 and worst_out <= 1 and worst_xs <= 1 and worst_pc <= 1;
 +    if (ok) std.debug.print("PASS glm-exl3-moe: the layer-0 pre (embed + hc) matches f64 on the real bytes\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the layer-0 pre differs from f64 — the un-quantized glue is suspect\n", .{});
++
++    // STAGE 5: the hcPost — the post-side assembly, reusing this
++    // stage's serve outputs (out/normed rows, post, comb) and a
++    // SYNTHETIC gathered branch (fp32). The kernel's own contract
++    // (glm_post.cuh's hc_post_tail, desk-read): xout[s][i] =
++    // bf16(fma chain: x1*c1 first, then +x0*c0, +x2*c2, +x3*c3,
++    // +rbf(branch)*p) — the branch bf16-rounded BEFORE its fma.
++    const g_dev = try blk: {
++        // the synthetic branch: deterministic pseudo-random f32 in
++        // +-0.05 (the mixer's output scale), fp32 gathered bytes.
++        var seed: u32 = 0x9e3779b9;
++        const g_h = try r.a.alloc(f32, WIDE);
++        for (g_h) |*v| {
++            seed = seed *% 1664525 +% 1013904223;
++            v.* = @as(f32, @floatFromInt(@as(i32, @bitCast(seed >> 8)))) / @as(f32, @floatFromInt(1 << 23)) * 0.05;
++        }
++        break :blk try r.dev(std.mem.sliceAsBytes(g_h));
++    };
++    const xout_dev = try r.zeros(WIDE * 2);
++    try glue.hcPost(gset, stream, x_dev, xout_dev, g_dev, post_dev, comb_dev, 1, HK, S, 1);
++    try stream.synchronize();
++    const xout_bits = try r.back(xout_dev, WIDE * 2);
++    // the reference re-derives the branch values from the same LCG
++    // (no device round-trip needed)
++    var seed: u32 = 0x9e3779b9;
++    const g_ref = try r.a.alloc(f64, WIDE);
++    for (g_ref) |*v| {
++        seed = seed *% 1664525 +% 1013904223;
++        const fv: f32 = @as(f32, @floatFromInt(@as(i32, @bitCast(seed >> 8)))) / @as(f32, @floatFromInt(1 << 23)) * 0.05;
++        // rbf: the bf16 round-to-nearest-even of the f32 value (the
++        // kernel's rbf on the branch — modeled exactly)
++        const gu: u32 = @bitCast(fv);
++        const gbf: u16 = if (std.math.isNan(fv)) @as(u16, @truncate((gu >> 16) | 0x40)) else @as(u16, @truncate((gu +% 0x7fff +% ((gu >> 16) & 1)) >> 16));
++        v.* = @as(f64, @as(f32, @bitCast(@as(u32, gbf) << 16)));
++    }
++    // the f64 reference: the kernel's fma order, the branch's rbf
++    // modeled exactly (bf16 round-to-nearest-even of the f32 value).
++    var worst_post: f64 = 0;
++    var at_post: usize = 0;
++    for (0..HK) |i| {
++        // rbf(branch): the bf16 round of the fp32 value
++        const branch: f64 = g_ref[i];
++        for (0..S) |s| {
++            const ps: f64 = post_v[s];
++            // the fma chain: m = x1*c1; fma x0*c0; fma x2*c2; fma
++            // x3*c3; fma rbf(branch)*p — the f64 sum with the
++            // order's bound (5 fp32 roundings <= 5*2^-24 relative
++            // on the terms' sum, plus the final bf16 round 2^-9).
++            var m: f64 = x[1 * HK + i] * comb_v[s * 4 + 1];
++            m += x[0 * HK + i] * comb_v[s * 4 + 0];
++            m += x[2 * HK + i] * comb_v[s * 4 + 2];
++            m += x[3 * HK + i] * comb_v[s * 4 + 3];
++            m += branch * ps;
++            const want: f64 = m; // then the final bf16 round
++            const got: f64 = h.bfOf(std.mem.readInt(u16, xout_bits[(s * HK + i) * 2 ..][0..2], .little));
++            var abs_terms: f64 = 0;
++            for (0..S) |tt| abs_terms += @abs(x[tt * HK + i] * comb_v[s * 4 + tt]);
++            abs_terms += @abs(branch * ps);
++            const bound = abs_terms * 6 * std.math.pow(f64, 2, -24) +
++                @abs(want) * std.math.pow(f64, 2, -9) + 1e-30;
++            const q = @abs(got - want) / bound;
++            if (q > worst_post) {
++                worst_post = q;
++                at_post = s * HK + i;
++            }
++        }
++    }
++    std.debug.print("RESULT glm-exl3-moe hcPost: worst {d:.3} of the fma-chain bound at {d}\n", .{ worst_post, at_post });
++    if (worst_post <= 1) std.debug.print("PASS glm-exl3-moe: the hcPost assembly matches f64\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: the hcPost assembly differs from f64 — the post-side glue is suspect\n", .{});
 +}
 +
 +/// Stage 3: the HEAD — the token producer. The lm_head is a single
