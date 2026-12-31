@@ -2109,7 +2109,14 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   at 0.918, the group sums at 0.222, the post/comb at 0.013;
   round 258: the hcPost assembly at 0.854 of the fma-chain
   bound with the half-ULP bf16 constant — every un-quantized
-  glue kernel of layer 0 verified on the real bytes). The
+  glue kernel of layer 0 verified on the real bytes), **and the
+  KDA chain f64-clean at 0.000 of the bound** (round 259: the
+  delta rule, the conv taps, both norms, the decay, the gate —
+  the whole state machine on the real layer-0 bytes). **Layer 0
+  is f64-verified END TO END**; the caveat: every contract ran
+  rows=1, so the multi-token interactions (the KDA state
+  propagation across rows, the conv state commit, the window
+  batching) are the remaining territory. The
   instrument history is on the record: eleven instrument voids
   closed across the hunt (the free-GPU stop, the body-hash gate,
   the pointer tables, the codebook default, the load contract,
