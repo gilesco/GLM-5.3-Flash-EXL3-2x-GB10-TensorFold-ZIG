@@ -12062,3 +12062,40 @@ THIRTEEN instrument errors in the hunt — every one mine, none
 an engine fault. The stage-4 instrument reruns with the
 corrected upload; the four verdicts are pending the rerun.
 
+
+## (round 253) THE LAYER-0 PRE IS f64-CLEAN ON THE REAL BYTES —
+## THE UN-QUANTIZED GLUE'S FIRST STAGE PASSES (campaign 20261231-
+## 070722, rc=0)
+
+**The receipt (all four stage-4 checks):**
+- Dots: 0.001 of the kernel bound (worst at mix 24 — the
+  squares column).
+- Normed rows: 0.918 of the bound (at 3890 — the intermediate-
+  round chain's tail, inside the model).
+- Group sums: 0.222. Post/comb: 0.013 of the 1e-4 chain bound.
+- **PASS: the layer-0 pre (embed + hc) matches f64 on the
+  checkpoint's real bytes.**
+
+**The exonerated territory after this round:**
+- The mul1 kernels (decode + prompt): byte-identical (239).
+- The router: f64-exact x9 (244).
+- The MoE block end to end: f64-clean within the accumulation-
+  order model (245-249).
+- The head: f64-clean, the argmax exact (250).
+- **The layer-0 pre (embed + hcPre): f64-clean (this round).**
+
+**The remaining territory:** the attention/KDA path (the mixer's
+q/k/v projections are quantized and exonerated as LINEARS, but
+the KDA state update chain is not yet checked), the hcPost (the
+post-side un-quantized glue), the layer-1+ walk, the stream
+mean, the final norm. The corruption must live in one of these.
+
+**The instrument voids in the hunt now number fifteen** (the
+scope order, the Kernels.load args, the f16 dtype, the fixture
+leaks x3, the f16Of, the bytesAsSlice, the trellis 5-bit, the
+halves convention, the wide contract, the stage-3 scope, the
+gset param, the pack prefix, the fn upload, the deref) — every
+one mine, none an engine fault. The layer-0 pre's PASS came
+after three of them in one stage (the pack prefix, the fn
+upload, the deref).
+
