@@ -12262,3 +12262,42 @@ once verified.
 each instrument needed 2-4 iterations; a rushed build burns
 windows. The build happens next sitting with this brief.
 
+
+## (round 259) THE KDA CHAIN IS f64-CLEAN — LAYER 0 IS f64-VERIFIED
+## END TO END; EVERY CONTRACT RAN rows=1 (campaign 20261231-201828,
+## rc=0)
+
+**The receipt (stage 6):**
+- The KDA chain: worst 0.000 of the bound at 0 — PASS. The
+  delta rule, the conv taps, both norms, the decay, the gate —
+  the whole state machine computes f64-correct values on the
+  real layer-0 bytes.
+- **Layer 0 is now f64-verified END TO END:** embed + hcPre
+  (253), the qkv/rest projections and the chain (this round),
+  the mixer block, the MoE ffn (245-249), the hcPost (258).
+  Every quantized path AND every un-quantized glue kernel of
+  layer 0 — clean.
+
+**The structural observation: every contract so far ran
+rows=1.** The user's symptom is a MULTI-TOKEN generation
+("never a coherent token from token one" — a full stream). A
+single token's forward is f64-clean at every stage, so the
+corruption must appear when MULTIPLE tokens interact:
+- The KDA state propagation across rows (the delta rule's
+  state after row r feeds row r+1 — untested: my zero state
+  ran ONE row).
+- The conv state between tokens (my conv state was zeros —
+  the state COMMIT path untested).
+- The decode-window batching (the multi-row strided paths,
+  the wide=three-kernel chain at rows >= wide_rows).
+- The attention/KDA cache reads across the window.
+- The hcPost/combine across rows with the slots.
+
+**The next instrument: the chain at rows=8** — the state after
+8 rows vs f64 (the state_out check, which my rows=1 reference
+never compared), the conv state committed at the window's end,
+the same f64 machinery extended across the 8 rows. The stage-6
+reference's per-row loop generalizes directly; the new work is
+the state_out comparison and the conv state's P-vs-cs row
+mapping across the 8 rows.
+

@@ -592,3 +592,4 @@
 | [round 257] (round 257) THE HCSPOST RESIDUAL 1.707 IS THE BOUND'S HALVED | docs/LAUNCH.md | — | — |
 | [round 258] (round 258) THE HCSPOST IS f64-CLEAN — 0.854 OF THE BOUND; | docs/LAUNCH.md | — | — |
 | [(round 258 cont.) THE STAGE-6 STAGE BRIE] (round 258 cont.) THE STAGE-6 STAGE BRIEF: THE KDA MIXER'S | docs/LAUNCH.md | — | — |
+| [round 259] (round 259) THE KDA CHAIN IS f64-CLEAN — LAYER 0 IS f64-VERIFIED | docs/LAUNCH.md | — | — |
