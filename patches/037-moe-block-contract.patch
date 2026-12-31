@@ -1,11 +1,12 @@
-From 78760d450b5ff40feca628760f2783dc54880adc Mon Sep 17 00:00:00 2001
+From 0662a4ecb0fb0e22efe9e0436e71ecca126f2238 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20KDA=20mixer's=20chain=20con?=
- =?UTF-8?q?tract;=20the=20mul1=20runtime's=20driver=20from=20the=20rig=20(?=
- =?UTF-8?q?the=20165331=20void:=20runKdaStage=20has=20no=20gpu=20param=20?=
- =?UTF-8?q?=E2=80=94=20the=20Rig=20carries=20it=20as=20r.gpu)?=
+ =?UTF-8?q?tract;=20the=20kda=20module's=20load=20from=20the=20rig's=20dri?=
+ =?UTF-8?q?ver=20too=20(the=20173828=20void:=20the=20same=20scope=20class?=
+ =?UTF-8?q?=20as=20165331=20=E2=80=94=20the=20kda=20Module.load=20took=20g?=
+ =?UTF-8?q?pu.d;=20the=20rig=20carries=20it)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -30,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..c8e96805a9 100644
+index 8237d7334e..1140ebe477 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -593,7 +594,7 @@ index 8237d7334e..c8e96805a9 100644
 +    const v_save = try r.zeros(ALL * 2);
 +    const g_save = try r.zeros(ALL * 4);
 +    const b_save = try r.zeros(HEADS * 4);
-+    var kda_mod = try cuda.Module.load(gpu.d, cuda.kernels.glm_kda);
++    var kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
 +    defer kda_mod.unload();
 +    var kk = try kda.Kernels.load(kda_mod);
 +    defer kk.unload();
