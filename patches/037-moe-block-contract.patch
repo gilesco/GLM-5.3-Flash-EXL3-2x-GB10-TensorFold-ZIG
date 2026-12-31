@@ -1,22 +1,22 @@
-From 5e5abb15895c2f217ddd4d83fb1c69b8114511d7 Mon Sep 17 00:00:00 2001
+From af45cb26aa13548fd2d4d9daa3fc4e7284e0e85e Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20KDA=20mixer's=20chain=20con?=
- =?UTF-8?q?tract;=20the=20never-mutated=20locals=20consted=20(the=20185831?=
- =?UTF-8?q?=20void:=20qkv=5Fref=20and=20the=20three=20conv=20accumulators?=
- =?UTF-8?q?=20are=20single-assignment=20=E2=80=94=20var=20is=20only=20for?=
- =?UTF-8?q?=20mutation=20in=20Zig)?=
+ =?UTF-8?q?tract;=20the=20kda.Kernels=20handle=20carries=20no=20unload=20(?=
+ =?UTF-8?q?the=20193842=20void:=20the=20module=20owns=20the=20unload=20?=
+ =?UTF-8?q?=E2=80=94=20kda.Kernels=20is=20a=20plain=20function=20table,=20?=
+ =?UTF-8?q?its=20module's=20defer=20frees=20it)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1301 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1300 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1311 insertions(+)
+ 4 files changed, 1310 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..f31dac5ab0 100644
+index 8237d7334e..98c7986d4f 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -44,7 +44,7 @@ index 8237d7334e..f31dac5ab0 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1304 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1303 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -596,8 +596,7 @@ index 8237d7334e..f31dac5ab0 100644
 +    const b_save = try r.zeros(HEADS * 4);
 +    var kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
 +    defer kda_mod.unload();
-+    var kk = try kda.Kernels.load(kda_mod);
-+    defer kk.unload();
++    const kk = try kda.Kernels.load(kda_mod);
 +    const chain_in: kda.Chain = .{
 +        .p = p_dev,
 +        .p_stride = width,
