@@ -1,18 +1,12 @@
-From a060583b7a6e86ccee3bd9288d138541df5478b9 Mon Sep 17 00:00:00 2001
+From 7a53e5f2880ed09c138104433482b913acc6899f Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=205:=20the=20hcPost=20assembly=20contrac?=
- =?UTF-8?q?t=20(the=20post-side=20un-quantized=20glue)=20=E2=80=94=20the?=
- =?UTF-8?q?=20kernel's=20own=20fma=20order=20from=20the=20desk-read=20cont?=
- =?UTF-8?q?ract=20(x1*c1=20first,=20then=20x0*c0,=20x2*c2,=20x3*c3,=20rbf(?=
- =?UTF-8?q?branch)*p=20last;=20the=20branch=20bf16-rounded=20BEFORE=20its?=
- =?UTF-8?q?=20fma),=20a=20synthetic=20fp32=20gathered=20branch=20at=20the?=
- =?UTF-8?q?=20mixer's=20output=20scale,=20the=20f64=20reference=20with=20t?=
- =?UTF-8?q?he=20branch's=20rbf=20modeled=20exactly=20and=20the=206-roundin?=
- =?UTF-8?q?g=20fma-chain=20bound=20plus=20the=20final=20bf16=20round;=20re?=
- =?UTF-8?q?uses=20stage=204's=20serve=20outputs=20(the=20normed=20rows,=20?=
- =?UTF-8?q?post,=20comb)?=
+ =?UTF-8?q?t;=20the=20labeled=20block=20carries=20no=20outer=20try=20(the?=
+ =?UTF-8?q?=20075109=20void:=20try=20on=20a=20blk=20expression=20whose=20b?=
+ =?UTF-8?q?reak=20already=20carries=20the=20try=20=E2=80=94=20expected=20e?=
+ =?UTF-8?q?rror=20union=20type,=20found=20u64)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -37,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..03c0e3bbb7 100644
+index 8237d7334e..f01a20492e 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -643,7 +637,7 @@ index 8237d7334e..03c0e3bbb7 100644
 +    // (glm_post.cuh's hc_post_tail, desk-read): xout[s][i] =
 +    // bf16(fma chain: x1*c1 first, then +x0*c0, +x2*c2, +x3*c3,
 +    // +rbf(branch)*p) — the branch bf16-rounded BEFORE its fma.
-+    const g_dev = try blk: {
++    const g_dev = blk: {
 +        // the synthetic branch: deterministic pseudo-random f32 in
 +        // +-0.05 (the mixer's output scale), fp32 gathered bytes.
 +        var seed: u32 = 0x9e3779b9;
