@@ -2103,17 +2103,24 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   = want 113781, the value within a third of a bf16 ULP, the
   top-2 margin 0.0342 decisive; the earlier argmax-DIFFERS
   reading withdrawn as the reference's own rotation-order error
-  — H_K does not commute with diag(suh)). The
+  — H_K does not commute with diag(suh)), and **the layer-0
+  glue f64-clean END TO END** (round 253: the embed + hcPre —
+  the dots at 0.001 of the kernel's own bound, the normed rows
+  at 0.918, the group sums at 0.222, the post/comb at 0.013;
+  round 258: the hcPost assembly at 0.854 of the fma-chain
+  bound with the half-ULP bf16 constant — every un-quantized
+  glue kernel of layer 0 verified on the real bytes). The
   instrument history is on the record: eleven instrument voids
   closed across the hunt (the free-GPU stop, the body-hash gate,
   the pointer tables, the codebook default, the load contract,
   the fixture-constants leaks x3, the r.back alignment, the
   halves convention, the wide contract) — every one an
   instrument error, none an engine fault. **The corruption is
-  OUTSIDE every quantized compute path** — in the un-quantized
-  glue (attention/KDA, the indexer, the hyper-connections, the
-  residual stream, the layernorms) or in the un-quantized
-  tensors' loading; the next instrument is the layer-by-layer
-  forward contract (find the FIRST layer whose output diverges
-  from f64 on the real prompt). **The B1 flip decision remains
-  the user's** against the narrowed endgame.
+  narrowed to the KDA mixer (or later layers' same-shaped
+  glue)**: every quantized compute path AND layer-0's un-
+  quantized glue (embed, hcPre, hcPost) is f64-clean on the
+  real bytes; the remaining untested stage of layer 0 is ONLY
+  the KDA mixer itself — the gated-delta-rule state machine,
+  the causal conv, the gating. The next instrument is the KDA
+  mixer's first cut. **The B1 flip decision remains the user's**
+  against the narrowed endgame.
