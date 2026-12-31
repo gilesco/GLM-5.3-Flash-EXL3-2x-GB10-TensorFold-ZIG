@@ -2098,15 +2098,22 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   accumulation-order precision model** (the gate/up at 1.018 and
   the down at 1.746 of the calibrated bound — the K-term form
   predicted before the windows, the constant calibrated from
-  them; no cluster ABOVE the bound across two stages). The
+  them; no cluster ABOVE the bound across two stages), and **the
+  head f64-clean with the ARGMAX exact** (round 250: got 113781
+  = want 113781, the value within a third of a bf16 ULP, the
+  top-2 margin 0.0342 decisive; the earlier argmax-DIFFERS
+  reading withdrawn as the reference's own rotation-order error
+  — H_K does not commute with diag(suh)). The
   instrument history is on the record: eleven instrument voids
   closed across the hunt (the free-GPU stop, the body-hash gate,
   the pointer tables, the codebook default, the load contract,
   the fixture-constants leaks x3, the r.back alignment, the
   halves convention, the wide contract) — every one an
   instrument error, none an engine fault. **The corruption is
-  OUTSIDE the MoE block entirely** (attention/KDA, the indexer,
-  the hyper-connections, the residual stream); the next
-  instrument stage is the block output through the
-  hc/residual chain against f64. **The B1 flip decision
-  remains the user's** against the narrowed endgame.
+  OUTSIDE every quantized compute path** — in the un-quantized
+  glue (attention/KDA, the indexer, the hyper-connections, the
+  residual stream, the layernorms) or in the un-quantized
+  tensors' loading; the next instrument is the layer-by-layer
+  forward contract (find the FIRST layer whose output diverges
+  from f64 on the real prompt). **The B1 flip decision remains
+  the user's** against the narrowed endgame.
