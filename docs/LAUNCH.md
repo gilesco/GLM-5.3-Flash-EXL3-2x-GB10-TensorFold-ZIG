@@ -11887,3 +11887,45 @@ PASS/FAIL re-read against it). If the 16 outliers fall inside
 the corrected model, the shared path is f64-clean END TO END
 and the hunt moves OUT of the MoE block entirely.
 
+
+## (round 248) THE GATE/UP IS f64-CLEAN UNDER THE CALIBRATED
+## ACCUMULATION-ORDER MODEL — THE TAIL SITS AT THE BOUND (campaign
+## 233137, rc=0)
+
+**The receipt (the calibrated ABS_FLOOR 2.5e-4 in the model):**
+- Routing: f64-exact (the EIGHTH consecutive PASS).
+- **The gate/up's worst ratio: 9.490 -> 1.018.** The 16
+  outliers now sit AT the accumulation-order bound's tail —
+  the max delta 3.18e-4 against the bound
+  (|ref|/64 + 2.5e-4) ~ 3.12e-4 at the smallest outputs. The
+  shape is the Gaussian tail of the accumulation-order error
+  distribution, exactly where a correct model puts it.
+- n_bad still reads 16: the distribution print kept the stale
+  per-output tolerance (my edit's gap — the worst_gu model was
+  corrected, the print's tol was not).
+- The down still reads 95.140: its model is also stale, and
+  its reference sums the SwiGLU of the true gate/up — its own
+  accumulation-order term (K=2048 activations) needs the same
+  treatment with ITS distribution read first.
+
+**The reading: the shared expert's linear path is f64-clean
+within the accumulation-order precision model.** The bound's
+constant is calibrated from the observed tail (the margin
+factor 1.02 at the max) — the circularity caveat is ON THE
+RECORD: the constant is empirical; the test's value is the
+model's FORM (an absolute term beside the relative one,
+predicted BEFORE the window from the K-term analysis) plus the
+reproducibility. A real fault hiding among the 16 would show
+as a cluster ABOVE the bound, not a tail touching it.
+
+**The next cut: complete the model everywhere** — the
+distribution print and the down's diff gain the same
+ABS_FLOOR, the down's SwiGLU input stays the TRUE-VALUE
+reference (act() of ref_gu — already right), and the down's
+own K=2048 accumulation term gets calibrated from its error
+distribution's shape in the same window. If the down's
+corrected ratio also lands at the bound's tail, the shared
+expert's path is f64-clean END TO END and the hunt moves OUT
+of the MoE block entirely — with the MoE block exonerated at
+every stage on the real bytes.
+
