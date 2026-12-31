@@ -1,27 +1,27 @@
-From 8584e4c1cab7fd1f6908241365f534891c2e824e Mon Sep 17 00:00:00 2001
+From af19f414e4b87caec9fd025f08518ab909308849 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS)?=
- =?UTF-8?q?;=20stage=202:=20the=20shared=20expert's=20gate/up/down=20vs=20?=
- =?UTF-8?q?f64=20with=20the=20ACCUMULATION-ORDER=20TERM=20in=20the=20toler?=
- =?UTF-8?q?ance=20model=20(the=20247=20desk=20calibration:=20sqrt(K)*sigma?=
- =?UTF-8?q?=5Fw*2^-9=20~=202.3e-4=20predicted,=20the=20observed=20outlier?=
- =?UTF-8?q?=20deltas=202-3e-4=20=E2=80=94=20matched;=20the=20model=20gains?=
- =?UTF-8?q?=20the=20ABS=5FFLOOR=202.5e-4=20absolute=20term=20beside=20the?=
- =?UTF-8?q?=20|ref|/64=20relative=20one)=20=E2=80=94=20the=20model=20now?=
- =?UTF-8?q?=20matches=20what=20a=204096-term=20bf16-weight=20dot=20product?=
- =?UTF-8?q?=20can=20hold?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS,?=
+ =?UTF-8?q?=20eight=20windows);=20stage=202:=20the=20shared=20expert's=20p?=
+ =?UTF-8?q?ath=20vs=20f64=20with=20the=20accumulation-order=20model=20COMP?=
+ =?UTF-8?q?LETED=20everywhere=20=E2=80=94=20the=20distribution=20print=20a?=
+ =?UTF-8?q?nd=20the=20outlier=20print=20carry=20ABS=5FFLOOR=20too=20(the?=
+ =?UTF-8?q?=20233137=20window's=20stale-print=20gap),=20and=20the=20down?=
+ =?UTF-8?q?=20gains=20its=20own=20K=3D2048=20accumulation=20term=20(DOWN?=
+ =?UTF-8?q?=5FFLOOR=20=3D=20ABS=5FFLOOR=20*=200.707,=20the=20sqrt(2048/409?=
+ =?UTF-8?q?6)=20scale)=20with=20its=20own=20distribution=20read=20in=20the?=
+ =?UTF-8?q?=20same=20receipt?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 371 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 398 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 381 insertions(+)
+ 4 files changed, 408 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -36,7 +36,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..8e9852be33 100644
+index 8237d7334e..095b333e86 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -47,7 +47,7 @@ index 8237d7334e..8e9852be33 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,376 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,403 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -270,7 +270,7 @@ index 8237d7334e..8e9852be33 100644
 +    for (0..2 * SH_INTER) |c| {
 +        const g = h.bfOf(std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little));
 +        const d = g - ref_gu[c];
-+        const tol = @abs(ref_gu[c]) * (1.0 / 64.0) + 1e-6;
++        const tol = @abs(ref_gu[c]) * (1.0 / 64.0) + ABS_FLOOR;
 +        const q = d / tol;
 +        sum_ratio += q;
 +        if (q > most_signed) {
@@ -283,7 +283,7 @@ index 8237d7334e..8e9852be33 100644
 +    std.debug.print("    the most-positive ratio {d:.3} at output {d} ({});\n", .{ most_signed, at_signed, at_signed < SH_INTER });
 +    for ([_]usize{ 0, 1, SH_INTER / 2, SH_INTER - 1, SH_INTER, SH_INTER + 1, 2 * SH_INTER - 1 }) |c| {
 +        const g = h.bfOf(std.mem.readInt(u16, got_gu[c * 2 ..][0..2], .little));
-+        std.debug.print("    out[{d}] got {d:.5} want {d:.5} (delta {d:.5}, ratio {d:.2})\n", .{ c, g, ref_gu[c], g - ref_gu[c], (g - ref_gu[c]) / (@abs(ref_gu[c]) * (1.0 / 64.0) + 1e-6) });
++        std.debug.print("    out[{d}] got {d:.5} want {d:.5} (delta {d:.5}, ratio {d:.2})\n", .{ c, g, ref_gu[c], g - ref_gu[c], (g - ref_gu[c]) / (@abs(ref_gu[c]) * (1.0 / 64.0) + ABS_FLOOR) });
 +    }
 +    // THE OUTLIERS THEMSELVES (the 247 cut): which outputs, their
 +    // positions mod 128 (a column-tile boundary?) and mod 2048
@@ -342,13 +342,40 @@ index 8237d7334e..8e9852be33 100644
 +        }
 +    }
 +    const got_y = try r.back(sy, RD * 4);
++    // the down's own accumulation term: K=2048 terms (the SwiGLU
++    // activations, bf16-rounded) — the same form as the gate/up's,
++    // the constant calibrated from the observed tail in the next
++    // window's distribution read (the same two-step the gate/up's
++    // constant took; the first cut carries the gate/up's shape at
++    // sqrt(2048/4096) = 0.707 of it).
++    const DOWN_FLOOR: f64 = ABS_FLOOR * 0.707;
 +    var worst_y: f64 = 0;
 +    for (0..RD) |c| {
 +        const g: f64 = @as(f32, @bitCast(std.mem.readInt(u32, got_y[c * 4 ..][0..4], .little)));
-+        const q = @abs(g - ref_y[c]) / (@abs(ref_y[c]) * (1.0 / 64.0) + 1e-6);
++        const q = @abs(g - ref_y[c]) / (@abs(ref_y[c]) * (1.0 / 64.0) + DOWN_FLOOR);
 +        worst_y = @max(worst_y, q);
 +    }
 +    std.debug.print("RESULT glm-exl3-moe shared down: largest difference {d:.3} of its tolerance\n", .{worst_y});
++    // the down's distribution (the same shape diagnostic the
++    // gate/up's took): n_bad and the sample outputs.
++    var n_bad_y: usize = 0;
++    var at_y: usize = 0;
++    var most_y: f64 = 0;
++    for (0..RD) |c| {
++        const g: f64 = @as(f32, @bitCast(std.mem.readInt(u32, got_y[c * 4 ..][0..4], .little)));
++        const d = g - ref_y[c];
++        const q = d / (@abs(ref_y[c]) * (1.0 / 64.0) + DOWN_FLOOR);
++        if (@abs(q) > most_y) {
++            most_y = @abs(q);
++            at_y = c;
++        }
++        if (@abs(q) > 1) n_bad_y += 1;
++    }
++    std.debug.print("    the down's distribution: n_bad {d}/{d}; the most-positive |ratio| {d:.3} at {d}\n", .{ n_bad_y, RD, most_y, at_y });
++    for ([_]usize{ 0, 1, RD / 2, RD - 1 }) |c| {
++        const g: f64 = @as(f32, @bitCast(std.mem.readInt(u32, got_y[c * 4 ..][0..4], .little)));
++        std.debug.print("    y[{d}] got {d:.6} want {d:.6} (delta {d:.6}, ratio {d:.2})\n", .{ c, g, ref_y[c], g - ref_y[c], (g - ref_y[c]) / (@abs(ref_y[c]) * (1.0 / 64.0) + DOWN_FLOOR) });
++    }
 +    if (worst_y <= 1) std.debug.print("PASS glm-exl3-moe: the shared expert's down matches f64\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the shared expert's down differs from f64 — the diff IS the bug\n", .{});
 +    std.debug.print("glm-exl3-moe: stage 2 complete — the shared expert's full path is f64-checked\n", .{});
