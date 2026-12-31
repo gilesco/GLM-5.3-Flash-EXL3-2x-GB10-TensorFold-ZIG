@@ -12039,3 +12039,26 @@ reference, plus the layer walk.
 ## reproduced green (the routing f64-exact, the shared down's
 ## 1.746 tail unchanged, the head argmax PASS) — no drift.
 
+
+## (round 252) THE 054324 FOUR-FAIL IS ONE UPLOAD ERROR: hc_attn_fn
+## FED AS RAW F32 WHERE THE KERNEL READS BF16 (the receipt
+## campaign-20261231-054324, the desk read)
+
+**The receipt's four FAILs (dots 8932x, normed rows 10.9x, group
+sums 11.1x, post/comb 1.6e8x) sit downstream of ONE upload
+error: the checkpoint stores hc_attn_fn as F32, the loader
+converts it f32->bf16 at load (the round-225-verified contract),
+and the kernel reads BF16 — my stage fed the raw f32 bytes.
+Every second f32 pair reinterpreted as bf16 mantissa/exponent =
+garbage dots -> garbage mix -> garbage pre/post/comb. The
+reference side is right (the f32 values are bf16-exact by
+narrow()'s guarantee), so the f64 reference and the loader's
+bf16 agree exactly.
+
+**The fix:** the host conversion replicates the loader's
+round-to-nearest-even (toBf16's (u + 0x7fff + ((u >> 16) & 1))
+>> 16) before the upload. The desk-read precedents now number
+THIRTEEN instrument errors in the hunt — every one mine, none
+an engine fault. The stage-4 instrument reruns with the
+corrected upload; the four verdicts are pending the rerun.
+
