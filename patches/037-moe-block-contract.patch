@@ -1,18 +1,12 @@
-From 0c84c42c0692ec3aac06503ab276106f9d8019cd Mon Sep 17 00:00:00 2001
+From ee576cbde18543643a414f451c7090aff02a5467 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=204:=20the=20layer-0=20pre=20(embed=20+?=
- =?UTF-8?q?=20hcPre)=20on=20the=20checkpoint's=20real=20bytes=20vs=20f64;?=
- =?UTF-8?q?=20the=20hc=5Fattn=5Ffn=20upload=20follows=20the=20LOADER's=20c?=
- =?UTF-8?q?ontract=20(f32=20checkpoint=20bytes=20converted=20f32->bf16=20r?=
- =?UTF-8?q?ound-to-nearest-even=20on=20the=20host,=20the=20loader's=20own?=
- =?UTF-8?q?=20toBf16=20rounding=20=E2=80=94=20the=20054324=20void:=20raw?=
- =?UTF-8?q?=20f32=20bytes=20fed=20to=20a=20bf16-reading=20kernel=20gave=20?=
- =?UTF-8?q?garbage=20dots=20and=20all=20four=20FAILs=20downstream=20of=20o?=
- =?UTF-8?q?ne=20upload;=20narrow()=20guarantees=20the=20values=20are=20bf1?=
- =?UTF-8?q?6-exact=20so=20the=20conversion=20is=20the=20identity=20on=20pr?=
- =?UTF-8?q?oduction's=20loaded=20values)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=204:=20the=20layer-0=20pre=20on=20the=20?=
+ =?UTF-8?q?real=20bytes=20vs=20f64;=20the=20fn-conversion=20loop=20derefs?=
+ =?UTF-8?q?=20its=20value=20(the=20062456=20void:=20for=20over=20a=20many-?=
+ =?UTF-8?q?item=20pointer=20yields=20VALUES=20=E2=80=94=20v=20not=20v.*);?=
+ =?UTF-8?q?=20the=20loader's=20toBf16=20rounding=20unchanged?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -37,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..34a48f6737 100644
+index 8237d7334e..c948d3d79f 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -444,8 +438,8 @@ index 8237d7334e..34a48f6737 100644
 +    {
 +        const f32s = @as([*]const f32, @ptrCast(@alignCast(hc_fn_t.bytes.ptr)))[0 .. MIXES * WIDE];
 +        for (fn_bf, f32s) |*o, v| {
-+            const u: u32 = @bitCast(v.*);
-+            o.* = if (std.math.isNan(v.*)) @as(u16, @truncate((u >> 16) | 0x40)) else @as(u16, @truncate((u +% 0x7fff +% ((u >> 16) & 1)) >> 16));
++            const u: u32 = @bitCast(v);
++            o.* = if (std.math.isNan(v)) @as(u16, @truncate((u >> 16) | 0x40)) else @as(u16, @truncate((u +% 0x7fff +% ((u >> 16) & 1)) >> 16));
 +        }
 +    }
 +    const fn_dev = try r.dev(std.mem.sliceAsBytes(fn_bf));
