@@ -1,21 +1,22 @@
-From 8aa05d86f29294b76a608bba1e12fe956b8652e1 Mon Sep 17 00:00:00 2001
+From 4334fa19d3721a972fe0d90218498f2de55aa3b5 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20worst=5Fs?=
- =?UTF-8?q?tate=20declared=20(the=20215409=20void:=20the=20declaration=20w?=
- =?UTF-8?q?as=20lost=20in=20the=20head-loop=20edit=20=E2=80=94=20the=20sta?=
- =?UTF-8?q?te=20comparison's=20accumulator=20never=20got=20its=20var)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20lef?=
+ =?UTF-8?q?tover=20=5F=20=3D=20ROWS=20discard=20removed=20and=20gset=20mad?=
+ =?UTF-8?q?e=20var=20(the=20223353=20void:=20gset.copy=5Frows=20is=20assig?=
+ =?UTF-8?q?ned=20after=20the=20decl=20=E2=80=94=20the=20Set=20is=20a=20val?=
+ =?UTF-8?q?ue=20struct,=20its=20field=20needs=20the=20var)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1419 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1418 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1429 insertions(+)
+ 4 files changed, 1428 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -30,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..24252bf90b 100644
+index 8237d7334e..f0312c2c06 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -43,7 +44,7 @@ index 8237d7334e..24252bf90b 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1422 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1421 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -167,7 +168,7 @@ index 8237d7334e..24252bf90b 100644
 +    std.debug.print("\n", .{});
 +
 +    // the kernels: glue.router then glue.select
-+    const gset: glue.Set = .{ .glue = &gk };
++    var gset: glue.Set = .{ .glue = &gk };
 +    const xp = try r.dev(std.mem.sliceAsBytes(x_row));
 +    const mlog = try r.zeros(COUNT * 4);
 +    const part = try r.zeros(glue.router_ks * COUNT * 4);
@@ -549,7 +550,6 @@ index 8237d7334e..24252bf90b 100644
 +    // the bf16 normed row: the serve input for the projections
 +    const normed_bf = try r.a.alloc(u16, ROWS * HK);
 +    for (normed_bf, normed) |*o, v| o.* = h.bf16Of(@floatCast(v));
-+    _ = ROWS;
 +    const normed_dev = try r.dev(std.mem.sliceAsBytes(normed_bf));
 +    // the serve: P = [q | k | v | f_b(normed) | g_b(normed) | beta].
 +    // The qkv projection runs through the mul1 linear (the
