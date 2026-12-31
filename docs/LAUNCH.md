@@ -12139,3 +12139,22 @@ post/comb values — the desk-calibration discipline: the FORM
 predicted from the two-stage structure, the constant measured.
 The instrument reruns; the hcPost verdict is pending.
 
+
+## (round 256) THE HCSPOST 1.971X IS THE BOUND'S MISSING
+## BRANCH-ROUND TERM — THE PROPAGATED-COMB HYPOTHESIS WAS WRONG
+## (the receipt campaign-20261231-095843, the desk read)
+
+**The propagated-comb term barely moved the ratio (1.973 ->
+1.971)** — the hypothesis was wrong. The real gap: the
+branch's OWN bf16 round enters the fma chain as rbf(branch) x p,
+and its error is 2^-9 x |branch x p| — relative to the
+PRODUCT'S magnitude, not to |want|. At a cancellation position,
+want ~ 0 but branch x p ~ the branch scale (~0.05), so the
+missing term is ~1e-4 while |want| x 2^-9 ~ 0. The observed
+delta ~2e-4 matches with the tail factor.
+
+**The bound now carries all four terms:** the fma roundings +
+the propagated comb/post approx (abs_terms), the branch's own
+pre-fma round (|branch x p| x 2^-9), and the final output
+round (|want| x 2^-9). The instrument reruns.
+

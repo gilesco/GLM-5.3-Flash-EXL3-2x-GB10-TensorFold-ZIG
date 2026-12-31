@@ -1,26 +1,26 @@
-From f9f69f3dfcca373b9b8c3b06b85fedee244dadbb Mon Sep 17 00:00:00 2001
+From b4899a939cd9fde8bd79612eabed38ccc5e17639 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=205:=20the=20hcPost=20assembly=20contrac?=
- =?UTF-8?q?t;=20the=20bound=20gains=20the=20comb/post=20APPROXIMATION=20te?=
- =?UTF-8?q?rm=20(the=20091323=20desk=20calibration:=20stage=204=20measured?=
- =?UTF-8?q?=20the=20fp32=20Sinkhorn=20chain=20at=201.3e-6=20relative=20per?=
- =?UTF-8?q?=20element=20=E2=80=94=20propagated=20through=20the=20fma=20cha?=
- =?UTF-8?q?in=20that=20is=201.3e-6=20x=20abs=5Fterms,=20~4x=20the=20fp32?=
- =?UTF-8?q?=20roundings=20and=20dominant=20at=20cancellation=20positions;?=
- =?UTF-8?q?=20the=20constant=20is=20the=20engine's=20own=20stage-4=20recei?=
- =?UTF-8?q?pt,=20the=20form=20is=20the=20two-stage=20structure)?=
+ =?UTF-8?q?t;=20the=20bound=20gains=20the=20branch's=20OWN=20pre-fma=20bf1?=
+ =?UTF-8?q?6-round=20term=20(the=20095843=20desk=20read:=20the=201.971x=20?=
+ =?UTF-8?q?at=207460=20barely=20moved=20from=201.973=20=E2=80=94=20the=20p?=
+ =?UTF-8?q?ropagated-comb=20term=20was=20not=20the=20answer;=20the=20branc?=
+ =?UTF-8?q?h's=20round=20error=20is=202^-9=20x=20|branch=20x=20p|,=20the?=
+ =?UTF-8?q?=20product's=20magnitude,=20not=20|want|=20=E2=80=94=20at=20a?=
+ =?UTF-8?q?=20cancellation=20position=20want=20~=200=20while=20branch=20x?=
+ =?UTF-8?q?=20p=20~=20the=20branch=20scale)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 870 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 876 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 880 insertions(+)
+ 4 files changed, 886 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +35,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..38473546f5 100644
+index 8237d7334e..2f7535bddd 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -46,7 +46,7 @@ index 8237d7334e..38473546f5 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,875 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,881 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -707,6 +707,12 @@ index 8237d7334e..38473546f5 100644
 +            // chain: 1.3e-6 x abs_terms — ~4x the fp32 roundings'
 +            // 3.6e-7, dominant at cancellation positions like 7460.
 +            const bound = abs_terms * (6 * std.math.pow(f64, 2, -24) + 1.3e-6) +
++                // the branch's OWN pre-fma bf16 round: its error is
++                // 2^-9 x |branch x p| (the product's magnitude, not
++                // |want| — at a cancellation position want ~ 0 while
++                // branch x p ~ the branch scale), the 095843 desk
++                // read of the 1.971 x at 7460
++                @abs(branch * ps) * std.math.pow(f64, 2, -9) +
 +                @abs(want) * std.math.pow(f64, 2, -9) + 1e-30;
 +            const q = @abs(got - want) / bound;
 +            if (q > worst_post) {
