@@ -1,32 +1,28 @@
-From 3428cfb8353e01597534cb9d8981404c55aa6cc9 Mon Sep 17 00:00:00 2001
+From 3745f5287fad6b9107a2ab5591e59316e3e02854 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS)?=
- =?UTF-8?q?;=20stage=202:=20the=20shared=20expert's=20path=20f64-clean=20w?=
- =?UTF-8?q?ithin=20the=20accumulation-order=20model=20(the=20249=20verdict?=
- =?UTF-8?q?);=20STAGE=203:=20the=20head=20=E2=80=94=20the=20token=20produc?=
- =?UTF-8?q?er's=20kill=20check:=20the=20lm=5Fhead=20(a=20single=20mul1=20t?=
- =?UTF-8?q?ensor,=20k=3D4096=20->=20n=3D154880)=20through=20the=20served?=
- =?UTF-8?q?=20linear=20path=20at=20the=20engine's=20own=20wide=3Dfalse=20b?=
- =?UTF-8?q?f16-logits=20contract=20vs=20the=20f64=20reference=20STREAMED?=
- =?UTF-8?q?=20one=20128-column=20block=20at=20a=20time=20from=20the=20chec?=
- =?UTF-8?q?kpoint's=20host=20bytes=20(the=20hadamard=20block=20is=20128=20?=
- =?UTF-8?q?=E2=80=94=20a=2016-col=20tile=20cannot=20carry=20the=20output?=
- =?UTF-8?q?=20rotation;=20the=20k-axis=20x=20rotation=20is=20rotate(x,=20R?=
- =?UTF-8?q?D,=201,=200)=20as=20a=20column=20vector,=20the=20249=20desk-rea?=
- =?UTF-8?q?d's=20two=20catches),=20with=20the=20ARGMAX=20comparison=20as?=
- =?UTF-8?q?=20the=20verdict?=
+ =?UTF-8?q?;=20stage=202:=20the=20shared=20expert=20f64-clean=20within=20t?=
+ =?UTF-8?q?he=20accumulation=20model=20(the=20249=20verdict);=20stage=203:?=
+ =?UTF-8?q?=20the=20head's=20kill=20check=20=E2=80=94=20the=20lm=5Fhead=20?=
+ =?UTF-8?q?through=20the=20served=20linear=20path=20vs=20the=20f64=20refer?=
+ =?UTF-8?q?ence=20streamed=20per=20128-column=20block,=20the=20ARGMAX=20co?=
+ =?UTF-8?q?mparison=20as=20the=20verdict;=20the=20stage=20self-contained?=
+ =?UTF-8?q?=20with=20its=20own=20HK=3D4096=20constant=20(the=20012713=20vo?=
+ =?UTF-8?q?id:=20the=20stage=20sat=20outside=20runMoeBlock's=20scope=20whe?=
+ =?UTF-8?q?re=20RD=20lives=20=E2=80=94=20the=20scope-level=20fixture-const?=
+ =?UTF-8?q?ants=20class)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 505 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 508 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 515 insertions(+)
+ 4 files changed, 518 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -41,7 +37,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..af9c0e75a1 100644
+index 8237d7334e..e63697f8c1 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -52,7 +48,7 @@ index 8237d7334e..af9c0e75a1 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,510 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,513 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -402,12 +398,15 @@ index 8237d7334e..af9c0e75a1 100644
 +/// token one — the production symptom.
 +fn runHeadStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan, mul1_rt: *glm.cuda_mul1.Runtime, x_row: []const u16) !void {
 +    const VOCAB: usize = 154880;
-+    const head_w = try mul1Single(r, scan, "lm_head", RD, VOCAB);
++    const HK: usize = 4096; // the head's k: the real hidden (the
++        // stage sits OUTSIDE runMoeBlock's scope where HK lives —
++        // the 012713 void's undeclared identifier)
++    const head_w = try mul1Single(r, scan, "lm_head", HK, VOCAB);
 +    std.debug.print("glm-exl3-moe: the head up (k={d} n={d} halves={d})\n", .{ head_w.k, head_w.n, head_w.halves });
 +    try mul1_rt.reserve(stream, head_w);
 +    // the kernel run: bf16 logits out (the engine's contract)
 +    const logits_dev = try r.zeros(VOCAB * 2);
-+    try mul1_rt.run(stream, head_w, try r.dev(std.mem.sliceAsBytes(x_row)), RD, logits_dev, VOCAB, 1, false, false);
++    try mul1_rt.run(stream, head_w, try r.dev(std.mem.sliceAsBytes(x_row)), HK, logits_dev, VOCAB, 1, false, false);
 +    try stream.synchronize();
 +    const got_bits = try r.back(logits_dev, VOCAB * 2);
 +    // the reference's host inputs, read once: the suh/svh f16
@@ -415,10 +414,10 @@ index 8237d7334e..af9c0e75a1 100644
 +    const suh_t = try scan.ck.get("lm_head.suh");
 +    const svh_t = try scan.ck.get("lm_head.svh");
 +    const tr_t = try scan.ck.get("lm_head.trellis");
-+    if (!suh_t.is(.f16, &.{RD}) or !svh_t.is(.f16, &.{VOCAB}))
++    if (!suh_t.is(.f16, &.{HK}) or !svh_t.is(.f16, &.{VOCAB}))
 +        return error.HeadScales;
-+    const suh_h = try r.a.alloc(f16, RD);
-+    @memcpy(suh_h, @as([*]const f16, @ptrCast(@alignCast(suh_t.bytes.ptr)))[0..RD]);
++    const suh_h = try r.a.alloc(f16, HK);
++    @memcpy(suh_h, @as([*]const f16, @ptrCast(@alignCast(suh_t.bytes.ptr)))[0..HK]);
 +    const svh_h = try r.a.alloc(f16, VOCAB);
 +    @memcpy(svh_h, @as([*]const f16, @ptrCast(@alignCast(svh_t.bytes.ptr)))[0..VOCAB]);
 +    // the f64 reference: stream one N-tile of 128 columns at a
@@ -426,18 +425,18 @@ index 8237d7334e..af9c0e75a1 100644
 +    // output-side rotation mixes 128 consecutive columns and a
 +    // 16-column tile CANNOT carry it independently (the 249
 +    // desk read of rotate(): the n-axis blocks are 128 wide).
-+    // The x rotation applies on the k-axis: rotate(x, RD, 1, 0)
-+    // on a COLUMN vector (rows=RD gives 32 k-blocks; rows=1
++    // The x rotation applies on the k-axis: rotate(x, HK, 1, 0)
++    // on a COLUMN vector (rows=HK gives 32 k-blocks; rows=1
 +    // gives zero blocks — the 249 desk-read's second catch).
 +    const NT: usize = 128;
 +    const TN: usize = VOCAB / NT;
 +    const words: usize = tr_t.dim(2); // 16 * bits per tile
-+    const wq_f16 = try r.a.alloc(f16, RD * NT);
-+    const wq_f64 = try r.a.alloc(f64, RD * NT);
++    const wq_f16 = try r.a.alloc(f16, HK * NT);
++    const wq_f64 = try r.a.alloc(f64, HK * NT);
 +    const v_tile = try r.a.alloc(f64, NT);
-+    const x_rot = try r.a.alloc(f64, RD);
++    const x_rot = try r.a.alloc(f64, HK);
 +    for (x_rot, 0..) |*v, i| v.* = h.bfOf(x_row[i]);
-+    fmt.rotate(x_rot, RD, 1, 0); // the k-axis hadamard, once, as a column vector
++    fmt.rotate(x_rot, HK, 1, 0); // the k-axis hadamard, once, as a column vector
 +    var best_val: f64 = -std.math.inf(f64);
 +    var best_id: usize = 0;
 +    const tr_i16 = @as([*]const i16, @ptrCast(@alignCast(tr_t.bytes.ptr)));
@@ -445,12 +444,12 @@ index 8237d7334e..af9c0e75a1 100644
 +    for (0..TN) |tn| {
 +        // the block's trellis rows: 8 consecutive 16-col tiles a
 +        // block: [K/16, 8, words] slices per k-row
-+        const tile_tr = try r.a.alloc(i16, RD / 16 * 8 * words);
-+        for (0..RD / 16) |tk| {
++        const tile_tr = try r.a.alloc(i16, HK / 16 * 8 * words);
++        for (0..HK / 16) |tk| {
 +            const base = tr_i16 + tk * TN16 * words + tn * 8 * words;
 +            @memcpy(tile_tr[tk * 8 * words ..][0 .. 8 * words], base[0 .. 8 * words]);
 +        }
-+        fmt.unpack(.{ .halves = @intCast(head_w.halves) }, .mul1, tile_tr, RD / 16, 8, wq_f16);
++        fmt.unpack(.{ .halves = @intCast(head_w.halves) }, .mul1, tile_tr, HK / 16, 8, wq_f16);
 +        for (wq_f64, wq_f16) |*d, s| d.* = @floatCast(s);
 +        // v[n] = sum_k suh[k] * wq[k][n] * x_rot[k] — the input
 +        // rotation rides x_rot (H_K x), applied before the product:
@@ -466,7 +465,7 @@ index 8237d7334e..af9c0e75a1 100644
 +        // sum_k wq_rot[k][n]*x[k] — both are the k-axis hadamard of
 +        // the product. Correct.
 +        for (0..NT) |c| v_tile[c] = 0;
-+        for (0..RD) |kk| {
++        for (0..HK) |kk| {
 +            const wcoef: f64 = @as(f64, suh_h[kk]) * x_rot[kk];
 +            if (wcoef == 0) continue;
 +            const row = wq_f64[kk * NT ..][0..NT];
