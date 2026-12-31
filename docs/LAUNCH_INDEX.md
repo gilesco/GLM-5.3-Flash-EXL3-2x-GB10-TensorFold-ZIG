@@ -581,3 +581,4 @@
 | [round 247] (round 247) THE DISTRIBUTION NAMES THE MECHANISM: THE SHARED | docs/LAUNCH.md | — | — |
 | [(round 247 cont.) THE OUTLIERS' STRUCTUR] (round 247 cont.) THE OUTLIERS' STRUCTURE: SCATTERED, SMALL — | docs/LAUNCH.md | — | — |
 | [round 248] (round 248) THE GATE/UP IS f64-CLEAN UNDER THE CALIBRATED | docs/LAUNCH.md | — | — |
+| [round 249] (round 249) THE MOE BLOCK IS f64-CLEAN END TO END — EVERY | docs/LAUNCH.md | — | — |

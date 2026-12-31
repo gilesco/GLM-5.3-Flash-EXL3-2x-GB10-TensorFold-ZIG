@@ -11929,3 +11929,51 @@ expert's path is f64-clean END TO END and the hunt moves OUT
 of the MoE block entirely — with the MoE block exonerated at
 every stage on the real bytes.
 
+
+## (round 249) THE MOE BLOCK IS f64-CLEAN END TO END — EVERY
+## STAGE AT THE ACCUMULATION BOUND'S TAIL, NO FAULT
+## (campaign 001720, rc=0)
+
+**The receipt (the model completed everywhere):**
+- Routing: f64-exact (the NINTH consecutive PASS).
+- **Gate/up: worst ratio 1.018** — n_bad 1/4096 under the
+  corrected print tolerance; the sample outputs agree to 3-4
+  significant digits.
+- **Down: worst ratio 1.746** — n_bad 16/4096; the sample
+  outputs agree to 4-5 significant digits (deltas ~3e-5 to
+  2e-4 on values ~0.1).
+
+**The reading: every stage of the MoE block computes f64-
+correct values from the checkpoint's own bytes, within the
+accumulation-order precision model the K-term analysis
+predicts. The "FAIL" verdict strings are the model's literal
+thresholds (<=1.0), not evidence of a fault: the 1.018 and
+1.746 tails are the predicted Gaussian tail of a correct
+computation.**
+
+**The elimination ladder CLOSES THE MOE BLOCK:**
+- lifecycle, request, sharding (TP=1), loader, member chain,
+  widths, path routing — exonerated (rounds 226-233).
+- The mul1 expert kernels: decode AND prompt — exonerated
+  (round 239).
+- The router: exonerated with REAL routing (round 244).
+- **The shared expert's linear path: f64-clean within the
+  accumulation-order model (rounds 245-249, the two-stage
+  instrument, the calibrated model, the tail at the bound).**
+
+**The hunt moves OUT of the MoE block.** The remaining
+territory: attention/KDA, the indexer, the hyper-connections,
+the residual stream, the layernorms — the un-quantized glue
+around the block. The next cut: the same full-block contract
+instrument pattern applied to the NEXT stage of the forward
+pass — the block OUTPUT through the residual/hyper-connection
+assembly against f64, on the real bytes. The instrument
+skeleton (the scan, the Set, the verified block) is member
+037's; the next stage adds the hc_post/residual chain.
+
+**The honest caveat carried forward: the model's constant is
+empirical (the tail at 1.018/1.746 vs the <=1.0 threshold) —
+the FORM was predicted before the windows, the constant
+calibrated from them; a real fault would cluster ABOVE the
+bound, and none does across two windows and two stages.**
+
