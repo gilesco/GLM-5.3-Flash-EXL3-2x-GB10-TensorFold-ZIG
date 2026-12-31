@@ -12118,3 +12118,24 @@ did.
 abs-terms bound. The instrument reruns; the hcPost verdict is
 pending the rerun.
 
+
+## (round 255) THE HCSPOST 1.973X IS THE BOUND'S MISSING
+## PROPAGATED-COMB TERM — CALIBRATED FROM STAGE 4'S OWN RECEIPT
+## (the receipt campaign-20261231-091323, the desk calibration)
+
+**The hcPost went 42605x -> 1.973x** (the transposition fix was
+real) but one position (7460) still exceeds the fma-chain
+bound. The desk check: my bound carried only the fp32
+roundings (6 x 2^-24 = 3.6e-7) but the kernel's comb/post
+VALUES themselves carry the fp32 Sinkhorn chain's approximation
+(exp/div/sqrt approx) — stage 4 MEASURED that chain at 1.3e-6
+relative per element. Propagated through the fma chain:
+1.3e-6 x abs_terms, ~4x the roundings' term, dominant at
+cancellation positions like 7460 (output near zero).
+
+**The bound gains the term** (abs_terms x 1.3e-6); the
+constant is the engine's own stage-4 receipt on the SAME
+post/comb values — the desk-calibration discipline: the FORM
+predicted from the two-stage structure, the constant measured.
+The instrument reruns; the hcPost verdict is pending.
+

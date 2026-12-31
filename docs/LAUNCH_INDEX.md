@@ -587,3 +587,4 @@
 | [round 252] (round 252) THE 054324 FOUR-FAIL IS ONE UPLOAD ERROR: hc_attn_fn | docs/LAUNCH.md | — | — |
 | [round 253] (round 253) THE LAYER-0 PRE IS f64-CLEAN ON THE REAL BYTES — | docs/LAUNCH.md | — | — |
 | [round 254] (round 254) THE HCSPOST 42605X IS THE REFERENCE'S TRANSPOSED | docs/LAUNCH.md | — | — |
+| [round 255] (round 255) THE HCSPOST 1.973X IS THE BOUND'S MISSING | docs/LAUNCH.md | — | — |
