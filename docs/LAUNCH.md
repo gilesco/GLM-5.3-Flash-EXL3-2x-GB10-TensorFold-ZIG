@@ -12099,3 +12099,22 @@ one mine, none an engine fault. The layer-0 pre's PASS came
 after three of them in one stage (the pack prefix, the fn
 upload, the deref).
 
+
+## (round 254) THE HCSPOST 42605X IS THE REFERENCE'S TRANSPOSED
+## COMB — THE KERNEL READS C[t][s], MY REFERENCE READ C[s][t]
+## (the receipt campaign-20261231-083228, the desk read)
+
+**The receipt's FAIL (hcPost worst 42604.999 at 15420) traces
+to ONE indexing error in MY reference: the kernel's
+hc_post_tail reads c_t = comb[r*16 + s + t*4] = C[t][s] — the
+mhc collapse sums the FIRST index for output stream s. My
+stage-5 reference read comb_v[s*4 + t] = C[s][t] — the
+transposed matrix. Stage 4's post/comb PASS (0.013) already
+confirmed the engine stores C[i][j] row-major; the collapse
+reads it column-wise. The engine did not move; the reference
+did.
+
+**The fix:** comb_v[t*4 + s] in both the fma chain and the
+abs-terms bound. The instrument reruns; the hcPost verdict is
+pending the rerun.
+

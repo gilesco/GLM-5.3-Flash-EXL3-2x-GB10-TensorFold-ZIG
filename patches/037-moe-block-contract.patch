@@ -1,22 +1,25 @@
-From 7a53e5f2880ed09c138104433482b913acc6899f Mon Sep 17 00:00:00 2001
+From 121aef26e0fe8d6e94124c22c2f1a7f1f8fcfd41 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=205:=20the=20hcPost=20assembly=20contrac?=
- =?UTF-8?q?t;=20the=20labeled=20block=20carries=20no=20outer=20try=20(the?=
- =?UTF-8?q?=20075109=20void:=20try=20on=20a=20blk=20expression=20whose=20b?=
- =?UTF-8?q?reak=20already=20carries=20the=20try=20=E2=80=94=20expected=20e?=
- =?UTF-8?q?rror=20union=20type,=20found=20u64)?=
+ =?UTF-8?q?t;=20the=20reference's=20comb=20indexing=20fixed=20to=20the=20k?=
+ =?UTF-8?q?ernel's=20own=20C[t][s]=20column-read=20(the=20083228=2042605x:?=
+ =?UTF-8?q?=20my=20reference=20read=20C[s][t]=20=E2=80=94=20the=20transpos?=
+ =?UTF-8?q?ed=20matrix;=20stage=204's=20post/comb=20PASS=200.013=20already?=
+ =?UTF-8?q?=20confirmed=20the=20engine=20stores=20C[i][j]=20row-major=20an?=
+ =?UTF-8?q?d=20the=20mhc=20collapse=20reads=20the=20first=20index=20for=20?=
+ =?UTF-8?q?output=20stream=20s)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 856 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 863 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 866 insertions(+)
+ 4 files changed, 873 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +34,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..f01a20492e 100644
+index 8237d7334e..a36ad58d7d 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -42,7 +45,7 @@ index 8237d7334e..f01a20492e 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,861 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,868 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -678,15 +681,22 @@ index 8237d7334e..f01a20492e 100644
 +            // x3*c3; fma rbf(branch)*p — the f64 sum with the
 +            // order's bound (5 fp32 roundings <= 5*2^-24 relative
 +            // on the terms' sum, plus the final bf16 round 2^-9).
-+            var m: f64 = x[1 * HK + i] * comb_v[s * 4 + 1];
-+            m += x[0 * HK + i] * comb_v[s * 4 + 0];
-+            m += x[2 * HK + i] * comb_v[s * 4 + 2];
-+            m += x[3 * HK + i] * comb_v[s * 4 + 3];
++            // the kernel's indexing (glm_post.cuh): c_t =
++            // comb[r*16 + s + t*4] = C[t][s] — the mhc collapse sums
++            // the FIRST index for output stream s. My first draft
++            // read comb_v[s*4+t] = C[s][t] — the transposed matrix
++            // (the 083228 42605x). Stage 4's post/comb PASS (0.013)
++            // confirmed the engine's stored comb is C[i][j]
++            // row-major; the collapse reads it column-wise.
++            var m: f64 = x[1 * HK + i] * comb_v[1 * 4 + s];
++            m += x[0 * HK + i] * comb_v[0 * 4 + s];
++            m += x[2 * HK + i] * comb_v[2 * 4 + s];
++            m += x[3 * HK + i] * comb_v[3 * 4 + s];
 +            m += branch * ps;
 +            const want: f64 = m; // then the final bf16 round
 +            const got: f64 = h.bfOf(std.mem.readInt(u16, xout_bits[(s * HK + i) * 2 ..][0..2], .little));
 +            var abs_terms: f64 = 0;
-+            for (0..S) |tt| abs_terms += @abs(x[tt * HK + i] * comb_v[s * 4 + tt]);
++            for (0..S) |tt| abs_terms += @abs(x[tt * HK + i] * comb_v[tt * 4 + s]);
 +            abs_terms += @abs(branch * ps);
 +            const bound = abs_terms * 6 * std.math.pow(f64, 2, -24) +
 +                @abs(want) * std.math.pow(f64, 2, -9) + 1e-30;
