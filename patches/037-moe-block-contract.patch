@@ -1,18 +1,14 @@
-From 3745f5287fad6b9107a2ab5591e59316e3e02854 Mon Sep 17 00:00:00 2001
+From d2700f5c878eb59de563207574d1326f72485b5a Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=201:=20the=20routing=20vs=20f64=20(PASS)?=
- =?UTF-8?q?;=20stage=202:=20the=20shared=20expert=20f64-clean=20within=20t?=
- =?UTF-8?q?he=20accumulation=20model=20(the=20249=20verdict);=20stage=203:?=
- =?UTF-8?q?=20the=20head's=20kill=20check=20=E2=80=94=20the=20lm=5Fhead=20?=
- =?UTF-8?q?through=20the=20served=20linear=20path=20vs=20the=20f64=20refer?=
- =?UTF-8?q?ence=20streamed=20per=20128-column=20block,=20the=20ARGMAX=20co?=
- =?UTF-8?q?mparison=20as=20the=20verdict;=20the=20stage=20self-contained?=
- =?UTF-8?q?=20with=20its=20own=20HK=3D4096=20constant=20(the=20012713=20vo?=
- =?UTF-8?q?id:=20the=20stage=20sat=20outside=20runMoeBlock's=20scope=20whe?=
- =?UTF-8?q?re=20RD=20lives=20=E2=80=94=20the=20scope-level=20fixture-const?=
- =?UTF-8?q?ants=20class)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=203:=20the=20head's=20kill=20check=20(th?=
+ =?UTF-8?q?e=20lm=5Fhead=20through=20the=20served=20linear=20path=20vs=20t?=
+ =?UTF-8?q?he=20f64=20reference=20streamed=20per=20128-column=20block,=20t?=
+ =?UTF-8?q?he=20ARGMAX=20verdict),=20self-contained=20with=20its=20own=20H?=
+ =?UTF-8?q?K=20constant=20and=20no=20unused=20params=20(the=20021559=20voi?=
+ =?UTF-8?q?d:=20gset=20was=20never=20used=20=E2=80=94=20stage=203=20needs?=
+ =?UTF-8?q?=20only=20the=20mul1=20runtime)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -37,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..e63697f8c1 100644
+index 8237d7334e..fc0f2ba2cb 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -381,7 +377,7 @@ index 8237d7334e..e63697f8c1 100644
 +    else std.debug.print("FAIL glm-exl3-moe: the shared expert's down differs from f64 — the diff IS the bug\n", .{});
 +    std.debug.print("glm-exl3-moe: stage 2 complete — the shared expert's full path is f64-checked\n", .{});
 +    // stage 3: the head — the token producer's kill check
-+    try runHeadStage(&r, gset, stream, &scan, &mul1_rt, x_row);
++    try runHeadStage(&r, stream, &scan, &mul1_rt, x_row);
 +}
 +
 +/// One stored mul1 matrix through the checkpoint scan, the loader's
@@ -396,7 +392,7 @@ index 8237d7334e..e63697f8c1 100644
 +/// 10 GB of scratch) while tracking the argmax candidate. The kill
 +/// check is the ARGMAX: a wrong argmax produces a wrong token from
 +/// token one — the production symptom.
-+fn runHeadStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan, mul1_rt: *glm.cuda_mul1.Runtime, x_row: []const u16) !void {
++fn runHeadStage(r: *Rig, stream: cuda.Stream, scan: *exl3_load.Scan, mul1_rt: *glm.cuda_mul1.Runtime, x_row: []const u16) !void {
 +    const VOCAB: usize = 154880;
 +    const HK: usize = 4096; // the head's k: the real hidden (the
 +        // stage sits OUTSIDE runMoeBlock's scope where HK lives —
