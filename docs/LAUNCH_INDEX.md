@@ -582,3 +582,4 @@
 | [(round 247 cont.) THE OUTLIERS' STRUCTUR] (round 247 cont.) THE OUTLIERS' STRUCTURE: SCATTERED, SMALL — | docs/LAUNCH.md | — | — |
 | [round 248] (round 248) THE GATE/UP IS f64-CLEAN UNDER THE CALIBRATED | docs/LAUNCH.md | — | — |
 | [round 249] (round 249) THE MOE BLOCK IS f64-CLEAN END TO END — EVERY | docs/LAUNCH.md | — | — |
+| [round 250] (round 250) THE HEAD IS f64-CLEAN — THE ARGMAX MATCHES EXACTLY; | docs/LAUNCH.md | — | — |

@@ -11977,3 +11977,55 @@ the FORM was predicted before the windows, the constant
 calibrated from them; a real fault would cluster ABOVE the
 bound, and none does across two windows and two stages.**
 
+
+## (round 250) THE HEAD IS f64-CLEAN — THE ARGMAX MATCHES EXACTLY;
+## EVERY QUANTIZED COMPUTE PATH IS NOW f64-CLEAN ON THE REAL BYTES
+## (campaign 034850, rc=0)
+
+**The receipt (the reference's rotation order fixed):**
+- **The head's argmax: got 113781 (2.9688), want 113781
+  (2.9634) — PASS.** The token producer picks the f64-correct
+  token, and the value sits within a third of a bf16 ULP of the
+  f64 reference (the delta 0.0054 against the ~0.0156 ULP at
+  that magnitude — the engine is more precise than one rounding
+  step).
+- The reference's top-2 margin: 0.0342 (runner-up 11980 at
+  2.9292) — the pick is decisive, no precision-legitimate flip
+  possible.
+- **The 030054 window's "argmax DIFFERS (want 3300)" is
+  WITHDRAWN: my reference's rotation-order error.** W =
+  diag(suh) H_K Wq H_N diag(svh) has the k-rotation INSIDE the
+  suh scale, and H_K does not commute with diag(suh) — rotating
+  x instead of the tile's k rows computed a different matrix
+  product. The corrected reference (rotate the tile's k rows,
+  the dequantize's own sequence) verifies the ENGINE.
+
+**The elimination ladder's final shape — every quantized
+compute path f64-clean on the real bytes:**
+- The mul1 kernels: decode AND prompt, byte-identical (round
+  239).
+- The router: f64-exact with REAL routing, nine consecutive
+  windows (round 244).
+- The MoE block end to end: f64-clean within the accumulation-
+  order model (rounds 245-249).
+- **The head: f64-clean, the argmax exact (this round).**
+
+**The corruption therefore lives in the UN-quantized glue:**
+attention/KDA, the indexer, the hyper-connections, the residual
+stream, the layernorms — the native bf16/fp32 compute around
+the quantized weights — or in the pack's un-quantized tensors'
+loading (the norms, embed_tokens, the hc weights). The head
+test's input is a synthetic row, so the head's exoneration is
+conditional on its input: the real fault produces a WRONG
+hidden state before the head ever runs — consistent with
+"never a coherent token from token one."
+
+**The next instrument: the layer-by-layer forward contract** —
+feed the real prompt through the layers, compare each layer's
+output against f64, and find the FIRST layer whose output
+diverges. The skeleton carries everything needed (the scan, the
+loader contract, the verified mul1 runtime, the f64 reference
+machinery, the accumulation-order model); the new work is the
+attention/KDA path and the hc/residual assembly in the
+reference, plus the layer walk.
+
