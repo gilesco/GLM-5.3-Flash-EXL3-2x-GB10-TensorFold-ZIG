@@ -1,22 +1,21 @@
-From 56426e4b341b099894f0178a545b72fa787db33a Mon Sep 17 00:00:00 2001
+From 8aa05d86f29294b76a608bba1e12fe956b8652e1 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20sta?=
- =?UTF-8?q?te=20block's=20zero-state=20init=20as=20braces=20(the=20211051?=
- =?UTF-8?q?=20void:=20the=20same=20for-chaining=20class=20as=20the=2018183?=
- =?UTF-8?q?6=20void=20=E2=80=94=20the=20inner=20loop=20needs=20a=20braced?=
- =?UTF-8?q?=20body=20when=20the=20outer=20for=20is=20a=20statement)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20worst=5Fs?=
+ =?UTF-8?q?tate=20declared=20(the=20215409=20void:=20the=20declaration=20w?=
+ =?UTF-8?q?as=20lost=20in=20the=20head-loop=20edit=20=E2=80=94=20the=20sta?=
+ =?UTF-8?q?te=20comparison's=20accumulator=20never=20got=20its=20var)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1418 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1419 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1428 insertions(+)
+ 4 files changed, 1429 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +30,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..a4dee5d1ef 100644
+index 8237d7334e..24252bf90b 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -44,7 +43,7 @@ index 8237d7334e..a4dee5d1ef 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1421 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1422 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -717,6 +716,7 @@ index 8237d7334e..a4dee5d1ef 100644
 +    for (onorm_h, 0..) |*o, i| o.* = h.bfOf(std.mem.readInt(u16, onorm_t.bytes[2 * i ..][0..2], .little));
 +    var worst_out6: f64 = 0;
 +    var at_out6: usize = 0;
++    var worst_state: f64 = 0;
 +    for (0..HEADS) |hj| {
 +        var s64: [4][4]f64 = undefined;
 +        // zero state (the engine's init)
