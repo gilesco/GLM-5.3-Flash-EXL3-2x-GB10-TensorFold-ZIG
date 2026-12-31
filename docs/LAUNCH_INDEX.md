@@ -590,3 +590,4 @@
 | [round 255] (round 255) THE HCSPOST 1.973X IS THE BOUND'S MISSING | docs/LAUNCH.md | — | — |
 | [round 256] (round 256) THE HCSPOST 1.971X IS THE BOUND'S MISSING | docs/LAUNCH.md | — | — |
 | [round 257] (round 257) THE HCSPOST RESIDUAL 1.707 IS THE BOUND'S HALVED | docs/LAUNCH.md | — | — |
+| [round 258] (round 258) THE HCSPOST IS f64-CLEAN — 0.854 OF THE BOUND; | docs/LAUNCH.md | — | — |

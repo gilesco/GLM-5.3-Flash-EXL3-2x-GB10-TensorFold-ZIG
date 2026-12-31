@@ -12176,3 +12176,36 @@ theoretical half-ULP bound is exact at the binade bottom; no
 fudge. The predicted effect: ratios near 2 drop to ~0.85-0.9.
 The instrument reruns.
 
+
+## (round 258) THE HCSPOST IS f64-CLEAN — 0.854 OF THE BOUND;
+## EVERY LAYER-0 GLUE STAGE PASSES (campaign 20261231-111918, rc=0)
+
+**The receipt (the half-ULP constant corrected):**
+- hcPost: worst 0.854 of the fma-chain bound at 16264 —
+  **PASS**, exactly the predicted drop (1.707 -> ~0.85) from
+  the 2^-9 -> 2^-8 correction.
+- The layer-0 pre and the post-side assembly both f64-clean on
+  the real bytes.
+
+**The exonerated territory after this round:**
+- The mul1 kernels (decode + prompt): byte-identical (239).
+- The router: f64-exact x9 (244).
+- The MoE block end to end: f64-clean (245-249).
+- The head: f64-clean, the argmax exact (250).
+- The layer-0 pre (embed + hcPre): f64-clean (253).
+- **The hcPost assembly: f64-clean (this round).**
+
+**Layer 0's remaining untested stage is ONLY the mixer (KDA):**
+the layer-0 output is pre(attn) -> mixer -> post -> pre(ffn) ->
+ffn(MoE) -> post, and every stage but the mixer is now
+f64-verified. The corruption must live in the KDA mixer (the
+gated-delta-rule state machine, the causal conv, the gating) —
+or in a LATER layer's glue (the same code shapes, different
+bytes), or in the cross-layer state (KDA cache) handling.
+
+**The next instrument: the KDA mixer's first cut.** The ffn
+site's pre (post_attention_layernorm + hc_ffn) rides the SAME
+hcPre kernel already f64-verified with hc_attn bytes — low
+risk, and it can join the mixer window cheaply if the desk
+work is done. The mixer reference is the big build.
+
