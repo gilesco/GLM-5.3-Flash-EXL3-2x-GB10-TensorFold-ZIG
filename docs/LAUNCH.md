@@ -12209,3 +12209,56 @@ hcPre kernel already f64-verified with hc_attn bytes — low
 risk, and it can join the mixer window cheaply if the desk
 work is done. The mixer reference is the big build.
 
+
+## (round 258 cont.) THE STAGE-6 STAGE BRIEF: THE KDA MIXER'S
+## FIRST CUT (the desk reads done, the build next sitting)
+
+**The question:** does the KDA mixer (the gated-delta-rule state
+machine) compute f64-correct values on the real bytes? It is
+the ONLY untested stage of layer 0.
+
+**The value-if-yes:** the corruption's territory narrows to
+either a later layer's same-shaped glue or the KDA mixer —
+each window cuts the remaining territory roughly in half.
+
+**The desk-read contracts the reference must model:**
+1. The load dtypes (cuda_kda_load): qkv mul1 (the verified
+   machinery); f_a/g_a F16 -> bf16 EXACT (member 029's
+   receipt: 0 inexact values, narrow() gate); f_b/g_b
+   F16 [8192,128] -> bf16 rows; b_proj F16 [64,4096] -> bf16
+   rows; conv BF16 [24576,1,4] -> f32 WIDENED (the loader's
+   .f32 add — exact); A_log/dt_bias F32 -> f32 (identity);
+   o_norm BF16 [128].
+2. The chain's op sequence (common/kda.cuh, the fused kernel):
+   the conv 4 taps (state rows for at < 3, P for at >= 3) ->
+   SiLU -> bf16; the q/k L2 norms (inv = 1/sqrt(ss + 1e-6),
+   q additionally x 1/sqrt(128)); the per-channel decay
+   g = exp(lower x sigmoid(expf(A_log[h]) x (a + dt_bias)));
+   beta = bf(sigmoid(P[b_off+h])); the delta rule (the decayed
+   state FIRST, then kv from the UPDATED state, then the
+   correction); the read-out o_j (f64 sums, bf16-rounded into
+   ys); the output RMS norm (rinv = 1/sqrt(ss/DV + eps) over
+   the ROUNDED y) x norm_w x sigmoid(gate) -> bf16.
+3. The b16 matmuls (f_b/g_b and the projections): out bf16,
+   the split-K part bytes when m < 128 and sk > 1
+   (partBytes(m, n, k)); k % 64 == 0 required.
+4. The state: zeros for the first token (the engine's own
+   init); rows=1 hits the FUSED chain kernel (rows < 64).
+
+**The kill criterion:** the f64 reference must reproduce the
+chain's op sequence EXACTLY (the intermediate bf16 rounds:
+the conv act, beta, the read-out ys) before any kernel
+verdict; a mismatch beyond the model is named before a
+window launches.
+
+**The cost:** one window (~35 min). The rejected alternative:
+the full-layer forward contract first (its f64 attention
+reference subsumes the mixer's) — rejected because the
+mixer-only instrument isolates the delta rule from the
+attention glue; the layer walk inherits the mixer reference
+once verified.
+
+**No launch this sitting** — the stage-4/5 arc's lesson:
+each instrument needed 2-4 iterations; a rushed build burns
+windows. The build happens next sitting with this brief.
+
