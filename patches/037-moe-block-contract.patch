@@ -1,24 +1,27 @@
-From d2700f5c878eb59de563207574d1326f72485b5a Mon Sep 17 00:00:00 2001
+From c07bf6163a1008658f73c17ba2fa6d1950dd35c1 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=203:=20the=20head's=20kill=20check=20(th?=
- =?UTF-8?q?e=20lm=5Fhead=20through=20the=20served=20linear=20path=20vs=20t?=
- =?UTF-8?q?he=20f64=20reference=20streamed=20per=20128-column=20block,=20t?=
- =?UTF-8?q?he=20ARGMAX=20verdict),=20self-contained=20with=20its=20own=20H?=
- =?UTF-8?q?K=20constant=20and=20no=20unused=20params=20(the=20021559=20voi?=
- =?UTF-8?q?d:=20gset=20was=20never=20used=20=E2=80=94=20stage=203=20needs?=
- =?UTF-8?q?=20only=20the=20mul1=20runtime)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=203:=20the=20head's=20kill=20check,=20th?=
+ =?UTF-8?q?e=20reference's=20ROTATION=20ORDER=20fixed=20(the=20030054=20de?=
+ =?UTF-8?q?sk=20read):=20the=20k-rotation=20acts=20on=20WQ's=20k-axis=20BE?=
+ =?UTF-8?q?FORE=20the=20suh=20scale=20(H=5FK=20does=20not=20commute=20with?=
+ =?UTF-8?q?=20diag(suh));=20PLUS=20the=20verdict-quality=20additions:=20th?=
+ =?UTF-8?q?e=20reference's=20top-2=20margin=20(the=20argmax=20verdict=20is?=
+ =?UTF-8?q?=20only=20decisive=20if=20the=20gap=20is=20wide)=20and=20the=20?=
+ =?UTF-8?q?engine's=20value=20AT=20the=20f64=20argmax=20(a=20near-match=20?=
+ =?UTF-8?q?means=20the=20distribution=20is=20intact=20and=20only=20the=20r?=
+ =?UTF-8?q?anking=20moved)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 508 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 535 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 518 insertions(+)
+ 4 files changed, 545 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -33,7 +36,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..fc0f2ba2cb 100644
+index 8237d7334e..e26e32d8b9 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -44,7 +47,7 @@ index 8237d7334e..fc0f2ba2cb 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,513 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,540 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -430,11 +433,22 @@ index 8237d7334e..fc0f2ba2cb 100644
 +    const wq_f16 = try r.a.alloc(f16, HK * NT);
 +    const wq_f64 = try r.a.alloc(f64, HK * NT);
 +    const v_tile = try r.a.alloc(f64, NT);
-+    const x_rot = try r.a.alloc(f64, HK);
-+    for (x_rot, 0..) |*v, i| v.* = h.bfOf(x_row[i]);
-+    fmt.rotate(x_rot, HK, 1, 0); // the k-axis hadamard, once, as a column vector
++    // THE REFERENCE'S ORDER (the 030054 desk read): W = diag(suh)
++    // H_K Wq H_N diag(svh) — the k-rotation acts on WQ'S K-AXIS
++    // BEFORE the suh scale (the dequantize's own sequence:
++    // rotate(wq,k,n,0) THEN *= suh). H_K does not commute with
++    // diag(suh): rotating x instead (my first draft) computes a
++    // DIFFERENT matrix product — the reference must rotate the
++    // tile's k rows, not the input.
++    const x_plain = try r.a.alloc(f64, HK);
++    for (x_plain, 0..) |*v, i| v.* = h.bfOf(x_row[i]);
 +    var best_val: f64 = -std.math.inf(f64);
 +    var best_id: usize = 0;
++    // the top-2 margin (the 250 discipline): the argmax verdict is
++    // only decisive if the reference's own top-2 gap is wide — a
++    // narrow gap could flip within the accumulation-order tail.
++    var second_val: f64 = -std.math.inf(f64);
++    var second_id: usize = 0;
 +    const tr_i16 = @as([*]const i16, @ptrCast(@alignCast(tr_t.bytes.ptr)));
 +    const TN16: usize = VOCAB / 16; // the trellis's own tile count
 +    for (0..TN) |tn| {
@@ -447,8 +461,12 @@ index 8237d7334e..fc0f2ba2cb 100644
 +        }
 +        fmt.unpack(.{ .halves = @intCast(head_w.halves) }, .mul1, tile_tr, HK / 16, 8, wq_f16);
 +        for (wq_f64, wq_f16) |*d, s| d.* = @floatCast(s);
-+        // v[n] = sum_k suh[k] * wq[k][n] * x_rot[k] — the input
-+        // rotation rides x_rot (H_K x), applied before the product:
++        // the reference's order: the k-axis rotation INSIDE, before
++        // the suh scale — rotate the tile's k rows (the dequantize's
++        // own sequence at exl3_format.zig:274)
++        fmt.rotate(wq_f64, HK, NT, 0);
++        // v[n] = sum_k suh[k] * wq_rot_k[k][n] * x[k] — the k-axis
++        // rotation rides the tile's rows (the reference's order):
 +        // W = H_N-diag(svh) applied on the output side ONLY here,
 +        // because the reference's rotate(wq, k, n, 0) rotates the
 +        // k-axis of W: (H_K Wq) x = H_K (Wq x)? No — H_K acts on
@@ -462,7 +480,7 @@ index 8237d7334e..fc0f2ba2cb 100644
 +        // the product. Correct.
 +        for (0..NT) |c| v_tile[c] = 0;
 +        for (0..HK) |kk| {
-+            const wcoef: f64 = @as(f64, suh_h[kk]) * x_rot[kk];
++            const wcoef: f64 = @as(f64, suh_h[kk]) * x_plain[kk];
 +            if (wcoef == 0) continue;
 +            const row = wq_f64[kk * NT ..][0..NT];
 +            for (0..NT) |c| v_tile[c] += wcoef * row[c];
@@ -471,8 +489,13 @@ index 8237d7334e..fc0f2ba2cb 100644
 +        for (0..NT) |c| {
 +            const y: f64 = @as(f64, svh_h[tn * NT + c]) * v_tile[c];
 +            if (y > best_val) {
++                second_val = best_val;
++                second_id = best_id;
 +                best_val = y;
 +                best_id = tn * NT + c;
++            } else if (y > second_val) {
++                second_val = y;
++                second_id = tn * NT + c;
 +            }
 +        }
 +    }
@@ -487,6 +510,13 @@ index 8237d7334e..fc0f2ba2cb 100644
 +        }
 +    }
 +    std.debug.print("RESULT glm-exl3-moe head argmax: got {d} ({d:.4}) want {d} ({d:.4})\n", .{ got_id, got_best, best_id, best_val });
++    std.debug.print("glm-exl3-moe: the reference's top-2 margin: {d:.4} (runner-up {d} at {d:.4})\n", .{ best_val - second_val, second_id, second_val });
++    // the engine's value AT the f64 argmax: how far the engine's
++    // logit for the true best token sits from f64 — a near-match
++    // means the engine's distribution is intact and only the
++    // ranking moved; a miss means the value itself is wrong.
++    const g_at: f64 = h.bfOf(std.mem.readInt(u16, got_bits[best_id * 2 ..][0..2], .little));
++    std.debug.print("glm-exl3-moe: the engine's value at the f64 argmax: {d:.4} (f64 {d:.4})\n", .{ g_at, best_val });
 +    if (got_id == best_id) std.debug.print("PASS glm-exl3-moe: the head's argmax matches f64 — the token producer is clean\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the head's argmax DIFFERS — the token producer picks the wrong token\n", .{});
 +}
