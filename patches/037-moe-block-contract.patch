@@ -1,20 +1,15 @@
-From 2a73b1b64570f94bf8a1b840f4c82fdf540d80ae Mon Sep 17 00:00:00 2001
+From f9caa6aa2f8af17dda71797f7f63325c65045c5c Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=204:=20the=20layer-0=20pre=20(embed=20+?=
- =?UTF-8?q?=20hcPre)=20on=20the=20checkpoint's=20real=20bytes=20vs=20f64:?=
- =?UTF-8?q?=20the=2024=20mixing=20dots=20and=20squares=20per=20K-block=20w?=
- =?UTF-8?q?ith=20the=20kernel's=20own=20(kb+8)x2^-24x=20sum|terms|=20bound?=
- =?UTF-8?q?=20(the=20repo's=20verified=20hc=20instrument=20shape),=20the?=
- =?UTF-8?q?=20mix=20RMS,=20the=20Sinkhorn's=20exact=20iterate=20structure?=
- =?UTF-8?q?=20(init=20ce/rowsum,=20col,=20then=2019=20row+col=20pairs),=20?=
- =?UTF-8?q?post=20=3D=202*sigmoid=20(the=20kernel's=20sp+sp),=20the=20coll?=
- =?UTF-8?q?apse=20with=20the=20FINAL=20norm's=20own=20rinv2=20(not=20the?=
- =?UTF-8?q?=20mix=20rinv),=20the=20xs=20group=20sums=20of=20the=20bf16=20r?=
- =?UTF-8?q?ounds=20with=20the=20intermediate-round=20term;=20hc=5Ffn=20f32?=
- =?UTF-8?q?=20is=20bf16-exact=20by=20construction=20(the=20loader's=20narr?=
- =?UTF-8?q?ow())?=
+ =?UTF-8?q?=20hcPre)=20on=20the=20checkpoint's=20real=20bytes=20vs=20f64?=
+ =?UTF-8?q?=20with=20the=20kernel's=20own=20bounds;=20the=20names=20carry?=
+ =?UTF-8?q?=20the=20FULL=20checkpoint=20prefix=20(the=20045549=20void:=20t?=
+ =?UTF-8?q?he=20v2=20pack's=20names=20are=20inconsistent=20=E2=80=94=20lm?=
+ =?UTF-8?q?=5Fhead.*=20unprefixed,=20everything=20else=20model.language=5F?=
+ =?UTF-8?q?model.*;=20the=20scan's=20checkpoint=20is=20unscoped=20so=20the?=
+ =?UTF-8?q?=20short=20names=20miss)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -39,7 +34,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..530f6b476b 100644
+index 8237d7334e..f61f0c964d 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -410,11 +405,11 @@ index 8237d7334e..530f6b476b 100644
 +    const NB: usize = 16; // hc_blocks
 +    const KB_INT: usize = WIDE / NB;
 +    const TOKEN: usize = 42;
-+    const hc_fn_t = try scan.ck.get("layers.0.hc_attn_fn");
-+    const hc_base_t = try scan.ck.get("layers.0.hc_attn_base");
-+    const hc_scale_t = try scan.ck.get("layers.0.hc_attn_scale");
-+    const norm_t = try scan.ck.get("layers.0.input_layernorm.weight");
-+    const emb_t = try scan.ck.get("embed_tokens.weight");
++    const hc_fn_t = try scan.ck.get("model.language_model.layers.0.hc_attn_fn");
++    const hc_base_t = try scan.ck.get("model.language_model.layers.0.hc_attn_base");
++    const hc_scale_t = try scan.ck.get("model.language_model.layers.0.hc_attn_scale");
++    const norm_t = try scan.ck.get("model.language_model.layers.0.input_layernorm.weight");
++    const emb_t = try scan.ck.get("model.language_model.embed_tokens.weight");
 +    if (!hc_fn_t.is(.f32, &.{ MIXES, WIDE })) return error.HcFnShape;
 +    if (!hc_base_t.is(.f32, &.{MIXES})) return error.HcBaseShape;
 +    if (!hc_scale_t.is(.f32, &.{3})) return error.HcScaleShape;

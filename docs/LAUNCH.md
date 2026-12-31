@@ -12029,3 +12029,13 @@ machinery, the accumulation-order model); the new work is the
 attention/KDA path and the hc/residual assembly in the
 reference, plus the layer walk.
 
+
+## (round 251) THE 045549 VOID: STAGE 4'S TENSOR NAMES LACKED THE
+## PACK'S PREFIX — the v2 pack's names are inconsistent (lm_head.*
+## unprefixed, everything else model.language_model.*); the scan's
+## checkpoint is unscoped, so the short names missed. The five
+## names (hc_attn_fn/base/scale, input_layernorm, embed_tokens)
+## carry the full prefix now. The stages 1-3 in the same window
+## reproduced green (the routing f64-exact, the shared down's
+## 1.746 tail unchanged, the head argmax PASS) — no drift.
+
