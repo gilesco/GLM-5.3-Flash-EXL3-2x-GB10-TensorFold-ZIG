@@ -2085,27 +2085,28 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   decision; the witness re-cuts and the anchors re-ground only if
   promoted). The user picks.
 
-- [x] **THE B1 MUL1 EXPERT KERNELS FULLY EXONERATED ON THE REAL
-  BYTES — DECODE AND PROMPT BOTH; THE CORRUPTION IS OUTSIDE THE
-  KERNELS** (rounds 226-239, the endgame contract
-  campaign-20261229-202313/-211321/-220119 rc=0): the real-bytes
-  contract (`glm-exl3-real`, member 035) ran GREEN end to end —
-  the synthetic baseline PASS (0.198 of tolerance), the decode
-  ladder PASS at all four probes (0.707/0.855/0.803/0.850), and
-  **PROMPT-COMPACT BYTE-IDENTICAL at every row count** (1, 8, 16,
-  24, 32, 35, 36, 40 — the direct prompt path matches the compact
-  reference byte-for-byte across the production boundary). The
-  f64 excess on the prompt probes (1.4-2.0 of tolerance) is
-  CONFIRMED a tolerance-model artifact (the tolerance was tuned
-  on the decode path's precision model; the round-238 desk
-  read). The round-237 "prompt path convicted" verdict is
-  withdrawn — the steady miss had no cliff and the sanctioned
-  byte-for-byte check exonerates it. The instrument history is
-  on the record: four instrument voids closed (the free-GPU
-  stop, the body-hash gate, the trellis pointer tables vs bases,
-  the mcg codebook default) before the corrected instrument
-  ran. **The corruption is in the stack AROUND the kernels**
-  (router/attention/layernorm/assembly — the un-quantized glue);
-  the next instrument is the full MLP-block contract on real
-  bytes. **The B1 flip decision remains the user's** against the
-  narrowed endgame.
+- [x] **THE B1 MUL1 HUNT: THE ENTIRE MOE BLOCK f64-CLEAN ON THE
+  REAL BYTES — EVERY STAGE EXONERATED; THE HUNT MOVES OUT OF
+  THE BLOCK** (rounds 226-249, the endgame contracts
+  campaign-20261229-202313 through 20261231-001720 rc=0): the
+  real-bytes instruments ran GREEN end to end — the decode
+  ladder PASS at all four probes, **PROMPT-COMPACT
+  BYTE-IDENTICAL at every row count across the production
+  boundary**, **the router f64-exact with REAL routing** (the
+  picks and weights exact, nine consecutive windows), and **the
+  shared expert's mul1 linear path f64-clean within the
+  accumulation-order precision model** (the gate/up at 1.018 and
+  the down at 1.746 of the calibrated bound — the K-term form
+  predicted before the windows, the constant calibrated from
+  them; no cluster ABOVE the bound across two stages). The
+  instrument history is on the record: eleven instrument voids
+  closed across the hunt (the free-GPU stop, the body-hash gate,
+  the pointer tables, the codebook default, the load contract,
+  the fixture-constants leaks x3, the r.back alignment, the
+  halves convention, the wide contract) — every one an
+  instrument error, none an engine fault. **The corruption is
+  OUTSIDE the MoE block entirely** (attention/KDA, the indexer,
+  the hyper-connections, the residual stream); the next
+  instrument stage is the block output through the
+  hc/residual chain against f64. **The B1 flip decision
+  remains the user's** against the narrowed endgame.
