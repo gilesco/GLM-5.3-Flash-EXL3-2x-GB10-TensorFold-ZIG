@@ -1,12 +1,11 @@
-From 9ddcfc0eba912fd7054af61ab69394eeb2bc2540 Mon Sep 17 00:00:00 2001
+From 78760d450b5ff40feca628760f2783dc54880adc Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20KDA=20mixer's=20chain=20con?=
- =?UTF-8?q?tract;=20the=20dead=20taps=20array=20removed=20(the=20161303=20?=
- =?UTF-8?q?void:=20a=20[4]f64=20literal=20without=20the=20'=3D'=20?=
- =?UTF-8?q?=E2=80=94=20and=20it=20was=20unused=20anyway;=20the=20comment?=
- =?UTF-8?q?=20carries=20the=20conv-tap=20explanation=20now)?=
+ =?UTF-8?q?tract;=20the=20mul1=20runtime's=20driver=20from=20the=20rig=20(?=
+ =?UTF-8?q?the=20165331=20void:=20runKdaStage=20has=20no=20gpu=20param=20?=
+ =?UTF-8?q?=E2=80=94=20the=20Rig=20carries=20it=20as=20r.gpu)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -31,7 +30,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..4cbfcc9cc9 100644
+index 8237d7334e..c8e96805a9 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -555,7 +554,7 @@ index 8237d7334e..4cbfcc9cc9 100644
 +    // strided-output contract of mul1.run handles it (the internal
 +    // copy, the desk-read of cuda_mul1.zig:73).
 +    const qkv_w = try mul1Single(r, scan, "model.language_model.layers.0.self_attn.qkv_proj", HK, 3 * ALL);
-+    var mul1_rt = try glm.cuda_mul1.Runtime.init(gpu.d);
++    var mul1_rt = try glm.cuda_mul1.Runtime.init(r.gpu.d);
 +    defer mul1_rt.deinit();
 +    try mul1_rt.reserve(stream, qkv_w);
 +    const p_dev = try r.zeros(width * 2);
