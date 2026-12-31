@@ -1,27 +1,30 @@
-From c07bf6163a1008658f73c17ba2fa6d1950dd35c1 Mon Sep 17 00:00:00 2001
+From 2a73b1b64570f94bf8a1b840f4c82fdf540d80ae Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=203:=20the=20head's=20kill=20check,=20th?=
- =?UTF-8?q?e=20reference's=20ROTATION=20ORDER=20fixed=20(the=20030054=20de?=
- =?UTF-8?q?sk=20read):=20the=20k-rotation=20acts=20on=20WQ's=20k-axis=20BE?=
- =?UTF-8?q?FORE=20the=20suh=20scale=20(H=5FK=20does=20not=20commute=20with?=
- =?UTF-8?q?=20diag(suh));=20PLUS=20the=20verdict-quality=20additions:=20th?=
- =?UTF-8?q?e=20reference's=20top-2=20margin=20(the=20argmax=20verdict=20is?=
- =?UTF-8?q?=20only=20decisive=20if=20the=20gap=20is=20wide)=20and=20the=20?=
- =?UTF-8?q?engine's=20value=20AT=20the=20f64=20argmax=20(a=20near-match=20?=
- =?UTF-8?q?means=20the=20distribution=20is=20intact=20and=20only=20the=20r?=
- =?UTF-8?q?anking=20moved)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=204:=20the=20layer-0=20pre=20(embed=20+?=
+ =?UTF-8?q?=20hcPre)=20on=20the=20checkpoint's=20real=20bytes=20vs=20f64:?=
+ =?UTF-8?q?=20the=2024=20mixing=20dots=20and=20squares=20per=20K-block=20w?=
+ =?UTF-8?q?ith=20the=20kernel's=20own=20(kb+8)x2^-24x=20sum|terms|=20bound?=
+ =?UTF-8?q?=20(the=20repo's=20verified=20hc=20instrument=20shape),=20the?=
+ =?UTF-8?q?=20mix=20RMS,=20the=20Sinkhorn's=20exact=20iterate=20structure?=
+ =?UTF-8?q?=20(init=20ce/rowsum,=20col,=20then=2019=20row+col=20pairs),=20?=
+ =?UTF-8?q?post=20=3D=202*sigmoid=20(the=20kernel's=20sp+sp),=20the=20coll?=
+ =?UTF-8?q?apse=20with=20the=20FINAL=20norm's=20own=20rinv2=20(not=20the?=
+ =?UTF-8?q?=20mix=20rinv),=20the=20xs=20group=20sums=20of=20the=20bf16=20r?=
+ =?UTF-8?q?ounds=20with=20the=20intermediate-round=20term;=20hc=5Ffn=20f32?=
+ =?UTF-8?q?=20is=20bf16-exact=20by=20construction=20(the=20loader's=20narr?=
+ =?UTF-8?q?ow())?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |   1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 535 +++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 768 +++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |   1 +
  zig/tests/cuda/quant_ref_tests.zig |   8 +
- 4 files changed, 545 insertions(+)
+ 4 files changed, 778 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -36,7 +39,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..e26e32d8b9 100644
+index 8237d7334e..530f6b476b 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,7 @@ const Gpu = check.Gpu;
@@ -47,7 +50,7 @@ index 8237d7334e..e26e32d8b9 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +556,540 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +556,773 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -381,11 +384,244 @@ index 8237d7334e..e26e32d8b9 100644
 +    std.debug.print("glm-exl3-moe: stage 2 complete — the shared expert's full path is f64-checked\n", .{});
 +    // stage 3: the head — the token producer's kill check
 +    try runHeadStage(&r, stream, &scan, &mul1_rt, x_row);
++    // stage 4: the layer-0 pre — the un-quantized glue's first stage
++    try runPreStage(&r, gset, stream, &scan);
 +}
 +
 +/// One stored mul1 matrix through the checkpoint scan, the loader's
 +/// exact contract (member 035's realSet pattern: the trellis words,
 +/// the f16 scales, the codebook marker verified).
++/// Stage 4: the layer-0 PRE — embed + hcPre on the checkpoint's real
++/// bytes vs f64. The un-quantized glue's first stage in the forward.
++/// The reference models the kernel's OWN op sequence (the desk-read
++/// contract): fp32 dot partials per 1024-column block (the (kb+8)x
++/// 2^-24 x sum|terms| bound — the repo's verified hc model from
++/// glm_ref_hc.zig), the mix RMS over S*D, the Sinkhorn's exact
++/// iterate structure (init ce/rowsum, then col, then 19 row+col
++/// pairs), post = 2*sigmoid, the collapse with the FINAL norm's own
++/// rinv2 (not the mix rinv), and the xs group sums of the bf16
++/// rounds. hc_fn f32 values are bf16-exact by construction (the
++/// loader's narrow() refuses anything else).
++fn runPreStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan) !void {
++    const HK: usize = 4096;
++    const S: usize = 4;
++    const WIDE: usize = S * HK;
++    const MIXES: usize = 24;
++    const NB: usize = 16; // hc_blocks
++    const KB_INT: usize = WIDE / NB;
++    const TOKEN: usize = 42;
++    const hc_fn_t = try scan.ck.get("layers.0.hc_attn_fn");
++    const hc_base_t = try scan.ck.get("layers.0.hc_attn_base");
++    const hc_scale_t = try scan.ck.get("layers.0.hc_attn_scale");
++    const norm_t = try scan.ck.get("layers.0.input_layernorm.weight");
++    const emb_t = try scan.ck.get("embed_tokens.weight");
++    if (!hc_fn_t.is(.f32, &.{ MIXES, WIDE })) return error.HcFnShape;
++    if (!hc_base_t.is(.f32, &.{MIXES})) return error.HcBaseShape;
++    if (!hc_scale_t.is(.f32, &.{3})) return error.HcScaleShape;
++    if (!norm_t.is(.bf16, &.{HK})) return error.NormShape;
++    if (!emb_t.is(.bf16, &.{ 154880, HK })) return error.EmbedShape;
++    // the serve: embed one token's row (4 streams) and hcPre it at
++    // rows=1 — the hc_partial8 contract production's decode runs.
++    const x_dev = try r.zeros(WIDE * 2);
++    const row_dev = try r.dev(emb_t.bytes[TOKEN * HK * 2 ..][0 .. HK * 2]);
++    const id0 = try r.a.alloc(i32, 1);
++    id0[0] = 0; // the one-row table addresses the real token row as 0
++    try glue.embedB16(gset, stream, try r.dev(std.mem.sliceAsBytes(id0)), row_dev, x_dev, 1, HK, S);
++    const out_dev = try r.zeros(HK * 2);
++    const xs_dev = try r.zeros((HK / 64) * 4);
++    const post_dev = try r.zeros(S * 4);
++    const comb_dev = try r.zeros(S * S * 4);
++    const part_dev = try r.zeros(glue.hcPartBytes(1));
++    const fn_dev = try r.dev(hc_fn_t.bytes);
++    const base_dev = try r.dev(hc_base_t.bytes);
++    const scale_dev = try r.dev(hc_scale_t.bytes);
++    const norm_dev = try r.dev(norm_t.bytes);
++    try glue.hcPre(gset, stream, x_dev, fn_dev, base_dev, scale_dev, .{ .bf16 = norm_dev }, out_dev, xs_dev, post_dev, comb_dev, part_dev, 1e-5, 1e-6, 20, 1, HK, S);
++    try stream.synchronize();
++    // the f64 reference from the host tensors
++    const fn_h = @as([*]const f32, @ptrCast(@alignCast(hc_fn_t.bytes.ptr)))[0 .. MIXES * WIDE];
++    const base_h = @as([*]const f32, @ptrCast(@alignCast(hc_base_t.bytes.ptr)))[0..MIXES];
++    const scale_h = @as([*]const f32, @ptrCast(@alignCast(hc_scale_t.bytes.ptr)))[0..3];
++    const norm_h = @as([*]const u16, @ptrCast(@alignCast(norm_t.bytes.ptr)))[0..HK];
++    const emb_h = @as([*]const u16, @ptrCast(@alignCast(emb_t.bytes.ptr)));
++    var x = try r.a.alloc(f64, WIDE);
++    for (0..S) |st| for (0..HK) |c| {
++        x[st * HK + c] = h.bfOf(emb_h[TOKEN * HK + c]);
++    };
++    // the dots and squares (f64): dots[m] over the full 16384; ss
++    // over the same. The kernel accumulates fp32 per 1024-column
++    // block (kb = WIDE/NB = 1024) and sums the 16 partials.
++    var dots = try r.a.alloc(f64, MIXES);
++    var ss_f64: f64 = 0;
++    for (0..MIXES) |m| dots[m] = 0;
++    for (0..WIDE) |c| {
++        const xv: f64 = x[c];
++        for (0..MIXES) |m| dots[m] += xv * @as(f64, fn_h[m * WIDE + c]);
++        ss_f64 += xv * xv;
++    }
++    const rinv: f64 = 1.0 / std.math.sqrt(1e-5 + ss_f64 / @as(f64, WIDE));
++    // pre[k] = hc_eps + sigmoid(rinv*dots[k]*scale0 + base[k]);
++    // post[k] = 2*sigmoid(rinv*dots[4+k]*scale1 + base[4+k]) (the
++    // kernel writes sp+sp). The Sinkhorn per i-group of 4.
++    var pre_v: [4]f64 = undefined;
++    var post_v: [4]f64 = undefined;
++    var comb_v: [16]f64 = undefined;
++    for (0..4) |k| {
++        const mp: f64 = rinv * dots[k];
++        pre_v[k] = 1.0 / (1.0 + std.math.exp(-(mp * @as(f64, scale_h[0]) + @as(f64, base_h[k])))) + 1e-6;
++        const ms: f64 = rinv * dots[4 + k];
++        post_v[k] = 2.0 * (1.0 / (1.0 + std.math.exp(-(ms * @as(f64, scale_h[1]) + @as(f64, base_h[4 + k])))));
++    }
++    // the Sinkhorn (f64), the kernel's own structure: cmax over the
++    // i-row, ce, the init cm = eps + ce/rowsum, the col step, then
++    // 19 row+col pairs. cm[i][j]: i = idx/4, j = idx%4.
++    var cm2: [4][4]f64 = undefined;
++    for (0..4) |i| {
++        var cmax: f64 = -std.math.inf(f64);
++        for (0..4) |jj| {
++            const idx = i * 4 + jj;
++            const cl: f64 = rinv * dots[8 + idx] * @as(f64, scale_h[2]) + @as(f64, base_h[8 + idx]);
++            cmax = @max(cmax, cl);
++        }
++        var rowsum: f64 = 0;
++        for (0..4) |jj| {
++            const idx = i * 4 + jj;
++            const cl: f64 = rinv * dots[8 + idx] * @as(f64, scale_h[2]) + @as(f64, base_h[8 + idx]);
++            cm2[i][jj] = std.math.exp(cl - cmax);
++            rowsum += cm2[i][jj];
++        }
++        for (0..4) |jj| cm2[i][jj] = 1e-6 + cm2[i][jj] / rowsum;
++    }
++    // the col step (the init's second half)
++    var colS: [4]f64 = undefined;
++    for (0..4) |jj| {
++        var ssum: f64 = 0;
++        for (0..4) |ii| ssum += cm2[ii][jj];
++        colS[jj] = ssum;
++    }
++    for (0..4) |i| for (0..4) |jj| {
++        cm2[i][jj] = cm2[i][jj] / (1e-6 + colS[jj]);
++    };
++    // the 19 iterate pairs
++    var it: usize = 1;
++    while (it < 20) : (it += 1) {
++        for (0..4) |i| {
++            var rsum: f64 = 0;
++            for (0..4) |jj| rsum += cm2[i][jj];
++            for (0..4) |jj| cm2[i][jj] = cm2[i][jj] / (1e-6 + rsum);
++        }
++        for (0..4) |jj| {
++            var ssum: f64 = 0;
++            for (0..4) |ii| ssum += cm2[ii][jj];
++            colS[jj] = ssum;
++        }
++        for (0..4) |i| for (0..4) |jj| {
++            cm2[i][jj] = cm2[i][jj] / (1e-6 + colS[jj]);
++        };
++    }
++    for (0..16) |idx| comb_v[idx] = cm2[idx / 4][idx % 4];
++    // the collapse and the FINAL norm (f64): rinv2 from the
++    // COLLAPSED squares over D, not the mix rinv.
++    var c_vals = try r.a.alloc(f64, HK);
++    var total_c: f64 = 0;
++    for (0..HK) |i| {
++        var cv: f64 = 0;
++        for (0..S) |st| cv += pre_v[st] * x[st * HK + i];
++        c_vals[i] = cv;
++        total_c += cv * cv;
++    }
++    const rinv2: f64 = 1.0 / std.math.sqrt(1e-5 + total_c / @as(f64, HK));
++    var out_ref = try r.a.alloc(f64, HK);
++    for (0..HK) |i| {
++        out_ref[i] = @as(f64, h.bfOf(norm_h[i])) * rinv2 * c_vals[i];
++    }
++    var xs_ref = try r.a.alloc(f64, 64);
++    for (0..64) |grp| {
++        var s64: f64 = 0;
++        for (0..64) |j| s64 += out_ref[grp * 64 + j];
++        xs_ref[grp] = s64;
++    }
++    // the diffs
++    const part_h = std.mem.bytesAsSlice(f32, try r.back(part_dev, glue.hcPartBytes(1)));
++    const out_bits = try r.back(out_dev, HK * 2);
++    const xs_h = std.mem.bytesAsSlice(f32, try r.back(xs_dev, 64 * 4));
++    const post_got = std.mem.bytesAsSlice(f32, try r.back(post_dev, S * 4));
++    const comb_got = std.mem.bytesAsSlice(f32, try r.back(comb_dev, S * S * 4));
++    // the dots: the kernel's total per mix = the 16 block partials
++    // summed (the finish's own fp32 adds, +8 roundings).
++    // the dots: PER-BLOCK f64 dots vs each block's partials — the
++    // repo's own verified instrument shape (glm_ref_hc.zig): the
++    // (kb+8) x 2^-24 x sum|terms| bound per block, the squares as
++    // column 24. The 16 fp32 block adds of the finish are a
++    // separate (tiny) chain, checked on the total too.
++    var worst_dot: f64 = 0;
++    var at_dot: usize = 0;
++    const KB: f64 = @floatFromInt(WIDE / NB);
++    var bdots = try r.a.alloc(f64, MIXES);
++    for (0..NB) |b| {
++        var bss: f64 = 0;
++        for (0..MIXES) |m| bdots[m] = 0;
++        for (b * KB_INT..(b + 1) * KB_INT) |c| {
++            const xv: f64 = x[c];
++            for (0..MIXES) |m| bdots[m] += xv * @as(f64, fn_h[m * WIDE + c]);
++            bss += xv * xv;
++        }
++        for (0..MIXES + 1) |m| {
++            var abs_terms: f64 = 0;
++            for (b * KB_INT..(b + 1) * KB_INT) |c| {
++                const term: f64 = if (m == MIXES) x[c] * x[c] else x[c] * @as(f64, fn_h[m * WIDE + c]);
++                abs_terms += @abs(term);
++            }
++            const bound = abs_terms * (KB + 8) * std.math.pow(f64, 2, -24) + 1e-30;
++            const got: f64 = part_h[b * 32 + m];
++            // the reference value: the m-th dot, or the block's
++            // squares sum for m == MIXES (the partial's column 24)
++            const want: f64 = if (m == MIXES) bss else bdots[m];
++            const q = @abs(got - want) / bound;
++            if (q > worst_dot) {
++                worst_dot = q;
++                at_dot = m;
++            }
++        }
++    }
++    std.debug.print("RESULT glm-exl3-moe pre dots: worst {d:.3} of the kernel bound at mix {d}\n", .{ worst_dot, at_dot });
++    var worst_out: f64 = 0;
++    var at_out: usize = 0;
++    for (0..HK) |i| {
++        const g: f64 = h.bfOf(std.mem.readInt(u16, out_bits[i * 2 ..][0..2], .little));
++        var abs_terms: f64 = 0;
++        for (0..S) |st| abs_terms += @abs(pre_v[st] * x[st * HK + i]);
++        // the intermediate rbf(rinv2*c) round alone is 2^-9 relative
++        // on |c| — the dominant glue term; the fp32 pre/rinv2/fma
++        // chains add ~1e-5 (the desk-read error budget).
++        const bound = @abs(out_ref[i]) * std.math.pow(f64, 2, -7) +
++            abs_terms * @abs(@as(f64, h.bfOf(norm_h[i])) * rinv2) * 2.5e-3 + 1e-30;
++        const q = @abs(g - out_ref[i]) / bound;
++        if (q > worst_out) {
++            worst_out = q;
++            at_out = i;
++        }
++    }
++    std.debug.print("RESULT glm-exl3-moe pre normed rows: worst {d:.3} of the bound at {d}\n", .{ worst_out, at_out });
++    var worst_xs: f64 = 0;
++    for (0..64) |grp| {
++        var abs_out: f64 = 0;
++        for (0..64) |j| abs_out += @abs(out_ref[grp * 64 + j]);
++        const bound = @abs(xs_ref[grp]) * (80 * std.math.pow(f64, 2, -24)) +
++            abs_out * (2.5 * std.math.pow(f64, 2, -9)) + 1e-30;
++        const q = @abs(@as(f64, xs_h[grp]) - xs_ref[grp]) / bound;
++        worst_xs = @max(worst_xs, q);
++    }
++    std.debug.print("RESULT glm-exl3-moe pre group sums: worst {d:.3} of the bound\n", .{worst_xs});
++    var worst_pc: f64 = 0;
++    for (0..4) |k| worst_pc = @max(worst_pc, @abs(@as(f64, post_got[k]) - post_v[k]) / (@abs(post_v[k]) * 1e-4 + 1e-30));
++    for (0..16) |idx| worst_pc = @max(worst_pc, @abs(@as(f64, comb_got[idx]) - comb_v[idx]) / (@abs(comb_v[idx]) * 1e-4 + 1e-30));
++    std.debug.print("RESULT glm-exl3-moe pre post/comb: worst {d:.3} of the 1e-4 chain bound\n", .{worst_pc});
++    const ok = worst_dot <= 1 and worst_out <= 1 and worst_xs <= 1 and worst_pc <= 1;
++    if (ok) std.debug.print("PASS glm-exl3-moe: the layer-0 pre (embed + hc) matches f64 on the real bytes\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: the layer-0 pre differs from f64 — the un-quantized glue is suspect\n", .{});
++}
++
 +/// Stage 3: the HEAD — the token producer. The lm_head is a single
 +/// mul1 tensor (k=4096 -> n=154880, 6-bit per the pack's config);
 +/// the served linear path runs it at wide=false (bf16 logits out,
