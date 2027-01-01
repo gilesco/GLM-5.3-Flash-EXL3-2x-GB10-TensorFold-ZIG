@@ -2112,11 +2112,14 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   glue kernel of layer 0 verified on the real bytes), **and the
   KDA chain f64-clean at 0.000 of the bound** (round 259: the
   delta rule, the conv taps, both norms, the decay, the gate —
-  the whole state machine on the real layer-0 bytes). **Layer 0
-  is f64-verified END TO END**; the caveat: every contract ran
-  rows=1, so the multi-token interactions (the KDA state
-  propagation across rows, the conv state commit, the window
-  batching) are the remaining territory. The
+  the whole state machine on the real layer-0 bytes), **and the
+  MULTI-TOKEN state propagation f64-clean at rows=8** (round
+  260: the kda out at 0.000 and the state_out after 8 rows at
+  0.000 of the bound — the state carried row to row across
+  eight real tokens). **Layer 0 is f64-verified END TO END at
+  rows=1 AND rows=8**; the remaining territory: the layer-1+
+  walk (same shapes, different bytes), the full-layer output
+  contract, and the cross-window state commit. The
   instrument history is on the record: eleven instrument voids
   closed across the hunt (the free-GPU stop, the body-hash gate,
   the pointer tables, the codebook default, the load contract,
