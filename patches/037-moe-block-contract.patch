@@ -1,30 +1,22 @@
-From 664a48ef8eea9ab8b17b17087913349be6ba2b3d Mon Sep 17 00:00:00 2001
+From 0c24e714e362975795d1e1b783156eae9c4884d9 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20STAGE=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t=20=E2=80=94=20layer=201's=20pre=20+=20chain=20on=20LAYER=201'?=
- =?UTF-8?q?S=20OWN=20BYTES=20(the=20stage-7=20brief):=20the=20pre=20part?=
- =?UTF-8?q?=20(the=20stage-4=20f64=20machinery=20on=20layer-1=20names=20wi?=
- =?UTF-8?q?th=20the=20synthetic=20LCG=20row)=20plus=20the=20chain=20part?=
- =?UTF-8?q?=20(the=20stage-6=20shape=20on=20layer-1=20names:=20the=20qkv?=
- =?UTF-8?q?=20mul1=20projection,=20the=20rest=20stack=20through=20the=20co?=
- =?UTF-8?q?py=5Frows=20scatter,=20ka/kg=20from=20f=5Fb=20x=20f=5Fa=5Frow?=
- =?UTF-8?q?=20and=20g=5Fb=20x=20g=5Fa=5Frow,=20the=20fused=20chain=20at=20?=
- =?UTF-8?q?rows=3D1=20with=20zero=20state);=20every=20reference-side=20rou?=
- =?UTF-8?q?nd=20decodes=20through=20bfOf(bf16Of(...))=20=E2=80=94=20the=20?=
- =?UTF-8?q?round-261=20direction=20discipline=20carried=20into=20the=20new?=
- =?UTF-8?q?=20stage?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
+ =?UTF-8?q?t;=20the=20three=20compile=20fixes=20(the=20143810=20voids:=20x?=
+ =?UTF-8?q?=20is=20single-assignment=20const,=20NB=20was=20unused=20after?=
+ =?UTF-8?q?=20the=20pre-only=20draft,=20and=20the=20call=20passed=20&scan?=
+ =?UTF-8?q?=20where=20scan=20is=20already=20a=20pointer)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2003 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2002 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2013 insertions(+)
+ 4 files changed, 2012 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -39,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..a9789a2c8b 100644
+index 8237d7334e..a37a9707f9 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -52,7 +44,7 @@ index 8237d7334e..a9789a2c8b 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2006 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2005 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1127,7 +1119,6 @@ index 8237d7334e..a9789a2c8b 100644
 +    const S: usize = 4;
 +    const WIDE: usize = S * HK;
 +    const MIXES: usize = 24;
-+    const NB: usize = 16;
 +    const ALL: usize = 64 * DK;
 +    const width: usize = 3 * ALL + 2 * DK + 64;
 +    // the layer-1 tensors
@@ -1177,7 +1168,7 @@ index 8237d7334e..a9789a2c8b 100644
 +    const scale_h = @as([*]const f32, @ptrCast(@alignCast(hc_scale_t.bytes.ptr)))[0..3];
 +    const norm_h = try r.a.alloc(f64, HK);
 +    for (norm_h, 0..) |*o, i| o.* = h.bfOf(std.mem.readInt(u16, norm_t.bytes[2 * i ..][0..2], .little));
-+    var x = try r.a.alloc(f64, WIDE);
++    const x = try r.a.alloc(f64, WIDE);
 +    for (x, x_bf) |*o, bits| o.* = h.bfOf(bits);
 +    var dots: [24]f64 = undefined;
 +    var ss_f64: f64 = 0;
@@ -1854,7 +1845,7 @@ index 8237d7334e..a9789a2c8b 100644
 +    try runKdaStage(r, gset, stream, scan);
 +    // stage 7: the layer walk's first cut — layer 1's pre on
 +    // layer 1's own bytes
-+    try runLayer1Stage(r, gset, stream, &scan);
++    try runLayer1Stage(r, gset, stream, scan);
 +}
 +
 +/// Stage 3: the HEAD — the token producer. The lm_head is a single
