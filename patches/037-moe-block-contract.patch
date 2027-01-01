@@ -1,22 +1,24 @@
-From 0c24e714e362975795d1e1b783156eae9c4884d9 Mon Sep 17 00:00:00 2001
+From c75c0220ab19fc98bfe32c3f6087f6aa39e4f77f Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20three=20compile=20fixes=20(the=20143810=20voids:=20x?=
- =?UTF-8?q?=20is=20single-assignment=20const,=20NB=20was=20unused=20after?=
- =?UTF-8?q?=20the=20pre-only=20draft,=20and=20the=20call=20passed=20&scan?=
- =?UTF-8?q?=20where=20scan=20is=20already=20a=20pointer)?=
+ =?UTF-8?q?t;=20the=20mul1Ref=20scratch=20cache=20(the=20152017=20SIGSEGV:?=
+ =?UTF-8?q?=20the=20arena=20accumulated=20~2.4=20GB=20per=20mul1Ref=20call?=
+ =?UTF-8?q?=20=E2=80=94=20the=20stage-6=20arcs'=20calls=20plus=20stage=207?=
+ =?UTF-8?q?'s=20own=20pushed=20the=20shared-memory=20edge;=20the=20cache?=
+ =?UTF-8?q?=20reuses=20the=20W=20and=20dequantize=20scratch=20when=20the?=
+ =?UTF-8?q?=20shape=20matches,=20keyed=20by=20k*n*halves)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2002 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2022 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2012 insertions(+)
+ 4 files changed, 2032 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..a37a9707f9 100644
+index 8237d7334e..3d2d7fc9f1 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -44,7 +46,7 @@ index 8237d7334e..a37a9707f9 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2005 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2025 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -2016,6 +2018,16 @@ index 8237d7334e..a37a9707f9 100644
 +/// from the trellis + f16 scales (core's f64 dequantize — the SAME
 +/// decoder member 035's PASS verified), times the bf16 input row.
 +/// The host reference of the whole matmul: out[n] = sum_k x_bf(k) * W[k][n].
++/// The mul1Ref scratch cache: the W and dequantize scratch are the
++/// big allocations (~2.4 GB per call for the qkv weight) and the
++/// arena never frees — the 152017 SIGSEGV: stage 7's own mul1Ref
++/// pushed the accumulated arena past the shared-memory edge. The
++/// cache reuses the buffers when the shape matches (the same
++/// weight's rows re-decode into the same scratch).
++var ref_w_cache: ?[]f64 = null;
++var ref_scratch_cache: ?[]f64 = null;
++var ref_w_key: usize = 0;
++
 +fn mul1Ref(r: *Rig, w: cuda.exl3.Weight, x: []const u16, k: usize, out: []f64, n: usize) !void {
 +    // the weight bytes ride the device — pull them back host-side and
 +    // dequantize through the core f64 decoder (verified in round 225
@@ -2035,9 +2047,19 @@ index 8237d7334e..a37a9707f9 100644
 +    @memcpy(suh_host, @as([*]const f16, @ptrCast(@alignCast((try r.back(w.suh, k * 2)).ptr)))[0..k]);
 +    const svh_host = try r.a.alloc(f16, n);
 +    @memcpy(svh_host, @as([*]const f16, @ptrCast(@alignCast((try r.back(w.svh, n * 2)).ptr)))[0..n]);
-+    // core's dequantize: f64 out, the scratch 2 * k * n
-+    const W = try r.a.alloc(f64, k * n);
-+    fmt.dequantize(.{ .halves = @intCast(w.halves) }, .mul1, tr_host, K16, N16, suh_host, svh_host, W, try r.a.alloc(f64, 2 * k * n));
++    // core's dequantize: f64 out, the scratch 2 * k * n — the
++    // cache reuses the W and scratch buffers when the shape
++    // matches (the 152017 SIGSEGV: the arena accumulated ~2.4 GB
++    // per mul1Ref call and the stages' calls summed past the
++    // shared-memory edge)
++    const key = k * n * @as(usize, w.halves);
++    if (ref_w_cache == null or ref_w_key != key) {
++        ref_w_cache = try r.a.alloc(f64, k * n);
++        ref_scratch_cache = try r.a.alloc(f64, 2 * k * n);
++        ref_w_key = key;
++    }
++    const W = ref_w_cache.?;
++    fmt.dequantize(.{ .halves = @intCast(w.halves) }, .mul1, tr_host, K16, N16, suh_host, svh_host, W, ref_scratch_cache.?);
 +    for (0..n) |c| out[c] = 0;
 +    for (0..k) |kk| {
 +        const xv: f64 = h.bfOf(x[kk]);
