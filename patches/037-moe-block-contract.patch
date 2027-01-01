@@ -1,25 +1,31 @@
-From 253197244bb1235fc88784c2879730e1230d62e3 Mon Sep 17 00:00:00 2001
+From 451a369b464ccb775688f78dd40d694b013f35c4 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20ser?=
- =?UTF-8?q?ve=20buffers=20scaled=20to=20ROWS=20(the=20005006=20void:=20p?=
- =?UTF-8?q?=5Fdev/out=5Fdev6/k=5Fsave/v=5Fsave/g=5Fsave/b=5Fsave=20held=20?=
- =?UTF-8?q?ONE=20row=20while=20the=208-row=20run=20wrote=208=20=E2=80=94?=
- =?UTF-8?q?=20the=20mul1=20strided-output=20copy's=20dpitch=20x=208=20exce?=
- =?UTF-8?q?eded=20the=20allocation,=20cuMemcpy2DAsync=20INVALID=5FVALUE)?=
- =?UTF-8?q?=20and=20conv=5Fstate=20scaled=20to=20the=20TAPS-1=20rows=20of?=
- =?UTF-8?q?=20cs=20the=20kernel=20reads?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20CROSS-WINDOW=20cut=20staged?=
+ =?UTF-8?q?:=20window=201=20at=208=20rows,=20the=20convShift=20commit=20(c?=
+ =?UTF-8?q?s=20holds=20P=20rows=206..7=20after=20the=20shift=20=E2=80=94?=
+ =?UTF-8?q?=20the=20kernel's=20keep+j=20arithmetic),=20window=202's=20deco?=
+ =?UTF-8?q?de=20row=20through=20the=20same=20projections=20into=20its=20ow?=
+ =?UTF-8?q?n=20P=20buffer,=20the=20chain=20on=20the=20COMMITTED=20state=20?=
+ =?UTF-8?q?(state=5Fin=20=3D=20window=201's=20state=5Fout),=20the=20f64=20?=
+ =?UTF-8?q?reference=20walking=20all=209=20rows=20(the=20out=20comparison?=
+ =?UTF-8?q?=20reads=20window=202's=20row=20from=20out8=5Fbits),=20the=20st?=
+ =?UTF-8?q?ate=20comparison=20against=20window=202's=20state=5Fout2,=20and?=
+ =?UTF-8?q?=20the=20DIRECT=20conv-state=20commit=20check=20(cs=20vs=20the?=
+ =?UTF-8?q?=20f64=20qkv=20rows'=20bf16=20rounds);=20the=20reference=20rows?=
+ =?UTF-8?q?=20scaled=20to=209=20(window=201=20=3D=20rows=200..7,=20window?=
+ =?UTF-8?q?=202's=20decode=20row=20=3D=20row=208)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1422 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1494 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1432 insertions(+)
+ 4 files changed, 1504 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -34,7 +40,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..a4c3d1a90c 100644
+index 8237d7334e..b385f81fd5 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -47,7 +53,7 @@ index 8237d7334e..a4c3d1a90c 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1425 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1497 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -589,7 +595,7 @@ index 8237d7334e..a4c3d1a90c 100644
 +    kset.copy_rows = try ops_mod.function("tf_glm_copy_rows");
 +    const part_dev6 = try r.zeros(b16.partBytes(ROWS, ALL, DK));
 +    const fagab_dev = try r.zeros(ROWS * (2 * DK + HEADS) * 2);
-+    try b16.matmul(kset, stream, normed_dev, HK, rest_dev, fagab_dev, part_dev6, ROWS, 2 * DK + HEADS, HK, false);
++    try b16.matmul(kset, stream, normed_dev, HK, rest_dev, fagab_dev, part_dev6, W1, 2 * DK + HEADS, HK, false);
 +    // the scatter into P's f_a|g_a|b block (the block's columns()
 +    // arg order: src, cols*2 bytes, dst, stride*2 bytes, rows,
 +    // cols*2 bytes)
@@ -600,9 +606,9 @@ index 8237d7334e..a4c3d1a90c 100644
 +        a.add(@as(c_longlong, @intCast((2 * DK + HEADS) * 2)));
 +        a.add(p_dev + 3 * ALL * 2);
 +        a.add(@as(c_longlong, @intCast(width * 2)));
-+        a.add(@as(c_int, @intCast(ROWS)));
++        a.add(@as(c_int, @intCast(W1)));
 +        a.add(@as(c_int, @intCast((2 * DK + HEADS) * 2)));
-+        try cuda.launch.launch(f, .{ .grid = .{ .x = @intCast((ROWS * (2 * DK + HEADS) * 2 + 255) / 256) }, .block = .{ .x = 256 } }, stream, &a);
++        try cuda.launch.launch(f, .{ .grid = .{ .x = @intCast((W1 * (2 * DK + HEADS) * 2 + 255) / 256) }, .block = .{ .x = 256 } }, stream, &a);
 +    }
 +    // the decay/gate rows: ka = f_b x f_a_row, kg = g_b x g_a_row
 +    // (the block's project(): the f_a row of P is the f_b input)
@@ -610,8 +616,8 @@ index 8237d7334e..a4c3d1a90c 100644
 +    const gb_bf_dev = try r.dev(std.mem.sliceAsBytes(gb_bf));
 +    const ka_dev = try r.zeros(ROWS * ALL * 2);
 +    const kg_dev = try r.zeros(ROWS * ALL * 2);
-+    try b16.matmul(kset, stream, p_dev + 3 * ALL * 2, width, fb_bf_dev, ka_dev, part_dev6, ROWS, ALL, DK, false);
-+    try b16.matmul(kset, stream, p_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg_dev, part_dev6, ROWS, ALL, DK, false);
++    try b16.matmul(kset, stream, p_dev + 3 * ALL * 2, width, fb_bf_dev, ka_dev, part_dev6, W1, ALL, DK, false);
++    try b16.matmul(kset, stream, p_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg_dev, part_dev6, W1, ALL, DK, false);
 +    // the chain: the fused kernel, zero state (the engine's init),
 +    // rows=1 (the decode contract)
 +    const conv_dev = try r.dev(std.mem.sliceAsBytes(conv_f32));
@@ -648,9 +654,61 @@ index 8237d7334e..a4c3d1a90c 100644
 +        .heads = HEADS,
 +    };
 +    const saves: kda.Saves = .{ .out = out_dev6, .state_out = state_out, .k = k_save, .v = v_save, .g = g_save, .b = b_save };
-+    try kda.chain(&kk, stream, chain_in, ROWS, saves, null);
++    try kda.chain(&kk, stream, chain_in, W1, saves, null);
 +    try stream.synchronize();
-+    const out_bits6 = try r.back(out_dev6, ROWS * ALL * 2);
++    // WINDOW 2: the conv state commit (the block's convShift: cs
++    // takes rows keep..keep+2 of [window; projection rows] — after
++    // an 8-row chunk, cs holds P rows 5..7), then the decode row
++    // (row 8) through the same projections and the chain on the
++    // COMMITTED state.
++    try glue.convShift(kset, stream, conv_state, p_dev, W1 - 2, width, W1 * width, 1, C);
++    // row 8's projections: the P row 8 block of p_dev is already
++    // written? NO — window 1 ran W1 rows only. Run row 8 now: the
++    // mul1 runtime's strided-output copy writes at out + start*ldy
++    // — start=0 writes row 0! The decode row's P must land at row
++    // 8's offset: run a single-row call into p_dev + 8*width*2 is
++    // NOT what run does (it writes ldy-strided from its own start).
++    // The block's own decode path: the engine's forward runs the
++    // decode row through the SAME kernels with the P row at the
++    // window's slot. Our instrument: point the run at p8_dev (a
++    // fresh one-row buffer) and chain with p = p8_dev (the chain's
++    // p_stride semantics hold: one row).
++    const p8_dev = try r.zeros(width * 2);
++    try mul1_rt.run(stream, qkv_w, normed_dev + W1 * HK * 2, HK, p8_dev, width, 1, false, false);
++    try b16.matmul(kset, stream, normed_dev + W1 * HK * 2, HK, rest_dev, p8_dev + 3 * ALL * 2, part_dev6, 1, 2 * DK + HEADS, HK, false);
++    const ka8_dev = try r.zeros(ALL * 2);
++    const kg8_dev = try r.zeros(ALL * 2);
++    try b16.matmul(kset, stream, p8_dev + 3 * ALL * 2, width, fb_bf_dev, ka8_dev, part_dev6, 1, ALL, DK, false);
++    try b16.matmul(kset, stream, p8_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg8_dev, part_dev6, 1, ALL, DK, false);
++    const out8_dev = try r.zeros(ALL * 2);
++    const state_out2 = try r.zeros(HEADS * DK * DK * 4);
++    const k_save2 = try r.zeros(ALL * 4);
++    const v_save2 = try r.zeros(ALL * 2);
++    const g_save2 = try r.zeros(ALL * 4);
++    const b_save2 = try r.zeros(HEADS * 4);
++    const chain_in2: kda.Chain = .{
++        .p = p8_dev,
++        .p_stride = width,
++        .b_off = 3 * ALL + 2 * DK,
++        .a = ka8_dev,
++        .a_stride = ALL,
++        .g = kg8_dev,
++        .g_stride = ALL,
++        .conv_state = conv_state, // the COMMITTED cs
++        .conv_w = conv_dev,
++        .state_in = state_out, // window 1's state_out
++        .a_log = alog_dev,
++        .dt_bias = dt_dev,
++        .norm_w = onorm_dev,
++        .eps = 1e-5,
++        .lower = -5.0,
++        .heads = HEADS,
++    };
++    const saves2: kda.Saves = .{ .out = out8_dev, .state_out = state_out2, .k = k_save2, .v = v_save2, .g = g_save2, .b = b_save2 };
++    try kda.chain(&kk, stream, chain_in2, 1, saves2, null);
++    try stream.synchronize();
++    const out_bits6 = try r.back(out_dev6, W1 * ALL * 2);
++    const out8_bits = try r.back(out8_dev, ALL * 2);
 +    // the f64 reference: the qkv ROWS through the core f64 decoder
 +    // (the verified machinery — mul1Ref), the f_b/g_a/b projections
 +    // as f64 dots of the normed rows x the f16 (bf16-exact) weights
@@ -906,6 +964,26 @@ index 8237d7334e..a4c3d1a90c 100644
 +    std.debug.print("RESULT glm-exl3-moe kda state: worst {d:.3} of the 2.4e-4 state bound (the state_out check)\n", .{worst_state});
 +    if (worst_state <= 1) std.debug.print("PASS glm-exl3-moe: the KDA state_out matches f64\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the KDA state_out differs from f64 — the state carry is suspect\n", .{});
++    // the conv-state commit check: cs after the convShift holds P
++    // rows W1-2..W1-1 (the kernel's keep+j arithmetic: cs[j] =
++    // P[keep + j - 3] for keep+j >= 3) — the f64 qkv rows compared
++    // elementwise (the shift is a pure copy: bf16 in, bf16 out).
++    var worst_cs: f64 = 0;
++    {
++        const cs_bits = try r.back(conv_state, 3 * C * 2);
++        for (0..3) |j| for (0..C) |c| {
++            const got: f64 = h.bfOf(std.mem.readInt(u16, cs_bits[(j * C + c) * 2 ..][0..2], .little));
++            const prow: usize = W1 - 2 + j; // keep = W1-2 = 6
++            // the f64 qkv row's bf16 round — the P block's value
++            // (the mul1 linear's f64-verified output, bf16)
++            const want: f64 = h.bf16Of(@floatCast(qkv_ref[prow * 3 * ALL + c]));
++            const q6 = @abs(got - want) / (@abs(want) * std.math.pow(f64, 2, -8) + 1e-30);
++            if (q6 > worst_cs) worst_cs = q6;
++        };
++    }
++    std.debug.print("RESULT glm-exl3-moe kda cs: worst {d:.3} of the bf16 bound (the conv-state commit check)\n", .{worst_cs});
++    if (worst_cs <= 1) std.debug.print("PASS glm-exl3-moe: the conv state commit matches\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: the conv state commit differs — the window boundary is suspect\n", .{});
 +    if (worst_out6 <= 1) std.debug.print("PASS glm-exl3-moe: the KDA chain matches f64 on the real bytes\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the KDA chain differs from f64 — the delta-rule mixer is suspect\n", .{});
 +}
