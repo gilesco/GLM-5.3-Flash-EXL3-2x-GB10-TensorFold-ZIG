@@ -1,14 +1,12 @@
-From 5afec68001d507c66591e8686225867f72c2add1 Mon Sep 17 00:00:00 2001
+From 13442f6a7e10ab3896b2c190459bed7ca6588900 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20stage-6/7=20calls=20moved=20from=20runPreStage's=20e?=
- =?UTF-8?q?nd=20to=20realRun's=20body=20(the=20180225=20void:=20the=20wiri?=
- =?UTF-8?q?ng=20edit=20landed=20inside=20the=20WRONG=20function=20?=
- =?UTF-8?q?=E2=80=94=20runPreStage's=20scope=20has=20no=20mul1=5Frt;=20the?=
- =?UTF-8?q?=20call=20order=20is=20realRun's:=20stages=203,=204,=206,=207?=
- =?UTF-8?q?=20after=20the=20shared=20runtime's=20declaration)?=
+ =?UTF-8?q?t;=20the=20rig=20passed=20by=20pointer=20at=20the=20moved=20cal?=
+ =?UTF-8?q?l=20sites=20(the=20184641=20void:=20realRun's=20r=20is=20a=20va?=
+ =?UTF-8?q?lue=20=E2=80=94=20the=20stage=20functions=20take=20*Rig,=20the?=
+ =?UTF-8?q?=20sibling=20calls=20use=20&r)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -33,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..68798c5550 100644
+index 8237d7334e..a1a57ff680 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -385,10 +383,10 @@ index 8237d7334e..68798c5550 100644
 +    // stage 6: the KDA mixer's chain — the delta rule on the real
 +    // layer-0 bytes (the gset pointer: the stage sets copy_rows on
 +    // the shared Set, the same pattern the block's own set uses)
-+    try runKdaStage(r, gset, stream, scan, &mul1_rt);
++    try runKdaStage(&r, gset, stream, scan, &mul1_rt);
 +    // stage 7: the layer walk's first cut — layer 1's pre on
 +    // layer 1's own bytes
-+    try runLayer1Stage(r, gset, stream, scan, &mul1_rt);
++    try runLayer1Stage(&r, gset, stream, scan, &mul1_rt);
 +}
 +
 +/// One stored mul1 matrix through the checkpoint scan, the loader's
