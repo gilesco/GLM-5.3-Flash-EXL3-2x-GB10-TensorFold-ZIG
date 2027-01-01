@@ -1,14 +1,15 @@
-From 659d391bf68ba8527c8453ff852dfc0b19981d5c Mon Sep 17 00:00:00 2001
+From 253197244bb1235fc88784c2879730e1230d62e3 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20loc?=
- =?UTF-8?q?al=20kset=20pattern=20(the=20000428=20void:=20Zig's=20const-cor?=
- =?UTF-8?q?rectness=20is=20two-sided=20=E2=80=94=20a=20var=20never=20mutat?=
- =?UTF-8?q?ed=20in=20its=20own=20scope=20is=20an=20error=20AND=20&const=20?=
- =?UTF-8?q?gset=20is=20*const;=20the=20stage=20now=20builds=20a=20local=20?=
- =?UTF-8?q?kset=20var=20carrying=20copy=5Frows,=20the=20block's=20own=20pa?=
- =?UTF-8?q?ttern,=20the=20shared=20gset=20stays=20const)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20ser?=
+ =?UTF-8?q?ve=20buffers=20scaled=20to=20ROWS=20(the=20005006=20void:=20p?=
+ =?UTF-8?q?=5Fdev/out=5Fdev6/k=5Fsave/v=5Fsave/g=5Fsave/b=5Fsave=20held=20?=
+ =?UTF-8?q?ONE=20row=20while=20the=208-row=20run=20wrote=208=20=E2=80=94?=
+ =?UTF-8?q?=20the=20mul1=20strided-output=20copy's=20dpitch=20x=208=20exce?=
+ =?UTF-8?q?eded=20the=20allocation,=20cuMemcpy2DAsync=20INVALID=5FVALUE)?=
+ =?UTF-8?q?=20and=20conv=5Fstate=20scaled=20to=20the=20TAPS-1=20rows=20of?=
+ =?UTF-8?q?=20cs=20the=20kernel=20reads?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -33,7 +34,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..e266dbbb16 100644
+index 8237d7334e..a4c3d1a90c 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -563,7 +564,7 @@ index 8237d7334e..e266dbbb16 100644
 +    var mul1_rt = try glm.cuda_mul1.Runtime.init(r.gpu.d);
 +    defer mul1_rt.deinit();
 +    try mul1_rt.reserve(stream, qkv_w);
-+    const p_dev = try r.zeros(width * 2);
++    const p_dev = try r.zeros(ROWS * width * 2);
 +    try mul1_rt.run(stream, qkv_w, normed_dev, HK, p_dev, width, ROWS, false, false);
 +    // the rest stack [f_a | g_a | b] as ONE bf16 weight [320, 4096]
 +    // (the loader's exl3_split contract: the rest rows stacked on N)
@@ -617,14 +618,14 @@ index 8237d7334e..e266dbbb16 100644
 +    const alog_dev = try r.dev(alog_t.bytes);
 +    const dt_dev = try r.dev(dt_t.bytes);
 +    const onorm_dev = try r.dev(onorm_t.bytes);
-+    const conv_state = try r.zeros(C * 2);
++    const conv_state = try r.zeros(3 * C * 2); // TAPS-1 rows of cs
 +    const state_in = try r.zeros(HEADS * DK * DK * 4);
 +    const state_out = try r.zeros(HEADS * DK * DK * 4);
-+    const out_dev6 = try r.zeros(ALL * 2);
-+    const k_save = try r.zeros(ALL * 4);
-+    const v_save = try r.zeros(ALL * 2);
-+    const g_save = try r.zeros(ALL * 4);
-+    const b_save = try r.zeros(HEADS * 4);
++    const out_dev6 = try r.zeros(ROWS * ALL * 2);
++    const k_save = try r.zeros(ROWS * ALL * 4);
++    const v_save = try r.zeros(ROWS * ALL * 2);
++    const g_save = try r.zeros(ROWS * ALL * 4);
++    const b_save = try r.zeros(ROWS * HEADS * 4);
 +    var kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
 +    defer kda_mod.unload();
 +    const kk = try kda.Kernels.load(kda_mod);
