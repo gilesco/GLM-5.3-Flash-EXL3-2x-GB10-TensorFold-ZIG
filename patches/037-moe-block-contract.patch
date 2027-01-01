@@ -1,27 +1,30 @@
-From f2cd65ea7f8b59d7594d364416c3f6bdc2b8b547 Mon Sep 17 00:00:00 2001
+From 664a48ef8eea9ab8b17b17087913349be6ba2b3d Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20cs=20bound's=20round-boundary=20correction=20(the=20111638?=
- =?UTF-8?q?=20desk=20read:=20P=20carries=20the=20mul1=20error=20=E2=80=94?=
- =?UTF-8?q?=20at=20a=20rounding=20midpoint=20the=20round=20direction=20can?=
- =?UTF-8?q?=20flip=20and=20the=20max=20got-vs-want=20delta=20is=20ONE=20FU?=
- =?UTF-8?q?LL=20ULP,=202^-7=20not=202^-8;=20the=20observed=201.857=20=3D?=
- =?UTF-8?q?=20exactly=20one=20ULP=20at=201.0);=20the=20out/state=200.000?=
- =?UTF-8?q?=20now=20REAL=20with=20the=20fixed=20reference=20(the=20kernel'?=
- =?UTF-8?q?s=20outputs=20match=20the=20corrected=20f64=20reference=20BITWI?=
- =?UTF-8?q?SE)?=
+ =?UTF-8?q?ct=20=E2=80=94=20STAGE=207:=20the=20layer=20walk's=20first=20cu?=
+ =?UTF-8?q?t=20=E2=80=94=20layer=201's=20pre=20+=20chain=20on=20LAYER=201'?=
+ =?UTF-8?q?S=20OWN=20BYTES=20(the=20stage-7=20brief):=20the=20pre=20part?=
+ =?UTF-8?q?=20(the=20stage-4=20f64=20machinery=20on=20layer-1=20names=20wi?=
+ =?UTF-8?q?th=20the=20synthetic=20LCG=20row)=20plus=20the=20chain=20part?=
+ =?UTF-8?q?=20(the=20stage-6=20shape=20on=20layer-1=20names:=20the=20qkv?=
+ =?UTF-8?q?=20mul1=20projection,=20the=20rest=20stack=20through=20the=20co?=
+ =?UTF-8?q?py=5Frows=20scatter,=20ka/kg=20from=20f=5Fb=20x=20f=5Fa=5Frow?=
+ =?UTF-8?q?=20and=20g=5Fb=20x=20g=5Fa=5Frow,=20the=20fused=20chain=20at=20?=
+ =?UTF-8?q?rows=3D1=20with=20zero=20state);=20every=20reference-side=20rou?=
+ =?UTF-8?q?nd=20decodes=20through=20bfOf(bf16Of(...))=20=E2=80=94=20the=20?=
+ =?UTF-8?q?round-261=20direction=20discipline=20carried=20into=20the=20new?=
+ =?UTF-8?q?=20stage?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1599 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2003 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1609 insertions(+)
+ 4 files changed, 2013 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -36,7 +39,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..803d7a33e5 100644
+index 8237d7334e..a9789a2c8b 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -49,7 +52,7 @@ index 8237d7334e..803d7a33e5 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1602 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2006 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1107,6 +1110,407 @@ index 8237d7334e..803d7a33e5 100644
 +
 +
 +
++/// Stage 7: the layer walk's first cut — layer 1's pre + chain
++/// on LAYER 1'S OWN BYTES with a synthetic controlled input. The
++/// kernels are the same code that passed layer 0; the layer-
++/// specific fact is the DATA — the loader's per-layer indexing
++/// (a wrong index would feed layer 0's weights and every layer-0
++/// PASS would look identical). The reference: the verified
++/// stage-4/6 f64 machinery UNCHANGED (the directions fixed in
++/// round 261), the tensor names layer 0 -> layer 1. Layer 1 IS a
++/// KDA layer (the kda_layers list). The input: one synthetic
++/// bf16 row (the stage-5 LCG pattern) — the glue is input-
++/// independent and the reference computes f64 from the SAME row.
++fn runLayer1Stage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan) !void {
++    const HK: usize = 4096;
++    const DK: usize = 128;
++    const S: usize = 4;
++    const WIDE: usize = S * HK;
++    const MIXES: usize = 24;
++    const NB: usize = 16;
++    const ALL: usize = 64 * DK;
++    const width: usize = 3 * ALL + 2 * DK + 64;
++    // the layer-1 tensors
++    const hc_fn_t = try scan.ck.get("model.language_model.layers.1.hc_attn_fn");
++    const hc_base_t = try scan.ck.get("model.language_model.layers.1.hc_attn_base");
++    const hc_scale_t = try scan.ck.get("model.language_model.layers.1.hc_attn_scale");
++    const norm_t = try scan.ck.get("model.language_model.layers.1.input_layernorm.weight");
++    if (!hc_fn_t.is(.f32, &.{ MIXES, WIDE })) return error.HcFnShape;
++    if (!hc_base_t.is(.f32, &.{MIXES})) return error.HcBaseShape;
++    if (!hc_scale_t.is(.f32, &.{3})) return error.HcScaleShape;
++    if (!norm_t.is(.bf16, &.{HK})) return error.NormShape;
++    // the synthetic input row: one token's 4-stream x (the LCG)
++    var seed: u32 = 0x9e3779b9;
++    const x_bf = try r.a.alloc(u16, WIDE);
++    for (x_bf) |*o| {
++        seed = seed *% 1664525 +% 1013904223;
++        const fv: f32 = @as(f32, @floatFromInt(@as(i32, @bitCast(seed >> 8)))) / @as(f32, @floatFromInt(1 << 23)) * 0.3;
++        o.* = h.bf16Of(fv);
++    }
++    // the fn f32 -> bf16 (the loader's contract, the round-261
++    // verified direction: convert on the host, round-to-even)
++    const fn_bf = try r.a.alloc(u16, MIXES * WIDE);
++    {
++        const f32s = @as([*]const f32, @ptrCast(@alignCast(hc_fn_t.bytes.ptr)))[0 .. MIXES * WIDE];
++        for (fn_bf, f32s) |*o, v| {
++            const u: u32 = @bitCast(v);
++            o.* = if (std.math.isNan(v)) @as(u16, @truncate((u >> 16) | 0x40)) else @as(u16, @truncate((u +% 0x7fff +% ((u >> 16) & 1)) >> 16));
++        }
++    }
++    // the serve: hcPre at rows=1 (the stage-4 contract)
++    const x_dev = try r.dev(std.mem.sliceAsBytes(x_bf));
++    const out_dev = try r.zeros(HK * 2);
++    const xs_dev = try r.zeros((HK / 64) * 4);
++    const post_dev = try r.zeros(S * 4);
++    const comb_dev = try r.zeros(S * S * 4);
++    const part_dev = try r.zeros(glue.hcPartBytes(1));
++    const fn_dev = try r.dev(std.mem.sliceAsBytes(fn_bf));
++    const base_dev = try r.dev(hc_base_t.bytes);
++    const scale_dev = try r.dev(hc_scale_t.bytes);
++    const norm_dev = try r.dev(norm_t.bytes);
++    try glue.hcPre(gset, stream, x_dev, fn_dev, base_dev, scale_dev, .{ .bf16 = norm_dev }, out_dev, xs_dev, post_dev, comb_dev, part_dev, 1e-5, 1e-6, 20, 1, HK, S);
++    try stream.synchronize();
++    // the f64 reference: the stage-4 machinery on the layer-1
++    // bytes and the synthetic row
++    const fn_h = @as([*]const f32, @ptrCast(@alignCast(hc_fn_t.bytes.ptr)))[0 .. MIXES * WIDE];
++    const base_h = @as([*]const f32, @ptrCast(@alignCast(hc_base_t.bytes.ptr)))[0..MIXES];
++    const scale_h = @as([*]const f32, @ptrCast(@alignCast(hc_scale_t.bytes.ptr)))[0..3];
++    const norm_h = try r.a.alloc(f64, HK);
++    for (norm_h, 0..) |*o, i| o.* = h.bfOf(std.mem.readInt(u16, norm_t.bytes[2 * i ..][0..2], .little));
++    var x = try r.a.alloc(f64, WIDE);
++    for (x, x_bf) |*o, bits| o.* = h.bfOf(bits);
++    var dots: [24]f64 = undefined;
++    var ss_f64: f64 = 0;
++    for (0..MIXES) |m| dots[m] = 0;
++    for (0..WIDE) |c| {
++        const xv: f64 = x[c];
++        for (0..MIXES) |m| dots[m] += xv * @as(f64, fn_h[m * WIDE + c]);
++        ss_f64 += xv * xv;
++    }
++    const rinv: f64 = 1.0 / std.math.sqrt(1e-5 + ss_f64 / @as(f64, WIDE));
++    var pre_v: [4]f64 = undefined;
++    var post_v: [4]f64 = undefined;
++    for (0..4) |k| {
++        const mp: f64 = rinv * dots[k];
++        pre_v[k] = 1.0 / (1.0 + std.math.exp(-(mp * @as(f64, scale_h[0]) + @as(f64, base_h[k])))) + 1e-6;
++        const ms: f64 = rinv * dots[4 + k];
++        post_v[k] = 2.0 * (1.0 / (1.0 + std.math.exp(-(ms * @as(f64, scale_h[1]) + @as(f64, base_h[4 + k])))));
++    }
++    var cm2: [4][4]f64 = undefined;
++    for (0..4) |i| {
++        var cmax: f64 = -std.math.inf(f64);
++        for (0..4) |jj| {
++            const idx = i * 4 + jj;
++            const cl: f64 = rinv * dots[8 + idx] * @as(f64, scale_h[2]) + @as(f64, base_h[8 + idx]);
++            cmax = @max(cmax, cl);
++        }
++        var rowsum: f64 = 0;
++        for (0..4) |jj| {
++            const idx = i * 4 + jj;
++            const cl: f64 = rinv * dots[8 + idx] * @as(f64, scale_h[2]) + @as(f64, base_h[8 + idx]);
++            cm2[i][jj] = std.math.exp(cl - cmax);
++            rowsum += cm2[i][jj];
++        }
++        for (0..4) |jj| cm2[i][jj] = 1e-6 + cm2[i][jj] / rowsum;
++    }
++    var colS: [4]f64 = undefined;
++    for (0..4) |jj| {
++        var ssum: f64 = 0;
++        for (0..4) |ii| ssum += cm2[ii][jj];
++        colS[jj] = ssum;
++    }
++    for (0..4) |i| for (0..4) |jj| {
++        cm2[i][jj] = cm2[i][jj] / (1e-6 + colS[jj]);
++    };
++    var it: usize = 1;
++    while (it < 20) : (it += 1) {
++        for (0..4) |i| {
++            var rsum: f64 = 0;
++            for (0..4) |jj| rsum += cm2[i][jj];
++            for (0..4) |jj| cm2[i][jj] = cm2[i][jj] / (1e-6 + rsum);
++        }
++        for (0..4) |jj| {
++            var ssum: f64 = 0;
++            for (0..4) |ii| ssum += cm2[ii][jj];
++            colS[jj] = ssum;
++        }
++        for (0..4) |i| for (0..4) |jj| {
++            cm2[i][jj] = cm2[i][jj] / (1e-6 + colS[jj]);
++        };
++    }
++    var c_vals: [4096]f64 = undefined;
++    var total_c: f64 = 0;
++    for (0..HK) |i| {
++        var cv: f64 = 0;
++        for (0..4) |st| cv += pre_v[st] * x[st * HK + i];
++        c_vals[i] = cv;
++        total_c += cv * cv;
++    }
++    const rinv2: f64 = 1.0 / std.math.sqrt(1e-5 + total_c / @as(f64, HK));
++    var normed_ref: [4096]f64 = undefined;
++    for (0..HK) |i| {
++        normed_ref[i] = norm_h[i] * rinv2 * c_vals[i];
++    }
++    // the out diff (the stage-4 model: the abs_terms bound with the
++    // intermediate rbf round 2^-9... the stage-4 bound used 2^-8
++    // after the half-ULP lesson — same here)
++    const out_bits = try r.back(out_dev, HK * 2);
++    var worst_out: f64 = 0;
++    var at_out: usize = 0;
++    for (0..HK) |i| {
++        const g: f64 = h.bfOf(std.mem.readInt(u16, out_bits[i * 2 ..][0..2], .little));
++        var abs_terms: f64 = 0;
++        for (0..4) |st| abs_terms += @abs(pre_v[st] * x[st * HK + i]);
++        const bound = @abs(normed_ref[i]) * std.math.pow(f64, 2, -7) +
++            abs_terms * @abs(norm_h[i] * rinv2) * 2.5e-3 + 1e-30;
++        const q7 = @abs(g - normed_ref[i]) / bound;
++        if (q7 > worst_out) {
++            worst_out = q7;
++            at_out = i;
++        }
++    }
++    std.debug.print("RESULT glm-exl3-moe layer1 pre out: worst {d:.3} of the bound at {d}\n", .{ worst_out, at_out });
++    if (worst_out <= 1) std.debug.print("PASS glm-exl3-moe: layer 1's pre matches f64 on layer 1's bytes\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: layer 1's pre differs from f64 — the layer-1 data handling is suspect\n", .{});
++    // the post/comb diff
++    const post_got = std.mem.bytesAsSlice(f32, try r.back(post_dev, S * 4));
++    const comb_got = std.mem.bytesAsSlice(f32, try r.back(comb_dev, S * S * 4));
++    var worst_pc: f64 = 0;
++    for (0..4) |k| worst_pc = @max(worst_pc, @abs(@as(f64, post_got[k]) - post_v[k]) / (@abs(post_v[k]) * 1e-4 + 1e-30));
++    for (0..16) |idx| worst_pc = @max(worst_pc, @abs(@as(f64, comb_got[idx]) - cm2[idx / 4][idx % 4]) / (@abs(cm2[idx / 4][idx % 4]) * 1e-4 + 1e-30));
++    std.debug.print("RESULT glm-exl3-moe layer1 post/comb: worst {d:.3} of the 1e-4 chain bound\n", .{worst_pc});
++    if (worst_pc <= 1) std.debug.print("PASS glm-exl3-moe: layer 1's post/comb match f64\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: layer 1's post/comb differ — the layer-1 data handling is suspect\n", .{});
++
++    // THE LAYER-1 CHAIN: the stage-6 shape on layer 1's bytes. The
++    // serve input: bf16(normed_ref) — the f64 pre's output (the
++    // stage-4/6 pattern). One row, zero state, the fused chain.
++    const normed_bf7 = try r.a.alloc(u16, HK);
++    for (normed_bf7, normed_ref) |*o, v| o.* = h.bf16Of(@floatCast(v));
++    const normed_dev7 = try r.dev(std.mem.sliceAsBytes(normed_bf7));
++    const qkv_w = try mul1Single(r, scan, "model.language_model.layers.1.self_attn.qkv_proj", HK, 3 * ALL);
++    var mul1_rt = try glm.cuda_mul1.Runtime.init(r.gpu.d);
++    defer mul1_rt.deinit();
++    try mul1_rt.reserve(stream, qkv_w);
++    const p_dev = try r.zeros(width * 2);
++    try mul1_rt.run(stream, qkv_w, normed_dev7, HK, p_dev, width, 1, false, false);
++    // the layer-1 rest tensors
++    const fap_t = try scan.ck.get("model.language_model.layers.1.self_attn.f_a_proj.weight");
++    const gap_t = try scan.ck.get("model.language_model.layers.1.self_attn.g_a_proj.weight");
++    const fb_t = try scan.ck.get("model.language_model.layers.1.self_attn.f_b_proj.weight");
++    const gb_t = try scan.ck.get("model.language_model.layers.1.self_attn.g_b_proj.weight");
++    const bp_t = try scan.ck.get("model.language_model.layers.1.self_attn.b_proj.weight");
++    const conv_t = try scan.ck.get("model.language_model.layers.1.self_attn.conv1d.weight");
++    const alog_t = try scan.ck.get("model.language_model.layers.1.self_attn.A_log");
++    const dt_t = try scan.ck.get("model.language_model.layers.1.self_attn.dt_bias");
++    const onorm_t = try scan.ck.get("model.language_model.layers.1.self_attn.o_norm.weight");
++    if (!fap_t.is(.f16, &.{ DK, HK })) return error.FapShape;
++    if (!gap_t.is(.f16, &.{ DK, HK })) return error.GapShape;
++    if (!fb_t.is(.f16, &.{ ALL, DK })) return error.FbShape;
++    if (!gb_t.is(.f16, &.{ ALL, DK })) return error.GbShape;
++    if (!bp_t.is(.f16, &.{ 64, HK })) return error.BpShape;
++    if (!conv_t.is(.bf16, &.{ 3 * ALL, 1, 4 })) return error.ConvShape;
++    if (!alog_t.is(.f32, &.{64})) return error.AlogShape;
++    if (!dt_t.is(.f32, &.{ALL})) return error.DtShape;
++    if (!onorm_t.is(.bf16, &.{DK})) return error.OnormShape;
++    const fap_bf = try f16ToBf(r, fap_t.bytes, DK * HK);
++    const gap_bf = try f16ToBf(r, gap_t.bytes, DK * HK);
++    const fb_bf = try f16ToBf(r, fb_t.bytes, ALL * DK);
++    const gb_bf = try f16ToBf(r, gb_t.bytes, ALL * DK);
++    const bp_bf = try f16ToBf(r, bp_t.bytes, 64 * HK);
++    const rest_bf = try r.a.alloc(u16, (2 * DK + 64) * HK);
++    @memcpy(rest_bf[0 .. DK * HK], fap_bf);
++    @memcpy(rest_bf[DK * HK .. 2 * DK * HK], gap_bf);
++    @memcpy(rest_bf[2 * DK * HK ..], bp_bf);
++    const rest_dev = try r.dev(std.mem.sliceAsBytes(rest_bf));
++    var kset7 = gset;
++    var ops_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_ops);
++    defer ops_mod.unload();
++    kset7.copy_rows = try ops_mod.function("tf_glm_copy_rows");
++    const part_dev7 = try r.zeros(b16.partBytes(1, ALL, DK));
++    const fagab_dev = try r.zeros((2 * DK + 64) * 2);
++    try b16.matmul(kset7, stream, normed_dev7, HK, rest_dev, fagab_dev, part_dev7, 1, 2 * DK + 64, HK, false);
++    {
++        const f = kset7.copy_rows orelse return error.FormatNotLoaded;
++        var a: cuda.Args = .{};
++        a.add(fagab_dev);
++        a.add(@as(c_longlong, @intCast((2 * DK + 64) * 2)));
++        a.add(p_dev + 3 * ALL * 2);
++        a.add(@as(c_longlong, @intCast(width * 2)));
++        a.add(@as(c_int, @intCast(1)));
++        a.add(@as(c_int, @intCast((2 * DK + 64) * 2)));
++        try cuda.launch.launch(f, .{ .grid = .{ .x = @intCast(((2 * DK + 64) * 2 + 255) / 256) }, .block = .{ .x = 256 } }, stream, &a);
++    }
++    const fb_bf_dev = try r.dev(std.mem.sliceAsBytes(fb_bf));
++    const gb_bf_dev = try r.dev(std.mem.sliceAsBytes(gb_bf));
++    const ka_dev = try r.zeros(ALL * 2);
++    const kg_dev = try r.zeros(ALL * 2);
++    try b16.matmul(kset7, stream, p_dev + 3 * ALL * 2, width, fb_bf_dev, ka_dev, part_dev7, 1, ALL, DK, false);
++    try b16.matmul(kset7, stream, p_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg_dev, part_dev7, 1, ALL, DK, false);
++    // the chain: the layer-1 conv widened f32, zero state
++    const conv_f32 = try r.a.alloc(f32, 3 * ALL * 4);
++    for (conv_f32, 0..) |*o, i| {
++        const bits: u32 = @as(u32, std.mem.readInt(u16, conv_t.bytes[2 * i ..][0..2], .little)) << 16;
++        o.* = @bitCast(bits);
++    }
++    const conv_dev = try r.dev(std.mem.sliceAsBytes(conv_f32));
++    const conv_state = try r.zeros(3 * (3 * ALL) * 2);
++    const state_in = try r.zeros(64 * DK * DK * 4);
++    const state_out = try r.zeros(64 * DK * DK * 4);
++    const out_dev7 = try r.zeros(ALL * 2);
++    var kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
++    defer kda_mod.unload();
++    const kk = try kda.Kernels.load(kda_mod);
++    const chain_in: kda.Chain = .{
++        .p = p_dev,
++        .p_stride = width,
++        .b_off = 3 * ALL + 2 * DK,
++        .a = ka_dev,
++        .a_stride = ALL,
++        .g = kg_dev,
++        .g_stride = ALL,
++        .conv_state = conv_state,
++        .conv_w = conv_dev,
++        .state_in = state_in,
++        .a_log = try r.dev(alog_t.bytes),
++        .dt_bias = try r.dev(dt_t.bytes),
++        .norm_w = try r.dev(onorm_t.bytes),
++        .eps = 1e-5,
++        .lower = -5.0,
++        .heads = 64,
++    };
++    const saves: kda.Saves = .{ .out = out_dev7, .state_out = state_out, .k = try r.zeros(ALL * 4), .v = try r.zeros(ALL * 2), .g = try r.zeros(ALL * 4), .b = try r.zeros(64 * 4) };
++    try kda.chain(&kk, stream, chain_in, 1, saves, null);
++    try stream.synchronize();
++    const out_bits7 = try r.back(out_dev7, ALL * 2);
++    // the f64 reference: the qkv row (one mul1Ref), the fa/ga/bb
++    // f64 dots, the chain op sequence — the stage-6 machinery on
++    // layer 1's bytes
++    const qkv_ref = try r.a.alloc(f64, 3 * ALL);
++    try mul1Ref(r, qkv_w, normed_bf7, HK, qkv_ref, 3 * ALL);
++    const fa_p = try r.a.alloc(f64, DK);
++    const ga_p = try r.a.alloc(f64, DK);
++    const fa_ref = try r.a.alloc(f64, ALL);
++    const ga_ref = try r.a.alloc(f64, ALL);
++    const bb_ref = try r.a.alloc(f64, 64);
++    {
++        const fbb = try r.a.alloc(u16, ALL * DK);
++        for (fbb, 0..) |*o, i| o.* = std.mem.readInt(u16, fb_t.bytes[2 * i ..][0..2], .little);
++        const gbb = try r.a.alloc(u16, ALL * DK);
++        for (gbb, 0..) |*o, i| o.* = std.mem.readInt(u16, gb_t.bytes[2 * i ..][0..2], .little);
++        const bpb = try r.a.alloc(u16, 64 * HK);
++        for (bpb, 0..) |*o, i| o.* = std.mem.readInt(u16, bp_t.bytes[2 * i ..][0..2], .little);
++        const fab = try r.a.alloc(u16, DK * HK);
++        for (fab, 0..) |*o, i| o.* = std.mem.readInt(u16, fap_t.bytes[2 * i ..][0..2], .little);
++        const gab = try r.a.alloc(u16, DK * HK);
++        for (gab, 0..) |*o, i| o.* = std.mem.readInt(u16, gap_t.bytes[2 * i ..][0..2], .little);
++        for (0..DK) |i| {
++            var sf: f64 = 0;
++            var sg: f64 = 0;
++            for (0..HK) |c| {
++                sf += normed_ref[c] * h.bfOf(fab[i * HK + c]);
++                sg += normed_ref[c] * h.bfOf(gab[i * HK + c]);
++            }
++            fa_p[i] = h.bfOf(h.bf16Of(@floatCast(sf)));
++            ga_p[i] = h.bfOf(h.bf16Of(@floatCast(sg)));
++        }
++        for (0..64) |hj| {
++            var sb: f64 = 0;
++            for (0..HK) |c| sb += normed_ref[c] * h.bfOf(bpb[hj * HK + c]);
++            bb_ref[hj] = h.bfOf(h.bf16Of(@floatCast(sb)));
++        }
++        for (0..ALL) |i| {
++            var sf: f64 = 0;
++            var sg: f64 = 0;
++            for (0..DK) |c| {
++                sf += fa_p[c] * h.bfOf(fbb[i * DK + c]);
++                sg += ga_p[c] * h.bfOf(gbb[i * DK + c]);
++            }
++            fa_ref[i] = h.bfOf(h.bf16Of(@floatCast(sf)));
++            ga_ref[i] = h.bfOf(h.bf16Of(@floatCast(sg)));
++        }
++    }
++    // the chain f64 per head (the stage-6 reference, layer 1)
++    const alog_h = @as([*]const f32, @ptrCast(@alignCast(alog_t.bytes.ptr)))[0..64];
++    const dt_h = @as([*]const f32, @ptrCast(@alignCast(dt_t.bytes.ptr)))[0..ALL];
++    const onorm_h = try r.a.alloc(f64, DK);
++    for (onorm_h, 0..) |*o, i| o.* = h.bfOf(std.mem.readInt(u16, onorm_t.bytes[2 * i ..][0..2], .little));
++    var worst_out7: f64 = 0;
++    var at_out7: usize = 0;
++    for (0..64) |hj| {
++        var s64: [4][4]f64 = undefined;
++        for (0..4) |j| {
++            for (0..4) |i| s64[j][i] = 0;
++        }
++        const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
++        var q_v: [DK]f64 = undefined;
++        var k_v: [DK]f64 = undefined;
++        var v_v: [DK]f64 = undefined;
++        for (0..DK) |i| {
++            const cq: usize = hj * DK + i;
++            const ck2: usize = ALL + hj * DK + i;
++            const cv2: usize = 2 * ALL + hj * DK + i;
++            const accq: f64 = conv_f32[cq * 4 + 3] * qkv_ref[cq];
++            const acck: f64 = conv_f32[ck2 * 4 + 3] * qkv_ref[ck2];
++            const accv: f64 = conv_f32[cv2 * 4 + 3] * qkv_ref[cv2];
++            q_v[i] = q_silu(accq);
++            k_v[i] = q_silu(acck);
++            v_v[i] = q_silu(accv);
++        }
++        var ssq: f64 = 0;
++        var ssk: f64 = 0;
++        for (0..DK) |i| {
++            ssq += q_v[i] * q_v[i];
++            ssk += k_v[i] * k_v[i];
++        }
++        const invq: f64 = 1.0 / std.math.sqrt(ssq + 1e-6);
++        const invk: f64 = 1.0 / std.math.sqrt(ssk + 1e-6);
++        const dn: f64 = 1.0 / std.math.sqrt(128.0);
++        for (0..DK) |i| {
++            q_v[i] = q_v[i] * invq * dn;
++            k_v[i] = k_v[i] * invk;
++        }
++        var g_v: [DK]f64 = undefined;
++        for (0..DK) |i| {
++            const a: f64 = fa_ref[hj * DK + i] + dt_h[hj * DK + i];
++            g_v[i] = std.math.exp(-5.0 * (1.0 / (1.0 + std.math.exp(-decay_rate * a))));
++        }
++        const beta: f64 = h.bfOf(h.bf16Of(@floatCast(1.0 / (1.0 + std.math.exp(-bb_ref[hj])))));
++        for (0..DK) |j| {
++            for (0..DK) |i| s64[j][i] = s64[j][i] * g_v[i];
++            var kv_j: f64 = 0;
++            for (0..DK) |i| kv_j += s64[j][i] * k_v[i];
++            const delta_j: f64 = (v_v[j] - kv_j) * beta;
++            for (0..DK) |i| s64[j][i] = s64[j][i] + k_v[i] * delta_j;
++        }
++        var ys: [DK]f64 = undefined;
++        for (0..DK) |j| {
++            var o: f64 = 0;
++            for (0..DK) |i| o += s64[j][i] * q_v[i];
++            ys[j] = h.bfOf(h.bf16Of(@floatCast(o)));
++        }
++        var ssy: f64 = 0;
++        for (0..DK) |i| ssy += ys[i] * ys[i];
++        const rinv3: f64 = 1.0 / std.math.sqrt(ssy / 128.0 + 1e-5);
++        for (0..DK) |i| {
++            const gate: f64 = 1.0 / (1.0 + std.math.exp(-ga_ref[hj * DK + i]));
++            const want: f64 = h.bfOf(h.bf16Of(@floatCast(onorm_h[i] * rinv3 * ys[i] * gate)));
++            const got: f64 = h.bfOf(std.mem.readInt(u16, out_bits7[(hj * DK + i) * 2 ..][0..2], .little));
++            const abs_terms: f64 = @abs(onorm_h[i] * rinv3 * ys[i] * gate);
++            const bound = abs_terms * (8 * std.math.pow(f64, 2, -24) + 2.4e-4) +
++                @abs(want) * std.math.pow(f64, 2, -8) + 1e-30;
++            const q7 = @abs(got - want) / bound;
++            if (q7 > worst_out7) {
++                worst_out7 = q7;
++                at_out7 = hj * DK + i;
++            }
++        }
++    }
++    std.debug.print("RESULT glm-exl3-moe layer1 kda out: worst {d:.3} of the bound at {d}\n", .{ worst_out7, at_out7 });
++    if (worst_out7 <= 1) std.debug.print("PASS glm-exl3-moe: layer 1's chain matches f64 on layer 1's bytes\n", .{})
++    else std.debug.print("FAIL glm-exl3-moe: layer 1's chain differs from f64 — the layer-1 data handling is suspect\n", .{});
++}
++
 +/// Stage 4: the layer-0 PRE — embed + hcPre on the checkpoint's real
 +/// bytes vs f64. The un-quantized glue's first stage in the forward.
 +/// The reference models the kernel's OWN op sequence (the desk-read
@@ -1448,6 +1852,9 @@ index 8237d7334e..803d7a33e5 100644
 +    // stage 6: the KDA mixer's chain — the delta rule on the real
 +    // layer-0 bytes
 +    try runKdaStage(r, gset, stream, scan);
++    // stage 7: the layer walk's first cut — layer 1's pre on
++    // layer 1's own bytes
++    try runLayer1Stage(r, gset, stream, &scan);
 +}
 +
 +/// Stage 3: the HEAD — the token producer. The lm_head is a single
