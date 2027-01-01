@@ -1,22 +1,24 @@
-From 4334fa19d3721a972fe0d90218498f2de55aa3b5 Mon Sep 17 00:00:00 2001
+From 4da5526a8c372be95ddee12f7e6ae4b8d511ebe0 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20lef?=
- =?UTF-8?q?tover=20=5F=20=3D=20ROWS=20discard=20removed=20and=20gset=20mad?=
- =?UTF-8?q?e=20var=20(the=20223353=20void:=20gset.copy=5Frows=20is=20assig?=
- =?UTF-8?q?ned=20after=20the=20decl=20=E2=80=94=20the=20Set=20is=20a=20val?=
- =?UTF-8?q?ue=20struct,=20its=20field=20needs=20the=20var)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20rows=3D8=20cut;=20the=20gse?=
+ =?UTF-8?q?t=20passed=20BY=20POINTER=20(the=20231904=20void:=20runMoeBlock?=
+ =?UTF-8?q?'s=20gset=20var=20was=20never=20mutated=20in=20ITS=20scope=20wh?=
+ =?UTF-8?q?ile=20the=20stage=20mutated=20its=20const=20parameter=20copy=20?=
+ =?UTF-8?q?=E2=80=94=20the=20Set=20is=20a=20value=20struct,=20the=20stage?=
+ =?UTF-8?q?=20sets=20copy=5Frows=20on=20the=20shared=20Set=20through=20the?=
+ =?UTF-8?q?=20pointer,=20the=20block's=20own=20pattern)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1418 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1419 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1428 insertions(+)
+ 4 files changed, 1429 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..f0312c2c06 100644
+index 8237d7334e..603b043d5f 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -44,7 +46,7 @@ index 8237d7334e..f0312c2c06 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1421 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1422 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -397,7 +399,7 @@ index 8237d7334e..f0312c2c06 100644
 +/// bf16 into ys, the output RMS over the ROUNDED y x norm_w x
 +/// sigmoid(gate) -> bf16. Zero state (the engine's init), rows =
 +/// 1 (the fused kernel's decode contract).
-+fn runKdaStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan) !void {
++fn runKdaStage(r: *Rig, gset: *glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan) !void {
 +    const HK: usize = 4096;
 +    const DK: usize = 128;
 +    const HEADS: usize = 64;
@@ -579,15 +581,15 @@ index 8237d7334e..f0312c2c06 100644
 +    // module, the same function the block's set carries).
 +    var ops_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_ops);
 +    defer ops_mod.unload();
-+    gset.copy_rows = try ops_mod.function("tf_glm_copy_rows");
++    gset.*.copy_rows = try ops_mod.function("tf_glm_copy_rows");
 +    const part_dev6 = try r.zeros(b16.partBytes(ROWS, ALL, DK));
 +    const fagab_dev = try r.zeros(ROWS * (2 * DK + HEADS) * 2);
-+    try b16.matmul(gset, stream, normed_dev, HK, rest_dev, fagab_dev, part_dev6, ROWS, 2 * DK + HEADS, HK, false);
++    try b16.matmul(gset.*, stream, normed_dev, HK, rest_dev, fagab_dev, part_dev6, ROWS, 2 * DK + HEADS, HK, false);
 +    // the scatter into P's f_a|g_a|b block (the block's columns()
 +    // arg order: src, cols*2 bytes, dst, stride*2 bytes, rows,
 +    // cols*2 bytes)
 +    {
-+        const f = gset.copy_rows orelse return error.FormatNotLoaded;
++        const f = gset.*.copy_rows orelse return error.FormatNotLoaded;
 +        var a: cuda.Args = .{};
 +        a.add(fagab_dev);
 +        a.add(@as(c_longlong, @intCast((2 * DK + HEADS) * 2)));
@@ -603,8 +605,8 @@ index 8237d7334e..f0312c2c06 100644
 +    const gb_bf_dev = try r.dev(std.mem.sliceAsBytes(gb_bf));
 +    const ka_dev = try r.zeros(ROWS * ALL * 2);
 +    const kg_dev = try r.zeros(ROWS * ALL * 2);
-+    try b16.matmul(gset, stream, p_dev + 3 * ALL * 2, width, fb_bf_dev, ka_dev, part_dev6, ROWS, ALL, DK, false);
-+    try b16.matmul(gset, stream, p_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg_dev, part_dev6, ROWS, ALL, DK, false);
++    try b16.matmul(gset.*, stream, p_dev + 3 * ALL * 2, width, fb_bf_dev, ka_dev, part_dev6, ROWS, ALL, DK, false);
++    try b16.matmul(gset.*, stream, p_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg_dev, part_dev6, ROWS, ALL, DK, false);
 +    // the chain: the fused kernel, zero state (the engine's init),
 +    // rows=1 (the decode contract)
 +    const conv_dev = try r.dev(std.mem.sliceAsBytes(conv_f32));
@@ -1260,8 +1262,9 @@ index 8237d7334e..f0312c2c06 100644
 +    else std.debug.print("FAIL glm-exl3-moe: the hcPost assembly differs from f64 — the post-side glue is suspect\n", .{});
 +
 +    // stage 6: the KDA mixer's chain — the delta rule on the real
-+    // layer-0 bytes
-+    try runKdaStage(r, gset, stream, scan);
++    // layer-0 bytes (the gset pointer: the stage sets copy_rows on
++    // the shared Set, the same pattern the block's own set uses)
++    try runKdaStage(r, &gset, stream, scan);
 +}
 +
 +/// Stage 3: the HEAD — the token producer. The lm_head is a single
