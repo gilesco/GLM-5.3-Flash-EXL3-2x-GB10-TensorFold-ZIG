@@ -1,23 +1,26 @@
-From 1a6bc52a69964b06372a503403e8371e439e53c2 Mon Sep 17 00:00:00 2001
+From f49fa3784bea8e0a5fda6ec1fe11f5bc7de2a0f6 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20out-row=20selector=20and=20the=20state=5Fout2=20comparison?=
- =?UTF-8?q?=20staged=20(the=20032417=20void:=20out=5Fbits6=20unused=20?=
- =?UTF-8?q?=E2=80=94=20the=20out-row=20selector=20edit=20from=20the=20same?=
- =?UTF-8?q?=20failed=20script=20as=20ROWS/W1;=20the=20state=20comparison?=
- =?UTF-8?q?=20still=20read=20window=201's=20state=5Fout)?=
+ =?UTF-8?q?=20conv=20commit=20fixed=20to=20the=20ENGINE's=20own=20contract?=
+ =?UTF-8?q?=20(the=20040931=20cs=20256x:=20the=20engine=20passes=20keep=20?=
+ =?UTF-8?q?=3D=20rows=20and=20the=20kernel's=20src=20=3D=20keep=20+=20j=20?=
+ =?UTF-8?q?lands=20on=20P=20rows=20keep-3..keep-1=20=3D=20the=20window's?=
+ =?UTF-8?q?=20last=203=20rows;=20my=20W1-2=20keep=20read=20P=20rows=203..5?=
+ =?UTF-8?q?=20AND=20the=20check=20compared=20against=20the=20wrong=20rows?=
+ =?UTF-8?q?=20too=20=E2=80=94=20both=20sides=20of=20the=20comparison=20wer?=
+ =?UTF-8?q?e=20mine)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1500 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1505 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1510 insertions(+)
+ 4 files changed, 1515 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -32,7 +35,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..bf92bf615f 100644
+index 8237d7334e..c09a93c337 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -45,7 +48,7 @@ index 8237d7334e..bf92bf615f 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1503 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1508 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -654,7 +657,12 @@ index 8237d7334e..bf92bf615f 100644
 +    // an 8-row chunk, cs holds P rows 5..7), then the decode row
 +    // (row 8) through the same projections and the chain on the
 +    // COMMITTED state.
-+    try glue.convShift(kset, stream, conv_state, p_dev, W1 - 2, width, W1 * width, 1, C);
++    // the engine's own contract (cuda_kda_block.zig:103): keep =
++    // rows (the kernel's src = keep + j lands on P rows keep-3..
++    // keep-1 = the window's last 3 rows); proj_layer = the P
++    // buffer's total elements for the layer. My W1-2 keep read
++    // P rows 3..5 — the 040931 256x.
++    try glue.convShift(kset, stream, conv_state, p_dev, W1, W1 * width, width, 1, C);
 +    // row 8's projections: the P row 8 block of p_dev is already
 +    // written? NO — window 1 ran W1 rows only. Run row 8 now: the
 +    // mul1 runtime's strided-output copy writes at out + start*ldy
@@ -971,7 +979,7 @@ index 8237d7334e..bf92bf615f 100644
 +        const cs_bits = try r.back(conv_state, 3 * C * 2);
 +        for (0..3) |j| for (0..C) |c| {
 +            const got: f64 = h.bfOf(std.mem.readInt(u16, cs_bits[(j * C + c) * 2 ..][0..2], .little));
-+            const prow: usize = W1 - 2 + j; // keep = W1-2 = 6
++            const prow: usize = W1 - 3 + j; // cs[j] = P row keep-3+j = 5+j
 +            // the f64 qkv row's bf16 round — the P block's value
 +            // (the mul1 linear's f64-verified output, bf16)
 +            const want: f64 = h.bf16Of(@floatCast(qkv_ref[prow * 3 * ALL + c]));
