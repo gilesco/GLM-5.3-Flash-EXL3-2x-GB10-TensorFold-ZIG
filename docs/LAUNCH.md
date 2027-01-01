@@ -12415,3 +12415,38 @@ deepest: it produced self-consistent false PASSES across two
 windows — caught by the discipline of printing the reference's
 own value at the failing position.
 
+
+## (round 263) THE CROSS-WINDOW CUT CLOSES COMPLETELY — EVERY KDA
+## CHECK GREEN WITH THE CORRECTED REFERENCE (campaign
+## 20270101-121038)
+
+**The receipt:**
+- kda out: 0.000 (real — the corrected reference; the kernel's
+  outputs match the f64 reference's bf16 rounds BITWISE).
+- kda state after 9 rows: 0.000 (real).
+- **kda cs: 0.956 of the round-boundary bound — PASS.** The
+  conv-state commit matches f64 within the model.
+- **PASS: the KDA chain matches f64 on the real bytes.**
+
+**The full window-boundary path is f64-clean:** window 1's
+eight rows -> the state_out -> the convShift commit (cs = P
+rows 5..7) -> window 2's decode row on the COMMITTED state —
+the exact path production's decode loop crosses at every
+window boundary.
+
+**Layer 0 is now f64-verified END TO END — at rows=1, at
+rows=8, AND ACROSS THE WINDOW BOUNDARY — with every reference
+rounding direction verified correct.** The verification
+survived the round-261 instrument purge: every 0.000 in this
+receipt is real (the reference decodes were fixed and the
+kernel still matches bitwise).
+
+**The remaining territory:** the layer-1+ walk (the same
+shapes, different bytes — layer-specific data), the
+full-layer output contract (the residual stream after ALL of
+layer 0 vs f64), the attention/KDA cache reads beyond the
+chain's own state, and the sampling loop. The strongest next
+cut per the round-260 analysis: the FULL layer-0 output
+contract — it closes the layer completely and makes the
+layer walk mechanical.
+

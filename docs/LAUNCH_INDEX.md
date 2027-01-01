@@ -596,3 +596,4 @@
 | [round 260] (round 260) THE MULTI-TOKEN KDA STATE IS f64-CLEAN — THE | docs/LAUNCH.md | — | — |
 | [round 261] (round 261) THE 102547 ROOT CAUSE: h.bf16Of RETURNS BITS — THE | docs/LAUNCH.md | — | — |
 | [round 262] (round 262) THE TRUE KDA VERDICTS WITH THE CORRECTED REFERENCE: | docs/LAUNCH.md | — | — |
+| [round 263] (round 263) THE CROSS-WINDOW CUT CLOSES COMPLETELY — EVERY KDA | docs/LAUNCH.md | — | — |
