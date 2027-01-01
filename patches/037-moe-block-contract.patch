@@ -1,26 +1,25 @@
-From a148860702511a546c371aa724ddb3c8b2ed22f0 Mon Sep 17 00:00:00 2001
+From 1ad8062ecc19fcdbc70f80c268aaa6386a4fada0 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20CS=20DIAGNOSTIC=20staged=20(the=20060233=20desk=20read:=20ou?=
- =?UTF-8?q?t/state=20pass=20at=200.000=20while=20cs=20reads=20as=20zeros?=
- =?UTF-8?q?=20across=20three=20windows=20and=20two=20bound=20fixes=20?=
- =?UTF-8?q?=E2=80=94=20the=20desk=20is=20exhausted=20on=20the=20mechanism;?=
- =?UTF-8?q?=20the=20samples=20name=20it:=20the=20|cs|=20sum=20says=20wheth?=
- =?UTF-8?q?er=20the=20shift=20ever=20wrote,=20the=20cs-vs-P-row-5..7=20sid?=
- =?UTF-8?q?e-by-side=20says=20whether=20the=20comparison's=20reference=20i?=
- =?UTF-8?q?s=20wrong)?=
+ =?UTF-8?q?=20worst-cs-position=20print=20staged=20(the=20065958=20diagnos?=
+ =?UTF-8?q?tic=20PROVED=20cs=20=3D=3D=20P=20rows=205..7=20exactly=20?=
+ =?UTF-8?q?=E2=80=94=20the=20commit=20is=20correct;=20the=20256.02=20is=20?=
+ =?UTF-8?q?the=20cs-vs-qkv=5Fref=20comparison=20itself,=20and=20the=20out/?=
+ =?UTF-8?q?state=20checks'=200.000=20contradicts=20a=20real=20P-vs-f64=20v?=
+ =?UTF-8?q?alue=20mismatch=20=E2=80=94=20the=20worst=20position's=20got/wa?=
+ =?UTF-8?q?nt=20names=20which)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1532 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1545 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1542 insertions(+)
+ 4 files changed, 1555 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +34,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..8c5bfd0a67 100644
+index 8237d7334e..86af5e5d52 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -48,7 +47,7 @@ index 8237d7334e..8c5bfd0a67 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1535 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1548 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -996,6 +995,11 @@ index 8237d7334e..8c5bfd0a67 100644
 +    // P[keep + j - 3] for keep+j >= 3) — the f64 qkv rows compared
 +    // elementwise (the shift is a pure copy: bf16 in, bf16 out).
 +    var worst_cs: f64 = 0;
++    var at_cs: usize = 0;
++    var cs_row: usize = 0;
++    var cs_col: usize = 0;
++    var cs_got: f64 = 0;
++    var cs_want: f64 = 0;
 +    {
 +        const cs_bits = try r.back(conv_state, 3 * C * 2);
 +        for (0..3) |j| for (0..C) |c| {
@@ -1011,9 +1015,17 @@ index 8237d7334e..8c5bfd0a67 100644
 +            // instrument carries). At a near-zero want the relative
 +            // 2^-8 alone collapses — the 256.022.
 +            const q6 = @abs(got - want) / (@abs(want) * std.math.pow(f64, 2, -8) + 2.4e-4 + 1e-30);
-+            if (q6 > worst_cs) worst_cs = q6;
++            if (q6 > worst_cs) {
++                worst_cs = q6;
++                at_cs = j * C + c;
++                cs_row = j;
++                cs_col = c;
++                cs_got = got;
++                cs_want = want;
++            }
 +        };
 +    }
++    std.debug.print("    the worst cs position: j={d} c={d} got={d:.6} want={d:.6} (row {d}, P row {d})\n", .{ cs_row, cs_col, cs_got, cs_want, cs_row, W1 - 3 + cs_row });
 +    std.debug.print("RESULT glm-exl3-moe kda cs: worst {d:.3} of the bf16 bound (the conv-state commit check)\n", .{worst_cs});
 +    if (worst_cs <= 1) std.debug.print("PASS glm-exl3-moe: the conv state commit matches\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the conv state commit differs — the window boundary is suspect\n", .{});
