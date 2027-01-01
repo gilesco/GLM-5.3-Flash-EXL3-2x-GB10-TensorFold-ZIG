@@ -2116,10 +2116,18 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   MULTI-TOKEN state propagation f64-clean at rows=8** (round
   260: the kda out at 0.000 and the state_out after 8 rows at
   0.000 of the bound — the state carried row to row across
-  eight real tokens). **Layer 0 is f64-verified END TO END at
-  rows=1 AND rows=8**; the remaining territory: the layer-1+
+  eight real tokens), **and the CROSS-WINDOW state commit
+  f64-clean** (round 263: the state_out -> the convShift commit
+  -> window 2's decode row on the committed state — the exact
+  boundary path production's decode loop crosses; the cs check
+  at 0.956 of the round-boundary bound). **Layer 0 is f64-
+  verified END TO END at rows=1, rows=8, AND across the window
+  boundary** — with every reference rounding direction verified
+  after the round-261 instrument purge (the 102547 class:
+  bf16Of's bits-vs-f64; the withdrawn artifacts replaced by
+  real bitwise matches). The remaining territory: the layer-1+
   walk (same shapes, different bytes), the full-layer output
-  contract, and the cross-window state commit. The
+  contract, and the sampling loop. The
   instrument history is on the record: eleven instrument voids
   closed across the hunt (the free-GPU stop, the body-hash gate,
   the pointer tables, the codebook default, the load contract,
