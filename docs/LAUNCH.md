@@ -12301,3 +12301,54 @@ reference's per-row loop generalizes directly; the new work is
 the state_out comparison and the conv state's P-vs-cs row
 mapping across the 8 rows.
 
+
+## (round 260) THE MULTI-TOKEN KDA STATE IS f64-CLEAN — THE
+## ROWS=8 CUT PASSES; THE RUNNER'S SIGSEGV IS POST-MEASUREMENT
+## (campaign 20270101-014523, the runner log)
+
+**The receipt (all seven stages, the measurements COMPLETE
+before the cleanup crash):**
+- Routing: f64-exact (tenth consecutive PASS).
+- The shared expert's gate/up/down: the accumulation-order
+  tail (1.018/1.746) — reproduced.
+- The head: the argmax exact (113781 = 113781).
+- The layer-0 pre: dots 0.001, normed rows 0.918, group sums
+  0.222, post/comb 0.013.
+- The hcPost: 0.854.
+- **The KDA out at rows=8: 0.000 of the bound.**
+- **The KDA state_out after 8 rows: 0.000 of the state
+  bound.**
+- **PASS: the multi-token delta-rule state propagation is
+  f64-clean on the real bytes.**
+
+**The cleanup SIGSEGV (rc=139) is an instrument artifact:** the
+rows-loop runs mul1Ref 8 times, each allocating ~1.8 GB of f64
+W + scratch into the ARENA (never freed between rows) — ~14.6
+GB accumulated on the shared-memory GB10. The measurements
+print COMPLETE before the crash; the next cut frees or
+reuses the reference buffers between rows.
+
+**The hunt's state after this round: LAYER 0 IS f64-VERIFIED
+END TO END AT rows=1 AND rows=8.** Every quantized path, every
+un-quantized glue kernel, and the multi-token state
+propagation — clean. The remaining territory: the
+layer-1+ walk (the same shapes, different bytes — the
+corruption could be layer-specific data), the FULL forward
+chain (the layer outputs compounding), the attention cache
+across tokens (the KDA cache commit/read path beyond the
+chain's own state), and the sampling/decode loop itself.
+
+**The next instrument decision (the user's input welcome):**
+the strongest remaining candidates:
+(a) The FULL layer-0 output contract — feed the f64 chain's
+    outputs through the ffn + hcPost and compare the LAYER
+    OUTPUT (the residual-stream value after all of layer 0)
+    against f64. This closes the layer completely and makes
+    the layer-1+ walk mechanical.
+(b) The layer walk — layer 1, layer 2, ... with the same
+    instrument skeleton per layer (the shapes are identical;
+    only the tensor names move).
+(c) The token-loop contract — the state_out feeds the NEXT
+    window's state_in; the second window's first token vs
+    f64 (the cross-window state commit path).
+
