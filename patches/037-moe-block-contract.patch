@@ -1,24 +1,23 @@
-From cba996db09fed6791948fb3b15b6d8c0d3302e13 Mon Sep 17 00:00:00 2001
+From 1a6bc52a69964b06372a503403e8371e439e53c2 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20ROWS?=
- =?UTF-8?q?=3D9=20and=20W1=3D8=20declared=20(the=20023759=20void:=20the=20?=
- =?UTF-8?q?declaration=20edit=20was=20in=20the=20same=20script=20as=20a=20?=
- =?UTF-8?q?failed=20assertion=20and=20never=20landed=20=E2=80=94=20the=20W?=
- =?UTF-8?q?1=20uses=20at=2017=20sites=20were=20already=20staged=20from=20t?=
- =?UTF-8?q?he=20cross-window=20sitting=20but=20the=20const=20declaration?=
- =?UTF-8?q?=20was=20missing)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
+ =?UTF-8?q?=20out-row=20selector=20and=20the=20state=5Fout2=20comparison?=
+ =?UTF-8?q?=20staged=20(the=20032417=20void:=20out=5Fbits6=20unused=20?=
+ =?UTF-8?q?=E2=80=94=20the=20out-row=20selector=20edit=20from=20the=20same?=
+ =?UTF-8?q?=20failed=20script=20as=20ROWS/W1;=20the=20state=20comparison?=
+ =?UTF-8?q?=20still=20read=20window=201's=20state=5Fout)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1495 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1500 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1505 insertions(+)
+ 4 files changed, 1510 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -33,7 +32,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..d8a317f1b6 100644
+index 8237d7334e..bf92bf615f 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -46,7 +45,7 @@ index 8237d7334e..d8a317f1b6 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1498 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1503 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -864,7 +863,10 @@ index 8237d7334e..d8a317f1b6 100644
 +        for (0..DK) |i| {
 +            const gate: f64 = 1.0 / (1.0 + std.math.exp(-ga_ref[row * ALL + hj * DK + i]));
 +            const want: f64 = h.bf16Of(@floatCast(onorm_h[i] * rinv3 * ys[i] * gate));
-+            const got: f64 = h.bfOf(std.mem.readInt(u16, out_bits6[(row * ALL + hj * DK + i) * 2 ..][0..2], .little));
++            // row 8 rides window 2 (out8_bits); rows 0..7 out_bits6
++            const out_row: []const u8 = if (row < W1) out_bits6 else out8_bits;
++            const row_idx: usize = if (row < W1) row else row - W1;
++            const got: f64 = h.bfOf(std.mem.readInt(u16, out_row[(row_idx * ALL + hj * DK + i) * 2 ..][0..2], .little));
 +            // the bound: the f64 chain's accumulated fp32 roundings
 +            // (the state carries fp32 through 128-deep sums — the
 +            // accumulation-order tail the calibrated model covers)
@@ -886,7 +888,9 @@ index 8237d7334e..d8a317f1b6 100644
 +    // kernel's fp32 state_out [H][128][128] (the fused kernel's
 +    // final write).
 +    {
-+        const state_bits = try r.back(state_out, HEADS * DK * DK * 4);
++        // window 2's state after 9 rows total: the f64 reference
++        // walks all 9 rows, the comparison reads state_out2
++        const state_bits = try r.back(state_out2, HEADS * DK * DK * 4);
 +        const state_got = std.mem.bytesAsSlice(f32, state_bits);
 +        for (0..HEADS) |hj| {
 +            var s64: [4][4]f64 = undefined;
