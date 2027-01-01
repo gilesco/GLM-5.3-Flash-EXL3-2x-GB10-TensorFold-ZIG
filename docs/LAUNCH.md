@@ -12450,3 +12450,44 @@ cut per the round-260 analysis: the FULL layer-0 output
 contract — it closes the layer completely and makes the
 layer walk mechanical.
 
+
+## (round 263 cont.) THE STAGE-7 STAGE BRIEF: THE LAYER WALK'S
+## FIRST CUT — LAYER 1'S PRE + CHAIN ON LAYER 1'S BYTES
+
+**The question:** do layer 1's hcPre and KDA chain kernels
+compute f64-correct values from LAYER 1'S OWN BYTES with a
+controlled input? The kernels are the same code that passed
+layer 0; the layer-specific fact is the DATA — the loader's
+per-layer indexing (a wrong index would feed layer 0's
+weights, and every layer-0 PASS would look identical).
+
+**The value-if-yes:** the layer walk is proven mechanical
+(the same reference machinery, renamed tensors); the
+corruption's territory narrows to layer-specific data (a
+particular layer's weights), the full-layer composition, or
+the sampling loop. If layer 1 FAILS where layer 0 passed,
+the fault is in layer 1's data handling — an immediate
+conviction.
+
+**The input:** a SYNTHETIC controlled row (deterministic
+pseudo-random bf16, the same pattern the stage-5 branch
+used) — the glue kernels are input-independent and the
+reference computes the f64 from the SAME input; the check
+isolates the layer-1 weights' handling.
+
+**The reference:** the stage-4/6 f64 machinery UNCHANGED
+(the verified directions after the round-261 purge), the
+tensor names layer 0 -> layer 1. Layer 1 IS a KDA layer
+(the kda_layers list: [0,1,2,4,...]).
+
+**The kill criterion:** the f64 reference machinery is
+repo-verified and direction-corrected; a FAIL beyond the
+model is named before any kernel claim.
+
+**The cost:** one window (~35 min). The rejected
+alternative: the full layer-0 output contract first (needs
+the routed-expert f64 — the big new piece); the layer-1 cut
+is cheaper and its PASS makes the layer walk mechanical.
+
+**The launch is the last action.**
+
