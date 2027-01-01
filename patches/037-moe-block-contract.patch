@@ -1,24 +1,23 @@
-From 276438a214946cbe1ac52d187978623c86cb533b Mon Sep 17 00:00:00 2001
+From ba9e6e2b4c6e828a57de0c2b5c9e8704d5fc8d81 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20qkv=5Fref=20profile=20staged=20(the=20075011=20desk=20read:?=
- =?UTF-8?q?=20want=3D49285=20at=20row=200=20col=205999=20while=20P=20is=20?=
- =?UTF-8?q?-4.16=20and=20the=20out/state=20checks=20PASSED=20on=20the=20sa?=
- =?UTF-8?q?me=20buffer=20=E2=80=94=20the=20profile=20names=20whether=20the?=
- =?UTF-8?q?=20f64=20reference=20has=20one=20isolated=20outlier=20or=20a=20?=
- =?UTF-8?q?blown=20range=20vs=20the=20kernel's=20P)?=
+ =?UTF-8?q?=20profile=20extended=20to=20rows=205..7=20(the=20084025=20desk?=
+ =?UTF-8?q?=20read:=20the=20profile=20looked=20at=20row=200=20while=20the?=
+ =?UTF-8?q?=20cs=20check=20reads=20rows=205..7=20=E2=80=94=20the=20check's?=
+ =?UTF-8?q?=20own=20rows=20are=20the=20ones=20that=20matter;=20the=20value?=
+ =?UTF-8?q?=20at=20the=20worst=20position's=20column=20prints=20too)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1576 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1581 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1586 insertions(+)
+ 4 files changed, 1591 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -33,7 +32,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..140c46d4a1 100644
+index 8237d7334e..a54ecccbc1 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -46,7 +45,7 @@ index 8237d7334e..140c46d4a1 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1579 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1584 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1029,21 +1028,26 @@ index 8237d7334e..140c46d4a1 100644
 +    // position while P is -4.16 — is qkv_ref's huge value isolated
 +    // or a blown range?): the f64 reference's max per row vs P's.
 +    {
-+        var ref_max: f64 = 0;
-+        var ref_at: usize = 0;
-+        for (0..3 * ALL) |c| {
-+            const v = qkv_ref[c];
-+            if (v > ref_max) {
-+                ref_max = v;
-+                ref_at = c;
++        // rows 5..7 too (the 084025 desk read: the profile looked at
++        // row 0 while the cs check reads rows 5..7 — the check's own
++        // rows are the ones that matter)
++        inline for ([_]usize{ 0, 5, 6, 7 }) |pr| {
++            var ref_max: f64 = 0;
++            var ref_at: usize = 0;
++            for (0..3 * ALL) |c| {
++                const v = qkv_ref[pr * 3 * ALL + c];
++                if (v > ref_max) {
++                    ref_max = v;
++                    ref_at = c;
++                }
 +            }
++            std.debug.print("    qkv_ref row {d}: max {d:.4} at col {d}\n", .{ pr, ref_max, ref_at });
++            var ref_big: usize = 0;
++            for (0..3 * ALL) |c| if (qkv_ref[pr * 3 * ALL + c] > 100) {
++                ref_big += 1;
++            };
++            std.debug.print("    qkv_ref row {d}: {d} values > 100 (of {d}); the value at the worst cs position (col 5999): {d:.6}\n", .{ pr, ref_big, 3 * ALL, qkv_ref[pr * 3 * ALL + 5999] });
 +        }
-+        std.debug.print("    qkv_ref row 0: max {d:.4} at col {d}\n", .{ ref_max, ref_at });
-+        var ref_big: usize = 0;
-+        for (0..3 * ALL) |c| if (qkv_ref[c] > 100) {
-+            ref_big += 1;
-+        };
-+        std.debug.print("    qkv_ref row 0: {d} values > 100 (of {d})\n", .{ ref_big, 3 * ALL });
 +        const p_bits0 = try r.back(p_dev, ROWS * width * 2);
 +        var p_max: f64 = 0;
 +        var p_at: usize = 0;
