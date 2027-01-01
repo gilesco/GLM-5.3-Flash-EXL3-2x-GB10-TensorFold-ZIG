@@ -1,23 +1,24 @@
-From ba9e6e2b4c6e828a57de0c2b5c9e8704d5fc8d81 Mon Sep 17 00:00:00 2001
+From 5e2a042ef579003a38852dac0368b614c6ae3ec9 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20profile=20extended=20to=20rows=205..7=20(the=20084025=20desk?=
- =?UTF-8?q?=20read:=20the=20profile=20looked=20at=20row=200=20while=20the?=
- =?UTF-8?q?=20cs=20check=20reads=20rows=205..7=20=E2=80=94=20the=20check's?=
- =?UTF-8?q?=20own=20rows=20are=20the=20ones=20that=20matter;=20the=20value?=
- =?UTF-8?q?=20at=20the=20worst=20position's=20column=20prints=20too)?=
+ =?UTF-8?q?=20re-eval=20print=20staged=20(the=20093504=20desk=20read:=20th?=
+ =?UTF-8?q?e=20profile's=20read=20of=20the=20SAME=20expression=20at=20the?=
+ =?UTF-8?q?=20SAME=20address=20printed=20-4.15=20while=20the=20check's=20w?=
+ =?UTF-8?q?ant=20printed=2049285=20=E2=80=94=20the=20re-eval=20after=20the?=
+ =?UTF-8?q?=20loop=20discriminates=20the=20loop's=20assignment=20from=20it?=
+ =?UTF-8?q?s=20address=20arithmetic)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1581 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1588 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1591 insertions(+)
+ 4 files changed, 1598 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -32,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..a54ecccbc1 100644
+index 8237d7334e..674b3b70ce 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -45,7 +46,7 @@ index 8237d7334e..a54ecccbc1 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1584 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1591 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1024,6 +1025,13 @@ index 8237d7334e..a54ecccbc1 100644
 +        };
 +    }
 +    std.debug.print("    the worst cs position: j={d} c={d} got={d:.6} want={d:.6} (row {d}, P row {d})\n", .{ cs_row, cs_col, cs_got, cs_want, cs_row, W1 - 3 + cs_row });
++    // the decisive print (the 093504 desk read: the profile's read
++    // of the SAME expression printed -4.15 while the check's want
++    // printed 49285 — re-evaluate the check's expression AFTER the
++    // loop, from the same buffer, at the same address: -4.15 => the
++    // loop's assignment is the bug; 49285 => the loop's address
++    // arithmetic is the bug)
++    std.debug.print("    the re-eval at the worst position: bf16(qkv_ref[{d}*{d}+{d}]) = {d:.6} (raw f64 {d:.6})\n", .{ W1 - 3 + cs_row, 3 * ALL, cs_col, h.bf16Of(@floatCast(qkv_ref[(W1 - 3 + cs_row) * 3 * ALL + cs_col])), qkv_ref[(W1 - 3 + cs_row) * 3 * ALL + cs_col] });
 +    // the qkv_ref profile (the 075011 desk read: want=49285 at one
 +    // position while P is -4.16 — is qkv_ref's huge value isolated
 +    // or a blown range?): the f64 reference's max per row vs P's.
