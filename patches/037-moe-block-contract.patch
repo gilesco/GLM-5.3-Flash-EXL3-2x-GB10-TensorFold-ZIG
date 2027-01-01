@@ -1,25 +1,26 @@
-From 3b021d7f79ab067d95523416e0e63789881cf87e Mon Sep 17 00:00:00 2001
+From a148860702511a546c371aa724ddb3c8b2ed22f0 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20cs=20bound=20gains=20the=20mul1=20absolute=20term=20(the=200?=
- =?UTF-8?q?50130=20desk=20read:=20the=20cs=20check=20is=20a=20copy=20of=20?=
- =?UTF-8?q?P=20whose=20values=20carry=20the=20mul1=20linear's=20verified?=
- =?UTF-8?q?=202.4e-4=20absolute=20error=20=E2=80=94=20at=20a=20near-zero?=
- =?UTF-8?q?=20want=20the=20relative=202^-8=20alone=20collapses,=20the=2025?=
- =?UTF-8?q?6.022;=20every=20linear=20check=20in=20this=20instrument=20carr?=
- =?UTF-8?q?ies=20the=20term,=20this=20one=20skipped=20it)?=
+ =?UTF-8?q?=20CS=20DIAGNOSTIC=20staged=20(the=20060233=20desk=20read:=20ou?=
+ =?UTF-8?q?t/state=20pass=20at=200.000=20while=20cs=20reads=20as=20zeros?=
+ =?UTF-8?q?=20across=20three=20windows=20and=20two=20bound=20fixes=20?=
+ =?UTF-8?q?=E2=80=94=20the=20desk=20is=20exhausted=20on=20the=20mechanism;?=
+ =?UTF-8?q?=20the=20samples=20name=20it:=20the=20|cs|=20sum=20says=20wheth?=
+ =?UTF-8?q?er=20the=20shift=20ever=20wrote,=20the=20cs-vs-P-row-5..7=20sid?=
+ =?UTF-8?q?e-by-side=20says=20whether=20the=20comparison's=20reference=20i?=
+ =?UTF-8?q?s=20wrong)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1511 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1532 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1521 insertions(+)
+ 4 files changed, 1542 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -34,7 +35,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..352e83253e 100644
+index 8237d7334e..8c5bfd0a67 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -47,7 +48,7 @@ index 8237d7334e..352e83253e 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1514 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1535 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -969,6 +970,27 @@ index 8237d7334e..352e83253e 100644
 +    std.debug.print("RESULT glm-exl3-moe kda state: worst {d:.3} of the 2.4e-4 state bound (the state_out check)\n", .{worst_state});
 +    if (worst_state <= 1) std.debug.print("PASS glm-exl3-moe: the KDA state_out matches f64\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the KDA state_out differs from f64 — the state carry is suspect\n", .{});
++    // THE CS DIAGNOSTIC (the 060233 desk read: out/state pass at
++    // 0.000 while cs reads as zeros — the desk is exhausted on the
++    // mechanism; the samples name it): cs before/after vs P rows
++    // 5..7's own bytes, plus the |cs| sum (zero => the shift never
++    // wrote; nonzero => the comparison's reference is wrong).
++    std.debug.print("glm-exl3-moe: the cs diagnostic:\n", .{});
++    {
++        const cs_bits = try r.back(conv_state, 3 * C * 2);
++        var sum_cs: f64 = 0;
++        for (0..3 * C) |e| sum_cs += @abs(h.bfOf(std.mem.readInt(u16, cs_bits[e * 2 ..][0..2], .little)));
++        std.debug.print("    the |cs| sum over 3 x {d} elements: {d:.6}\n", .{ C, sum_cs });
++        const p_bits = try r.back(p_dev, ROWS * width * 2);
++        for ([_]usize{ 0, 1, 2 }) |j| {
++            std.debug.print("    cs[{d}][0..8]:", .{j});
++            for (0..8) |c| std.debug.print(" {d:.4}", .{h.bfOf(std.mem.readInt(u16, cs_bits[(j * C + c) * 2 ..][0..2], .little))});
++            const prow: usize = W1 - 3 + j;
++            std.debug.print("\n    P row {d} [0..8]:", .{prow});
++            for (0..8) |c| std.debug.print(" {d:.4}", .{h.bfOf(std.mem.readInt(u16, p_bits[(prow * width + c) * 2 ..][0..2], .little))});
++            std.debug.print("\n", .{});
++        }
++    }
 +    // the conv-state commit check: cs after the convShift holds P
 +    // rows W1-2..W1-1 (the kernel's keep+j arithmetic: cs[j] =
 +    // P[keep + j - 3] for keep+j >= 3) — the f64 qkv rows compared
