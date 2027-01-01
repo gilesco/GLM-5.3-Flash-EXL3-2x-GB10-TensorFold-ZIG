@@ -1,31 +1,24 @@
-From 451a369b464ccb775688f78dd40d694b013f35c4 Mon Sep 17 00:00:00 2001
+From cba996db09fed6791948fb3b15b6d8c0d3302e13 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20CROSS-WINDOW=20cut=20staged?=
- =?UTF-8?q?:=20window=201=20at=208=20rows,=20the=20convShift=20commit=20(c?=
- =?UTF-8?q?s=20holds=20P=20rows=206..7=20after=20the=20shift=20=E2=80=94?=
- =?UTF-8?q?=20the=20kernel's=20keep+j=20arithmetic),=20window=202's=20deco?=
- =?UTF-8?q?de=20row=20through=20the=20same=20projections=20into=20its=20ow?=
- =?UTF-8?q?n=20P=20buffer,=20the=20chain=20on=20the=20COMMITTED=20state=20?=
- =?UTF-8?q?(state=5Fin=20=3D=20window=201's=20state=5Fout),=20the=20f64=20?=
- =?UTF-8?q?reference=20walking=20all=209=20rows=20(the=20out=20comparison?=
- =?UTF-8?q?=20reads=20window=202's=20row=20from=20out8=5Fbits),=20the=20st?=
- =?UTF-8?q?ate=20comparison=20against=20window=202's=20state=5Fout2,=20and?=
- =?UTF-8?q?=20the=20DIRECT=20conv-state=20commit=20check=20(cs=20vs=20the?=
- =?UTF-8?q?=20f64=20qkv=20rows'=20bf16=20rounds);=20the=20reference=20rows?=
- =?UTF-8?q?=20scaled=20to=209=20(window=201=20=3D=20rows=200..7,=20window?=
- =?UTF-8?q?=202's=20decode=20row=20=3D=20row=208)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20ROWS?=
+ =?UTF-8?q?=3D9=20and=20W1=3D8=20declared=20(the=20023759=20void:=20the=20?=
+ =?UTF-8?q?declaration=20edit=20was=20in=20the=20same=20script=20as=20a=20?=
+ =?UTF-8?q?failed=20assertion=20and=20never=20landed=20=E2=80=94=20the=20W?=
+ =?UTF-8?q?1=20uses=20at=2017=20sites=20were=20already=20staged=20from=20t?=
+ =?UTF-8?q?he=20cross-window=20sitting=20but=20the=20const=20declaration?=
+ =?UTF-8?q?=20was=20missing)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1494 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1495 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1504 insertions(+)
+ 4 files changed, 1505 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -40,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..b385f81fd5 100644
+index 8237d7334e..d8a317f1b6 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -53,7 +46,7 @@ index 8237d7334e..b385f81fd5 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1497 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1498 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -457,7 +450,8 @@ index 8237d7334e..b385f81fd5 100644
 +    // from the same f64 reference (bit-identical to what the
 +    // engine's hcPre produces within its verified bound — the
 +    // stage-4 PASS measured the bound already).
-+    const ROWS: usize = 8;
++    const ROWS: usize = 9; // window 1 = rows 0..7; window 2's decode row = row 8
++    const W1: usize = 8; // window 1's row count
 +    var normed = try r.a.alloc(f64, ROWS * HK);
 +    {
 +        // recompute: the stage-4 reference's out (the f64 chain)
