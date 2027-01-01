@@ -1,26 +1,25 @@
-From f49fa3784bea8e0a5fda6ec1fe11f5bc7de2a0f6 Mon Sep 17 00:00:00 2001
+From 3b021d7f79ab067d95523416e0e63789881cf87e Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20conv=20commit=20fixed=20to=20the=20ENGINE's=20own=20contract?=
- =?UTF-8?q?=20(the=20040931=20cs=20256x:=20the=20engine=20passes=20keep=20?=
- =?UTF-8?q?=3D=20rows=20and=20the=20kernel's=20src=20=3D=20keep=20+=20j=20?=
- =?UTF-8?q?lands=20on=20P=20rows=20keep-3..keep-1=20=3D=20the=20window's?=
- =?UTF-8?q?=20last=203=20rows;=20my=20W1-2=20keep=20read=20P=20rows=203..5?=
- =?UTF-8?q?=20AND=20the=20check=20compared=20against=20the=20wrong=20rows?=
- =?UTF-8?q?=20too=20=E2=80=94=20both=20sides=20of=20the=20comparison=20wer?=
- =?UTF-8?q?e=20mine)?=
+ =?UTF-8?q?=20cs=20bound=20gains=20the=20mul1=20absolute=20term=20(the=200?=
+ =?UTF-8?q?50130=20desk=20read:=20the=20cs=20check=20is=20a=20copy=20of=20?=
+ =?UTF-8?q?P=20whose=20values=20carry=20the=20mul1=20linear's=20verified?=
+ =?UTF-8?q?=202.4e-4=20absolute=20error=20=E2=80=94=20at=20a=20near-zero?=
+ =?UTF-8?q?=20want=20the=20relative=202^-8=20alone=20collapses,=20the=2025?=
+ =?UTF-8?q?6.022;=20every=20linear=20check=20in=20this=20instrument=20carr?=
+ =?UTF-8?q?ies=20the=20term,=20this=20one=20skipped=20it)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1505 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1511 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1515 insertions(+)
+ 4 files changed, 1521 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +34,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..c09a93c337 100644
+index 8237d7334e..352e83253e 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -48,7 +47,7 @@ index 8237d7334e..c09a93c337 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1508 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1514 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -983,7 +982,13 @@ index 8237d7334e..c09a93c337 100644
 +            // the f64 qkv row's bf16 round — the P block's value
 +            // (the mul1 linear's f64-verified output, bf16)
 +            const want: f64 = h.bf16Of(@floatCast(qkv_ref[prow * 3 * ALL + c]));
-+            const q6 = @abs(got - want) / (@abs(want) * std.math.pow(f64, 2, -8) + 1e-30);
++            // the mul1 absolute term (the 050130 desk read): the cs
++            // check is "a pure copy" of P — but P's values carry the
++            // mul1 linear's VERIFIED absolute error (2.4e-4, the
++            // accumulation-order model every linear check in this
++            // instrument carries). At a near-zero want the relative
++            // 2^-8 alone collapses — the 256.022.
++            const q6 = @abs(got - want) / (@abs(want) * std.math.pow(f64, 2, -8) + 2.4e-4 + 1e-30);
 +            if (q6 > worst_cs) worst_cs = q6;
 +        };
 +    }
