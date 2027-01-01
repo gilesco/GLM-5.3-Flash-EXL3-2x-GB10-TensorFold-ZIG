@@ -1,22 +1,27 @@
-From 912f03bce50dd8176327317b422bd2f2e7e74e40 Mon Sep 17 00:00:00 2001
+From 2e74027b83fe0131992cf34b522efbb9f2c52063 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20stage-6/7=20module=20vars=20consted=20(the=20220616?=
- =?UTF-8?q?=20void:=20with=20the=20unload=20defers=20gone,=20ops=5Fmod/kda?=
- =?UTF-8?q?=5Fmod=20are=20never=20mutated=20=E2=80=94=20var=20is=20only=20?=
- =?UTF-8?q?for=20mutation)?=
+ =?UTF-8?q?t;=20the=20inter-call=20print=20staged=20(the=20225044=20SIGBUS?=
+ =?UTF-8?q?:=20stage=206=20now=20exits=20CLEANLY=20through=20its=20defers?=
+ =?UTF-8?q?=20=E2=80=94=20both=20'loaded'=20prints=20landed;=20the=20crash?=
+ =?UTF-8?q?=20moved=20to=20the=20gap=20between=20stage=206's=20return=20an?=
+ =?UTF-8?q?d=20stage=207's=20first=20statement,=20which=20is=20realRun's?=
+ =?UTF-8?q?=20argument=20evaluation=20only=20=E2=80=94=20the=20print=20bet?=
+ =?UTF-8?q?ween=20the=20calls=20brackets=20whether=20the=20call=20boundary?=
+ =?UTF-8?q?=20itself=20dies=20or=20the=20log=20truncates=20at=20the=20kill?=
+ =?UTF-8?q?)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2035 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2036 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2045 insertions(+)
+ 4 files changed, 2046 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +36,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..07d224c6a6 100644
+index 8237d7334e..84281f9756 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -44,7 +49,7 @@ index 8237d7334e..07d224c6a6 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2038 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2039 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -384,6 +389,7 @@ index 8237d7334e..07d224c6a6 100644
 +    // layer-0 bytes (the gset pointer: the stage sets copy_rows on
 +    // the shared Set, the same pattern the block's own set uses)
 +    try runKdaStage(&r, gset, stream, &scan, &mul1_rt);
++    std.debug.print("glm-exl3-moe: stage 6 returned to realRun\n", .{});
 +    // stage 7: the layer walk's first cut — layer 1's pre on
 +    // layer 1's own bytes
 +    try runLayer1Stage(&r, gset, stream, &scan, &mul1_rt);
