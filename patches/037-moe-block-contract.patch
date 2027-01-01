@@ -1,23 +1,28 @@
-From 38d3ac2019ddd0671c5961992fc13e7c5ffec1f3 Mon Sep 17 00:00:00 2001
+From 18e7a01fcafe0686602687416c8113ef7f323b93 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20unload=20brackets=20staged=20(the=20201536=20SIGBUS:?=
- =?UTF-8?q?=20the=20crash=20sits=20between=20stage=206's=20last=20print=20?=
- =?UTF-8?q?and=20stage=207's=20first=20print=20=E2=80=94=20exactly=20where?=
- =?UTF-8?q?=20runKdaStage's=20REMAINING=20defers=20fire;=20the=20prints=20?=
- =?UTF-8?q?after=20each=20unload=20bracket=20the=20exact=20statement)?=
+ =?UTF-8?q?t;=20the=20module=20unloads=20REMOVED=20from=20stages=206/7=20(?=
+ =?UTF-8?q?the=20211153=20brackets'=20firing=20order=20resolves=20the=20cr?=
+ =?UTF-8?q?ash:=20the=20defers=20fire=20in=20REVERSE=20declaration=20order?=
+ =?UTF-8?q?=20=E2=80=94=20both=20prints=20landed,=20so=20the=20dying=20sta?=
+ =?UTF-8?q?tement=20is=20ops=5Fmod.unload(),=20the=20LAST=20exit=20stateme?=
+ =?UTF-8?q?nt;=20the=20first-ever=20cuModuleUnload=20in=20this=20instrumen?=
+ =?UTF-8?q?t=20corrupts=20(the=20context's=20JIT=20state);=20the=20leaked?=
+ =?UTF-8?q?=20modules=20are=20freed=20by=20cuCtxDestroy=20at=20exit=20?=
+ =?UTF-8?q?=E2=80=94=20the=20process=20exits=20right=20after=20the=20stage?=
+ =?UTF-8?q?s)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2032 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2035 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2042 insertions(+)
+ 4 files changed, 2045 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -32,7 +37,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..a9f740060e 100644
+index 8237d7334e..f7b07705ae 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -45,7 +50,7 @@ index 8237d7334e..a9f740060e 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2035 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2038 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -591,8 +596,11 @@ index 8237d7334e..a9f740060e 100644
 +    // pattern) — the gset gains copy_rows here (loaded from the ops
 +    // module, the same function the block's set carries).
 +    var ops_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_ops);
-+    defer ops_mod.unload();
-+    defer std.debug.print("glm-exl3-moe: stage6 ops_mod unloaded\n", .{});
++    // no unload: the process exits right after the stage; the
++    // context teardown frees the module (the 211153 SIGBUS: the
++    // first-ever cuModuleUnload in this instrument crashed — the
++    // leaked modules are freed by cuCtxDestroy at exit)
++    defer std.debug.print("glm-exl3-moe: stage6 ops_mod loaded\n", .{});
 +    // a local Set carrying copy_rows (the block's own pattern: its
 +    // set is built with copy_rows loaded; a value-struct copy, the
 +    // stage's own var — the shared gset stays const)
@@ -638,8 +646,8 @@ index 8237d7334e..a9f740060e 100644
 +    const g_save = try r.zeros(ROWS * ALL * 4);
 +    const b_save = try r.zeros(ROWS * HEADS * 4);
 +    var kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
-+    defer kda_mod.unload();
-+    defer std.debug.print("glm-exl3-moe: kda_mod unloaded\n", .{});
++    // no unload (the 211153 SIGBUS — see the ops_mod note)
++    defer std.debug.print("glm-exl3-moe: kda_mod loaded\n", .{});
 +    const kk = try kda.Kernels.load(kda_mod);
 +    const chain_in: kda.Chain = .{
 +        .p = p_dev,
@@ -1331,8 +1339,8 @@ index 8237d7334e..a9f740060e 100644
 +    const rest_dev = try r.dev(std.mem.sliceAsBytes(rest_bf));
 +    var kset7 = gset;
 +    var ops_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_ops);
-+    defer ops_mod.unload();
-+    defer std.debug.print("glm-exl3-moe: stage7 ops_mod unloaded\n", .{});
++    // no unload (the 211153 SIGBUS — see the ops_mod note)
++    defer std.debug.print("glm-exl3-moe: stage7 ops_mod loaded\n", .{});
 +    kset7.copy_rows = try ops_mod.function("tf_glm_copy_rows");
 +    const part_dev7 = try r.zeros(b16.partBytes(1, ALL, DK));
 +    const fagab_dev = try r.zeros((2 * DK + 64) * 2);
@@ -1366,8 +1374,8 @@ index 8237d7334e..a9f740060e 100644
 +    const state_out = try r.zeros(64 * DK * DK * 4);
 +    const out_dev7 = try r.zeros(ALL * 2);
 +    var kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
-+    defer kda_mod.unload();
-+    defer std.debug.print("glm-exl3-moe: kda_mod unloaded\n", .{});
++    // no unload (the 211153 SIGBUS — see the ops_mod note)
++    defer std.debug.print("glm-exl3-moe: kda_mod loaded\n", .{});
 +    const kk = try kda.Kernels.load(kda_mod);
 +    const chain_in: kda.Chain = .{
 +        .p = p_dev,
