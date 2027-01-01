@@ -594,3 +594,4 @@
 | [(round 258 cont.) THE STAGE-6 STAGE BRIE] (round 258 cont.) THE STAGE-6 STAGE BRIEF: THE KDA MIXER'S | docs/LAUNCH.md | — | — |
 | [round 259] (round 259) THE KDA CHAIN IS f64-CLEAN — LAYER 0 IS f64-VERIFIED | docs/LAUNCH.md | — | — |
 | [round 260] (round 260) THE MULTI-TOKEN KDA STATE IS f64-CLEAN — THE | docs/LAUNCH.md | — | — |
+| [round 261] (round 261) THE 102547 ROOT CAUSE: h.bf16Of RETURNS BITS — THE | docs/LAUNCH.md | — | — |

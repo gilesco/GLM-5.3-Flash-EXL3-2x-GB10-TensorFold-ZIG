@@ -12352,3 +12352,39 @@ the strongest remaining candidates:
     window's state_in; the second window's first token vs
     f64 (the cross-window state commit path).
 
+
+## (round 261) THE 102547 ROOT CAUSE: h.bf16Of RETURNS BITS — THE
+## f64 REFERENCE'S ROUNDING SIDE WAS BROKEN END TO END; THE OUT/
+## STATE 0.000 PASSes WITHDRAWN AS SELF-CONSISTENT INSTRUMENT
+## ARTIFACTS (the receipts 050130 through 102547)
+
+**The decisive print (campaign 20270101-102547):** the same
+memory address read twice in one statement gave two values:
+`bf16(qkv_ref[5*24576+5999]) = 49285` and `raw f64 =
+-4.151156`. **h.bf16Of returns u16 — the bf16 BITS — and the
+cs check assigned them to an f64.** The bits-as-integer was
+the 49285; the f64 value was always correct.
+
+**The sweep found the same class in the whole f64 chain
+reference:** beta (x2), ys, fa_p/ga_p/bb_ref/fa_ref/ga_ref,
+q_silu — every reference-side bf16 round decoded nowhere; the
+u16 bits rode into the f64 math as integers.
+
+**The honest withdrawal: the out/state 0.000 PASSes (rounds
+259-260) were self-consistent artifacts.** The f64 chain
+reference consumed the broken beta/ys AND the bound's
+abs_terms used the same broken ys — the check compared the
+kernel against a reference whose error scaled WITH the bound's
+own terms. The 0.000 was not evidence of a clean chain; it
+was evidence the bound absorbed the reference's own broken
+rounding. **The layer-0 verdicts stand only for the checks
+whose reference rounding was verified correct (the stage-4/5
+arcs' pre/hcPost — their reference rounds went through
+bfOf/bf16Of in the correct directions).** The KDA chain's
+out/state verdicts are PENDING the corrected reference.
+
+**The fix is complete:** every f64-side round decodes through
+bfOf(bf16Of(...)); the two u16 fill sites keep the raw bits
+(their targets are u16 buffers). The next window's receipt
+carries the TRUE out/state/c-s verdicts.
+

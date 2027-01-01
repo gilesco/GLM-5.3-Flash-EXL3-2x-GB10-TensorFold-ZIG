@@ -1,24 +1,29 @@
-From 5e2a042ef579003a38852dac0368b614c6ae3ec9 Mon Sep 17 00:00:00 2001
+From 2a21ee4ef61c63a727be284600d038a7717a61ef Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20re-eval=20print=20staged=20(the=20093504=20desk=20read:=20th?=
- =?UTF-8?q?e=20profile's=20read=20of=20the=20SAME=20expression=20at=20the?=
- =?UTF-8?q?=20SAME=20address=20printed=20-4.15=20while=20the=20check's=20w?=
- =?UTF-8?q?ant=20printed=2049285=20=E2=80=94=20the=20re-eval=20after=20the?=
- =?UTF-8?q?=20loop=20discriminates=20the=20loop's=20assignment=20from=20it?=
- =?UTF-8?q?s=20address=20arithmetic)?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20THE?=
+ =?UTF-8?q?=20102547=20ROOT=20CAUSE=20FIXED:=20h.bf16Of=20returns=20u16=20?=
+ =?UTF-8?q?BITS,=20not=20f64=20=E2=80=94=20the=20cs=20check's=20want=20(49?=
+ =?UTF-8?q?285=20=3D=20the=20bits=20as=20an=20integer),=20the=20f64=20chai?=
+ =?UTF-8?q?n's=20beta=20x2,=20ys,=20fa=5Fp/ga=5Fp/bb=5Fref/fa=5Fref/ga=5Fr?=
+ =?UTF-8?q?ef,=20q=5Fsilu=20and=20the=20re-eval=20print=20all=20decoded=20?=
+ =?UTF-8?q?back=20through=20bfOf;=20the=20two=20u16=20fill=20sites=20keep?=
+ =?UTF-8?q?=20the=20raw=20bits=20(correct=20there);=20THE=20HONEST=20CAVEA?=
+ =?UTF-8?q?T:=20the=20out/state=200.000=20PASSes=20were=20self-consistentl?=
+ =?UTF-8?q?y=20broken-reference=20artifacts=20(the=20bound's=20abs=5Fterms?=
+ =?UTF-8?q?=20used=20the=20same=20broken=20ys)=20=E2=80=94=20their=20true?=
+ =?UTF-8?q?=20verdicts=20come=20from=20the=20next=20window?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1588 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1592 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1598 insertions(+)
+ 4 files changed, 1602 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -33,7 +38,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..674b3b70ce 100644
+index 8237d7334e..0b97416d8f 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -46,7 +51,7 @@ index 8237d7334e..674b3b70ce 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1591 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1595 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -748,13 +753,13 @@ index 8237d7334e..674b3b70ce 100644
 +                    sf += normed[row * HK + c] * h.bfOf(fab[i * HK + c]);
 +                    sg += normed[row * HK + c] * h.bfOf(gab[i * HK + c]);
 +                }
-+                fa_p[row * DK + i] = h.bf16Of(@floatCast(sf));
-+                ga_p[row * DK + i] = h.bf16Of(@floatCast(sg));
++                fa_p[row * DK + i] = h.bfOf(h.bf16Of(@floatCast(sf)));
++                ga_p[row * DK + i] = h.bfOf(h.bf16Of(@floatCast(sg)));
 +            }
 +            for (0..HEADS) |hj| {
 +                var sb: f64 = 0;
 +                for (0..HK) |c| sb += normed[row * HK + c] * h.bfOf(bpb[hj * HK + c]);
-+                bb_ref[row * HEADS + hj] = h.bf16Of(@floatCast(sb));
++                bb_ref[row * HEADS + hj] = h.bfOf(h.bf16Of(@floatCast(sb)));
 +            }
 +            // ka/kg: the f_b x f_a_row and g_b x g_a_row products
 +            for (0..ALL) |i| {
@@ -764,8 +769,8 @@ index 8237d7334e..674b3b70ce 100644
 +                    sf += fa_p[row * DK + c] * h.bfOf(fbb[i * DK + c]);
 +                    sg += ga_p[row * DK + c] * h.bfOf(gbb[i * DK + c]);
 +                }
-+                fa_ref[row * ALL + i] = h.bf16Of(@floatCast(sf));
-+                ga_ref[row * ALL + i] = h.bf16Of(@floatCast(sg));
++                fa_ref[row * ALL + i] = h.bfOf(h.bf16Of(@floatCast(sf)));
++                ga_ref[row * ALL + i] = h.bfOf(h.bf16Of(@floatCast(sg)));
 +            }
 +        }
 +    }
@@ -843,7 +848,7 @@ index 8237d7334e..674b3b70ce 100644
 +            const a: f64 = fa_ref[row * ALL + hj * DK + i] + dt_h[hj * DK + i];
 +            g_v[i] = std.math.exp(-5.0 * (1.0 / (1.0 + std.math.exp(-decay_rate * a))));
 +        }
-+        const beta: f64 = h.bf16Of(@floatCast(1.0 / (1.0 + std.math.exp(-bb_ref[row * HEADS + hj]))));
++        const beta: f64 = h.bfOf(h.bf16Of(@floatCast(1.0 / (1.0 + std.math.exp(-bb_ref[row * HEADS + hj])))));
 +        // the delta rule (the kernel's update()): per state-row j:
 +        // decay the row by g, kv_j = the row-dot with k, the
 +        // correction delta_j = (v_j - kv_j) x beta, the row += k x
@@ -860,7 +865,7 @@ index 8237d7334e..674b3b70ce 100644
 +        for (0..DK) |j| {
 +            var o: f64 = 0;
 +            for (0..DK) |i| o += s64[j][i] * q_v[i];
-+            ys[j] = h.bf16Of(@floatCast(o));
++            ys[j] = h.bfOf(h.bf16Of(@floatCast(o))); // the 102547 class: bf16Of returns BITS — decode back
 +        }
 +        // the output RMS over the ROUNDED y x norm_w x sigmoid(gate)
 +        var ssy: f64 = 0;
@@ -868,7 +873,7 @@ index 8237d7334e..674b3b70ce 100644
 +        const rinv3: f64 = 1.0 / std.math.sqrt(ssy / 128.0 + 1e-5);
 +        for (0..DK) |i| {
 +            const gate: f64 = 1.0 / (1.0 + std.math.exp(-ga_ref[row * ALL + hj * DK + i]));
-+            const want: f64 = h.bf16Of(@floatCast(onorm_h[i] * rinv3 * ys[i] * gate));
++            const want: f64 = h.bfOf(h.bf16Of(@floatCast(onorm_h[i] * rinv3 * ys[i] * gate)));
 +            // row 8 rides window 2 (out8_bits); rows 0..7 out_bits6
 +            const out_row: []const u8 = if (row < W1) out_bits6 else out8_bits;
 +            const row_idx: usize = if (row < W1) row else row - W1;
@@ -945,7 +950,7 @@ index 8237d7334e..674b3b70ce 100644
 +                    const a: f64 = fa_ref[row * ALL + hj * DK + i] + dt_h[hj * DK + i];
 +                    g_v[i] = std.math.exp(-5.0 * (1.0 / (1.0 + std.math.exp(-decay_rate * a))));
 +                }
-+                const beta: f64 = h.bf16Of(@floatCast(1.0 / (1.0 + std.math.exp(-bb_ref[row * HEADS + hj]))));
++                const beta: f64 = h.bfOf(h.bf16Of(@floatCast(1.0 / (1.0 + std.math.exp(-bb_ref[row * HEADS + hj])))));
 +                for (0..DK) |j| {
 +                    for (0..DK) |i| s64[j][i] = s64[j][i] * g_v[i];
 +                    var kv_j: f64 = 0;
@@ -1006,7 +1011,11 @@ index 8237d7334e..674b3b70ce 100644
 +            const prow: usize = W1 - 3 + j; // cs[j] = P row keep-3+j = 5+j
 +            // the f64 qkv row's bf16 round — the P block's value
 +            // (the mul1 linear's f64-verified output, bf16)
-+            const want: f64 = h.bf16Of(@floatCast(qkv_ref[prow * 3 * ALL + c]));
++            // THE 102547 ROOT CAUSE: h.bf16Of RETURNS u16 (the bf16
++            // BITS) — assigned to an f64 it became the integer value
++            // (the 49285). The reference's round must decode back
++            // through bf(): bits -> f64.
++            const want: f64 = h.bfOf(h.bf16Of(@floatCast(qkv_ref[prow * 3 * ALL + c])));
 +            // the mul1 absolute term (the 050130 desk read): the cs
 +            // check is "a pure copy" of P — but P's values carry the
 +            // mul1 linear's VERIFIED absolute error (2.4e-4, the
@@ -1031,7 +1040,7 @@ index 8237d7334e..674b3b70ce 100644
 +    // loop, from the same buffer, at the same address: -4.15 => the
 +    // loop's assignment is the bug; 49285 => the loop's address
 +    // arithmetic is the bug)
-+    std.debug.print("    the re-eval at the worst position: bf16(qkv_ref[{d}*{d}+{d}]) = {d:.6} (raw f64 {d:.6})\n", .{ W1 - 3 + cs_row, 3 * ALL, cs_col, h.bf16Of(@floatCast(qkv_ref[(W1 - 3 + cs_row) * 3 * ALL + cs_col])), qkv_ref[(W1 - 3 + cs_row) * 3 * ALL + cs_col] });
++    std.debug.print("    the re-eval at the worst position: bf16(qkv_ref[{d}*{d}+{d}]) = {d:.6} (raw f64 {d:.6})\n", .{ W1 - 3 + cs_row, 3 * ALL, cs_col, h.bfOf(h.bf16Of(@floatCast(qkv_ref[(W1 - 3 + cs_row) * 3 * ALL + cs_col]))), qkv_ref[(W1 - 3 + cs_row) * 3 * ALL + cs_col] });
 +    // the qkv_ref profile (the 075011 desk read: want=49285 at one
 +    // position while P is -4.16 — is qkv_ref's huge value isolated
 +    // or a blown range?): the f64 reference's max per row vs P's.
@@ -1077,7 +1086,7 @@ index 8237d7334e..674b3b70ce 100644
 +
 +/// The silu f64 helper: v / (1 + exp(-v)), then the bf16 round.
 +fn q_silu(v: f64) f64 {
-+    return h.bf16Of(@floatCast(v / (1.0 + std.math.exp(-v))));
++    return h.bfOf(h.bf16Of(@floatCast(v / (1.0 + std.math.exp(-v)))));
 +}
 +
 +/// f16 host bytes -> bf16 exactly (the loader's narrow() gate
