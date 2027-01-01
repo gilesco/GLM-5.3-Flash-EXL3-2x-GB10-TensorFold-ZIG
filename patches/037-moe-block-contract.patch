@@ -1,26 +1,24 @@
-From abf277f01f302e2cdd9afd5eca3f269f5fcd1133 Mon Sep 17 00:00:00 2001
+From 5afec68001d507c66591e8686225867f72c2add1 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20SHARED=20mul1=20runtime=20(the=20170815=20SIGSEGV=20?=
- =?UTF-8?q?localized=20by=20the=20bracket=20prints'=20absence:=20the=20cra?=
- =?UTF-8?q?sh=20sits=20between=20runKdaStage's=20last=20print=20and=20stag?=
- =?UTF-8?q?e=207's=20first=20print=20=E2=80=94=20exactly=20where=20runKdaS?=
- =?UTF-8?q?tage's=20defers=20fire=20for=20the=20FIRST=20time=20in=20any=20?=
- =?UTF-8?q?window;=20mul1=5Frt.deinit's=20cuModuleUnload=20was=20never=20e?=
- =?UTF-8?q?xercised;=20stages=206/7=20now=20reserve=20into=20the=20stage-2?=
- =?UTF-8?q?/3=20runtime=20whose=20module=20lives=20past=20every=20stage)?=
+ =?UTF-8?q?t;=20the=20stage-6/7=20calls=20moved=20from=20runPreStage's=20e?=
+ =?UTF-8?q?nd=20to=20realRun's=20body=20(the=20180225=20void:=20the=20wiri?=
+ =?UTF-8?q?ng=20edit=20landed=20inside=20the=20WRONG=20function=20?=
+ =?UTF-8?q?=E2=80=94=20runPreStage's=20scope=20has=20no=20mul1=5Frt;=20the?=
+ =?UTF-8?q?=20call=20order=20is=20realRun's:=20stages=203,=204,=206,=207?=
+ =?UTF-8?q?=20after=20the=20shared=20runtime's=20declaration)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2027 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2028 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2037 insertions(+)
+ 4 files changed, 2038 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..c7f9a0b2c6 100644
+index 8237d7334e..68798c5550 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -48,7 +46,7 @@ index 8237d7334e..c7f9a0b2c6 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2030 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2031 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -384,6 +382,13 @@ index 8237d7334e..c7f9a0b2c6 100644
 +    try runHeadStage(&r, stream, &scan, &mul1_rt, x_row);
 +    // stage 4: the layer-0 pre — the un-quantized glue's first stage
 +    try runPreStage(&r, gset, stream, &scan);
++    // stage 6: the KDA mixer's chain — the delta rule on the real
++    // layer-0 bytes (the gset pointer: the stage sets copy_rows on
++    // the shared Set, the same pattern the block's own set uses)
++    try runKdaStage(r, gset, stream, scan, &mul1_rt);
++    // stage 7: the layer walk's first cut — layer 1's pre on
++    // layer 1's own bytes
++    try runLayer1Stage(r, gset, stream, scan, &mul1_rt);
 +}
 +
 +/// One stored mul1 matrix through the checkpoint scan, the loader's
@@ -1849,12 +1854,6 @@ index 8237d7334e..c7f9a0b2c6 100644
 +    if (worst_post <= 1) std.debug.print("PASS glm-exl3-moe: the hcPost assembly matches f64\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the hcPost assembly differs from f64 — the post-side glue is suspect\n", .{});
 +
-+    // stage 6: the KDA mixer's chain — the delta rule on the real
-+    // layer-0 bytes
-+    try runKdaStage(r, gset, stream, scan, &mul1_rt);
-+    // stage 7: the layer walk's first cut — layer 1's pre on
-+    // layer 1's own bytes
-+    try runLayer1Stage(r, gset, stream, scan, &mul1_rt);
 +}
 +
 +/// Stage 3: the HEAD — the token producer. The lm_head is a single
