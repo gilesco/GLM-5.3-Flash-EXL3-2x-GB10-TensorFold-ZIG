@@ -1,25 +1,24 @@
-From 1ad8062ecc19fcdbc70f80c268aaa6386a4fada0 Mon Sep 17 00:00:00 2001
+From 276438a214946cbe1ac52d187978623c86cb533b Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
- =?UTF-8?q?=20worst-cs-position=20print=20staged=20(the=20065958=20diagnos?=
- =?UTF-8?q?tic=20PROVED=20cs=20=3D=3D=20P=20rows=205..7=20exactly=20?=
- =?UTF-8?q?=E2=80=94=20the=20commit=20is=20correct;=20the=20256.02=20is=20?=
- =?UTF-8?q?the=20cs-vs-qkv=5Fref=20comparison=20itself,=20and=20the=20out/?=
- =?UTF-8?q?state=20checks'=200.000=20contradicts=20a=20real=20P-vs-f64=20v?=
- =?UTF-8?q?alue=20mismatch=20=E2=80=94=20the=20worst=20position's=20got/wa?=
- =?UTF-8?q?nt=20names=20which)?=
+ =?UTF-8?q?=20qkv=5Fref=20profile=20staged=20(the=20075011=20desk=20read:?=
+ =?UTF-8?q?=20want=3D49285=20at=20row=200=20col=205999=20while=20P=20is=20?=
+ =?UTF-8?q?-4.16=20and=20the=20out/state=20checks=20PASSED=20on=20the=20sa?=
+ =?UTF-8?q?me=20buffer=20=E2=80=94=20the=20profile=20names=20whether=20the?=
+ =?UTF-8?q?=20f64=20reference=20has=20one=20isolated=20outlier=20or=20a=20?=
+ =?UTF-8?q?blown=20range=20vs=20the=20kernel's=20P)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1545 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1576 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1555 insertions(+)
+ 4 files changed, 1586 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -34,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..86af5e5d52 100644
+index 8237d7334e..140c46d4a1 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -47,7 +46,7 @@ index 8237d7334e..86af5e5d52 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1548 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1579 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1026,6 +1025,37 @@ index 8237d7334e..86af5e5d52 100644
 +        };
 +    }
 +    std.debug.print("    the worst cs position: j={d} c={d} got={d:.6} want={d:.6} (row {d}, P row {d})\n", .{ cs_row, cs_col, cs_got, cs_want, cs_row, W1 - 3 + cs_row });
++    // the qkv_ref profile (the 075011 desk read: want=49285 at one
++    // position while P is -4.16 — is qkv_ref's huge value isolated
++    // or a blown range?): the f64 reference's max per row vs P's.
++    {
++        var ref_max: f64 = 0;
++        var ref_at: usize = 0;
++        for (0..3 * ALL) |c| {
++            const v = qkv_ref[c];
++            if (v > ref_max) {
++                ref_max = v;
++                ref_at = c;
++            }
++        }
++        std.debug.print("    qkv_ref row 0: max {d:.4} at col {d}\n", .{ ref_max, ref_at });
++        var ref_big: usize = 0;
++        for (0..3 * ALL) |c| if (qkv_ref[c] > 100) {
++            ref_big += 1;
++        };
++        std.debug.print("    qkv_ref row 0: {d} values > 100 (of {d})\n", .{ ref_big, 3 * ALL });
++        const p_bits0 = try r.back(p_dev, ROWS * width * 2);
++        var p_max: f64 = 0;
++        var p_at: usize = 0;
++        for (0..3 * ALL) |c| {
++            const v = h.bfOf(std.mem.readInt(u16, p_bits0[c * 2 ..][0..2], .little));
++            if (v > p_max) {
++                p_max = v;
++                p_at = c;
++            }
++        }
++        std.debug.print("    P row 0 (kernel): max {d:.4} at col {d}\n", .{ p_max, p_at });
++    }
 +    std.debug.print("RESULT glm-exl3-moe kda cs: worst {d:.3} of the bf16 bound (the conv-state commit check)\n", .{worst_cs});
 +    if (worst_cs <= 1) std.debug.print("PASS glm-exl3-moe: the conv state commit matches\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the conv state commit differs — the window boundary is suspect\n", .{});
