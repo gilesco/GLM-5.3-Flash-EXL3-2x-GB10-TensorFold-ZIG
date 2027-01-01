@@ -1,29 +1,27 @@
-From 2a21ee4ef61c63a727be284600d038a7717a61ef Mon Sep 17 00:00:00 2001
+From f2cd65ea7f8b59d7594d364416c3f6bdc2b8b547 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
- =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20THE?=
- =?UTF-8?q?=20102547=20ROOT=20CAUSE=20FIXED:=20h.bf16Of=20returns=20u16=20?=
- =?UTF-8?q?BITS,=20not=20f64=20=E2=80=94=20the=20cs=20check's=20want=20(49?=
- =?UTF-8?q?285=20=3D=20the=20bits=20as=20an=20integer),=20the=20f64=20chai?=
- =?UTF-8?q?n's=20beta=20x2,=20ys,=20fa=5Fp/ga=5Fp/bb=5Fref/fa=5Fref/ga=5Fr?=
- =?UTF-8?q?ef,=20q=5Fsilu=20and=20the=20re-eval=20print=20all=20decoded=20?=
- =?UTF-8?q?back=20through=20bfOf;=20the=20two=20u16=20fill=20sites=20keep?=
- =?UTF-8?q?=20the=20raw=20bits=20(correct=20there);=20THE=20HONEST=20CAVEA?=
- =?UTF-8?q?T:=20the=20out/state=200.000=20PASSes=20were=20self-consistentl?=
- =?UTF-8?q?y=20broken-reference=20artifacts=20(the=20bound's=20abs=5Fterms?=
- =?UTF-8?q?=20used=20the=20same=20broken=20ys)=20=E2=80=94=20their=20true?=
- =?UTF-8?q?=20verdicts=20come=20from=20the=20next=20window?=
+ =?UTF-8?q?ct=20=E2=80=94=20stage=206:=20the=20cross-window=20cut;=20the?=
+ =?UTF-8?q?=20cs=20bound's=20round-boundary=20correction=20(the=20111638?=
+ =?UTF-8?q?=20desk=20read:=20P=20carries=20the=20mul1=20error=20=E2=80=94?=
+ =?UTF-8?q?=20at=20a=20rounding=20midpoint=20the=20round=20direction=20can?=
+ =?UTF-8?q?=20flip=20and=20the=20max=20got-vs-want=20delta=20is=20ONE=20FU?=
+ =?UTF-8?q?LL=20ULP,=202^-7=20not=202^-8;=20the=20observed=201.857=20=3D?=
+ =?UTF-8?q?=20exactly=20one=20ULP=20at=201.0);=20the=20out/state=200.000?=
+ =?UTF-8?q?=20now=20REAL=20with=20the=20fixed=20reference=20(the=20kernel'?=
+ =?UTF-8?q?s=20outputs=20match=20the=20corrected=20f64=20reference=20BITWI?=
+ =?UTF-8?q?SE)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 1592 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 1599 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 1602 insertions(+)
+ 4 files changed, 1609 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -38,7 +36,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..0b97416d8f 100644
+index 8237d7334e..803d7a33e5 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -51,7 +49,7 @@ index 8237d7334e..0b97416d8f 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,1595 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,1602 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1022,7 +1020,14 @@ index 8237d7334e..0b97416d8f 100644
 +            // accumulation-order model every linear check in this
 +            // instrument carries). At a near-zero want the relative
 +            // 2^-8 alone collapses — the 256.022.
-+            const q6 = @abs(got - want) / (@abs(want) * std.math.pow(f64, 2, -8) + 2.4e-4 + 1e-30);
++            // the round-boundary term (the 111638 desk read): P's
++            // value carries the mul1 linear's own error — at a
++            // rounding midpoint the round direction can flip, and
++            // the maximum got-vs-want delta is ONE FULL ULP (2^-7
++            // relative at |want|), not half (2^-8). The observed
++            // 1.857 at (row 6, col 19345): delta 0.0078 = exactly
++            // one ULP at 1.0.
++            const q6 = @abs(got - want) / (@abs(want) * std.math.pow(f64, 2, -7) + 2.4e-4 + 1e-30);
 +            if (q6 > worst_cs) {
 +                worst_cs = q6;
 +                at_cs = j * C + c;

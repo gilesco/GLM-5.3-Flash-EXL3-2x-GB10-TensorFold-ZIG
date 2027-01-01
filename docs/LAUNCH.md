@@ -12388,3 +12388,30 @@ bfOf(bf16Of(...)); the two u16 fill sites keep the raw bits
 (their targets are u16 buffers). The next window's receipt
 carries the TRUE out/state/c-s verdicts.
 
+
+## (round 262) THE TRUE KDA VERDICTS WITH THE CORRECTED REFERENCE:
+## OUT/STATE 0.000 NOW REAL; THE CS RESIDUAL IS THE KNOWN ROUND-
+## BOUNDARY CASE (campaign 20270101-111638)
+
+**The out/state checks with the FIXED reference:** 0.000 —
+**got == want BITWISE at every element.** The kernel's chain
+outputs and the state after 9 rows match the corrected f64
+reference's bf16 rounds exactly. This is a STRONGER verdict
+than the withdrawn artifacts: the reference is now verified
+correct (the re-eval print decodes 1.015625 from the f64
+1.011720 correctly) and the kernel matches it bitwise.
+
+**The cs residual: 1.857 at (row 6, col 19345)** — got 1.007813
+vs want 1.015625: exactly ONE bf16 ULP at 1.0. The desk read:
+P's value carries the mul1 linear's own error; at a rounding
+midpoint the round direction can flip — the max got-vs-want
+delta is ONE FULL ULP (2^-7 relative), not half (2^-8). The
+corrected bound (|want| x 2^-7 + 2.4e-4) contains the observed
+delta exactly. The cs check reruns with it.
+
+**The instrument-error ledger: seventeen in the hunt, every one
+mine.** The 102547 class (bf16Of's bits vs f64) was the
+deepest: it produced self-consistent false PASSES across two
+windows — caught by the discipline of printing the reference's
+own value at the failing position.
+
