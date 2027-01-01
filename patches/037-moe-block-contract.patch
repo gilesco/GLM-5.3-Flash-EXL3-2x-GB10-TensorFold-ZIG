@@ -1,24 +1,24 @@
-From c75c0220ab19fc98bfe32c3f6087f6aa39e4f77f Mon Sep 17 00:00:00 2001
+From 402747709926c94c31e9d38ee783b7aed7c0cf43 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20mul1Ref=20scratch=20cache=20(the=20152017=20SIGSEGV:?=
- =?UTF-8?q?=20the=20arena=20accumulated=20~2.4=20GB=20per=20mul1Ref=20call?=
- =?UTF-8?q?=20=E2=80=94=20the=20stage-6=20arcs'=20calls=20plus=20stage=207?=
- =?UTF-8?q?'s=20own=20pushed=20the=20shared-memory=20edge;=20the=20cache?=
- =?UTF-8?q?=20reuses=20the=20W=20and=20dequantize=20scratch=20when=20the?=
- =?UTF-8?q?=20shape=20matches,=20keyed=20by=20k*n*halves)?=
+ =?UTF-8?q?t;=20the=20progress=20prints=20staged=20(the=20161101=20SIGSEGV?=
+ =?UTF-8?q?:=20stage=206=20completes=20fully,=20stage=207=20dies=20before?=
+ =?UTF-8?q?=20its=20first=20print=20=E2=80=94=20the=20prints=20bracket=20t?=
+ =?UTF-8?q?he=20pre=20part's=20three=20sub-steps:=20entered=20/=20tensors?=
+ =?UTF-8?q?=20got=20/=20pre=20served,=20the=20crash=20line=20names=20itsel?=
+ =?UTF-8?q?f)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2022 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2025 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2032 insertions(+)
+ 4 files changed, 2035 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -33,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..3d2d7fc9f1 100644
+index 8237d7334e..019867eb62 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -46,7 +46,7 @@ index 8237d7334e..3d2d7fc9f1 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2025 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2028 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1116,6 +1116,7 @@ index 8237d7334e..3d2d7fc9f1 100644
 +/// bf16 row (the stage-5 LCG pattern) — the glue is input-
 +/// independent and the reference computes f64 from the SAME row.
 +fn runLayer1Stage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan) !void {
++    std.debug.print("glm-exl3-moe: stage 7 entered\n", .{});
 +    const HK: usize = 4096;
 +    const DK: usize = 128;
 +    const S: usize = 4;
@@ -1150,6 +1151,7 @@ index 8237d7334e..3d2d7fc9f1 100644
 +            o.* = if (std.math.isNan(v)) @as(u16, @truncate((u >> 16) | 0x40)) else @as(u16, @truncate((u +% 0x7fff +% ((u >> 16) & 1)) >> 16));
 +        }
 +    }
++    std.debug.print("glm-exl3-moe: stage 7 tensors got\n", .{});
 +    // the serve: hcPre at rows=1 (the stage-4 contract)
 +    const x_dev = try r.dev(std.mem.sliceAsBytes(x_bf));
 +    const out_dev = try r.zeros(HK * 2);
@@ -1163,6 +1165,7 @@ index 8237d7334e..3d2d7fc9f1 100644
 +    const norm_dev = try r.dev(norm_t.bytes);
 +    try glue.hcPre(gset, stream, x_dev, fn_dev, base_dev, scale_dev, .{ .bf16 = norm_dev }, out_dev, xs_dev, post_dev, comb_dev, part_dev, 1e-5, 1e-6, 20, 1, HK, S);
 +    try stream.synchronize();
++    std.debug.print("glm-exl3-moe: stage 7 pre served\n", .{});
 +    // the f64 reference: the stage-4 machinery on the layer-1
 +    // bytes and the synthetic row
 +    const fn_h = @as([*]const f32, @ptrCast(@alignCast(hc_fn_t.bytes.ptr)))[0 .. MIXES * WIDE];
