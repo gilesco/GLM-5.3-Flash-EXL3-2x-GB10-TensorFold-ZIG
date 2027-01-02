@@ -2125,20 +2125,20 @@ The completed round arcs (the round-140 v1.2.6 rebase + cachefixqual era) moved 
   boundary** — with every reference rounding direction verified
   after the round-261 instrument purge (the 102547 class:
   bf16Of's bits-vs-f64; the withdrawn artifacts replaced by
-  real bitwise matches). The remaining territory: the layer-1+
-  walk (same shapes, different bytes), the full-layer output
-  contract, and the sampling loop. The
-  instrument history is on the record: eleven instrument voids
-  closed across the hunt (the free-GPU stop, the body-hash gate,
-  the pointer tables, the codebook default, the load contract,
-  the fixture-constants leaks x3, the r.back alignment, the
-  halves convention, the wide contract) — every one an
-  instrument error, none an engine fault. **The corruption is
-  narrowed to the KDA mixer (or later layers' same-shaped
-  glue)**: every quantized compute path AND layer-0's un-
-  quantized glue (embed, hcPre, hcPost) is f64-clean on the
-  real bytes; the remaining untested stage of layer 0 is ONLY
-  the KDA mixer itself — the gated-delta-rule state machine,
-  the causal conv, the gating. The next instrument is the KDA
-  mixer's first cut. **The B1 flip decision remains the user's**
-  against the narrowed endgame.
+  real bitwise matches). **AND THE LAYER WALK'S FIRST CUT IS
+  GREEN: LAYER 1 f64-CLEAN ON ITS OWN BYTES** (round 265,
+  campaign-20270102-150233 rc=0): the layer-1 pre at 0.901 of
+  the stage-4 bound, post/comb at 0.024, **the layer-1 KDA
+  chain at 0.000** — the same-shaped glue computes f64-correct
+  values from DIFFERENT bytes; the walk generalizes. The two
+  instrument faults the walk burned and rooted: the SIGBUS (the
+  [4][4] state reference walked by DK×DK loops — a ~130 KB
+  stack overrun per head, the return epilogue executing
+  garbage) and the fagab matmul's 0-byte split-K partials
+  buffer (the launch geometry named the shape; stage 6's copy
+  passed by luck in arena slack). The remaining territory: the
+  full-layer output contract and the sampling loop. The
+  instrument history is on the record: thirteen instrument voids
+  closed across the hunt — every one an
+  instrument error, none an engine fault. **The B1 flip
+  decision remains the user's** against the narrowed endgame.
