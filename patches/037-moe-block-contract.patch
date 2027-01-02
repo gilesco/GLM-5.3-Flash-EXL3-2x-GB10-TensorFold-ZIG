@@ -1,28 +1,24 @@
-From 502247b645899046a1cc4ea2c8deb9593845c102 Mon Sep 17 00:00:00 2001
+From 8860111f15219fcad249f008d6a2bbbcd4d9129f Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20marks=20write=20through=20PLAIN=20POSIX=20writes=20(?=
- =?UTF-8?q?the=20063617=20SIGBUS:=20the=20complete=20timeline=20landed=20?=
- =?UTF-8?q?=E2=80=94=20body=20and=20ALL=20defers=20completed=20and=20the?=
- =?UTF-8?q?=20crash=20sat=20in=20the=20return=20boundary=20itself;=20the?=
- =?UTF-8?q?=20io-threaded=20File.Writer=20was=20the=20remaining=20moving?=
- =?UTF-8?q?=20part,=20its=20async=20completions=20may=20fault=20the=20proc?=
- =?UTF-8?q?ess=20wherever=20the=20main=20thread=20is;=20synchronous=20writ?=
- =?UTF-8?q?es=20eliminate=20it=20AND=20test=20the=20theory:=20if=20the=20c?=
- =?UTF-8?q?rash=20persists=20past=20the=20last=20defer=20with=20zero=20io-?=
- =?UTF-8?q?writer=20state,=20the=20io=20thread=20is=20exonerated)?=
+ =?UTF-8?q?t;=20the=20marks=20write=20through=20std.c.write=20(the=2007290?=
+ =?UTF-8?q?2=20void:=20std.posix.write=20is=20gone=20in=20this=20Zig=20?=
+ =?UTF-8?q?=E2=80=94=20the=20build=20WARN'd-and-continued,=20the=20image?=
+ =?UTF-8?q?=20carried=20no=20test=20binary,=20the=20container=20died=20at?=
+ =?UTF-8?q?=20exec;=20the=20repo's=20own=20idiom=20is=20std.c.write(fd,=20?=
+ =?UTF-8?q?ptr,=20len),=20synchronous,=20no=20io=20thread)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2073 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2078 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2083 insertions(+)
+ 4 files changed, 2088 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -37,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..62253de0e2 100644
+index 8237d7334e..b843f46c68 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -50,7 +46,7 @@ index 8237d7334e..62253de0e2 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2076 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2081 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -432,8 +428,13 @@ index 8237d7334e..62253de0e2 100644
 +        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = true }) catch null;
 +    }
 +    if (mark_file) |f| {
-+        _ = std.posix.write(f.handle, msg) catch {};
-+        _ = std.posix.write(f.handle, "\n") catch {};
++        // std.c.write — the repo's own synchronous-write idiom
++        // (cache_credits_test.zig:91); std.posix.write is gone in
++        // this Zig (the 072902 void: the build WARN'd-and-continued,
++        // the image carried NO test binary and the container died
++        // at exec)
++        _ = std.c.write(f.handle, msg.ptr, msg.len);
++        _ = std.c.write(f.handle, "\n".ptr, 1);
 +    }
 +}
 +
