@@ -1,28 +1,33 @@
-From 03ff20684a4d90db270c2837c88754329485d4a3 Mon Sep 17 00:00:00 2001
+From c16aff2c08dfd198b335beb71e893e721cd94825 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20stage-7=20call=20brackets=20staged=20(the=20131134?=
- =?UTF-8?q?=20receipt:=20the=20SIGBUS=20is=20DEAD=20=E2=80=94=20the=20[DK]?=
- =?UTF-8?q?[DK]=20fix=20cured=20the=20stack=20overrun;=20stage=207's=20pre?=
- =?UTF-8?q?=20PASSED=20(0.901=20of=20the=20bound),=20post/comb=20PASSED=20?=
- =?UTF-8?q?(0.024);=20the=20failure=20moved=20to=20a=20GPU-side=20CUDA=5FE?=
- =?UTF-8?q?RROR=5FILLEGAL=5FADDRESS=20at=20a=20chain=20launch=20=E2=80=94?=
- =?UTF-8?q?=20the=20marks=20bracket=20the=20four=20GPU=20calls=20between?=
- =?UTF-8?q?=20'pre=20served'=20and=20the=20chain's=20reference=20so=20the?=
- =?UTF-8?q?=20faulting=20call=20names=20itself)?=
+ =?UTF-8?q?t;=20THE=20140143=20ROOT=20CAUSE=20FIXED:=20the=20fagab=20matmu?=
+ =?UTF-8?q?l=20(n=3D320,=20k=3D4096)=20runs=20splitK=3D8=20slices=20and=20?=
+ =?UTF-8?q?needs=2010240=20B=20of=20fp32=20split-K=20partials,=20but=20par?=
+ =?UTF-8?q?t=5Fdev7=20was=20sized=20partBytes(1,=20ALL,=20DK)=20=3D=200=20?=
+ =?UTF-8?q?B=20(the=20ka/kg=20shape=20needs=20none)=20=E2=80=94=20the=20bm?=
+ =?UTF-8?q?m=5Fdecode=20kernel=20wrote=20its=20partials=20into=20the=200-b?=
+ =?UTF-8?q?yte=20buffer:=20CUDA=5FERROR=5FILLEGAL=5FADDRESS=20at=20grid=20?=
+ =?UTF-8?q?(1,5,8)=20block=20128=20(y=3D5=20=3D=20cdiv(320,64),=20z=3D8=20?=
+ =?UTF-8?q?=3D=20the=20slice=20count=20=E2=80=94=20the=20launch=20geometry?=
+ =?UTF-8?q?=20named=20the=20shape).=20part=5Fdev7=20now=20the=20max=20of?=
+ =?UTF-8?q?=20both=20shapes;=20part=5Fdev6's=20latent=20copy=20fixed=20too?=
+ =?UTF-8?q?=20(its=20fagab=20call=20needs=2092160=20B,=20was=200=20?=
+ =?UTF-8?q?=E2=80=94=20it=20passed=20by=20luck,=20the=20overrun=20landed?=
+ =?UTF-8?q?=20in=20arena=20slack)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2130 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2148 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
  zig/tests/cudev_overrun.zig        |    0
- 5 files changed, 2140 insertions(+)
+ 5 files changed, 2158 insertions(+)
  create mode 100644 zig/tests/cudev_overrun.zig
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
@@ -38,7 +43,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..2130cb0d9d 100644
+index 8237d7334e..14781544aa 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -51,7 +56,7 @@ index 8237d7334e..2130cb0d9d 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2133 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2151 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -679,7 +684,16 @@ index 8237d7334e..2130cb0d9d 100644
 +    // stage's own var — the shared gset stays const)
 +    var kset = gset;
 +    kset.copy_rows = try ops_mod.function("tf_glm_copy_rows");
-+    const part_dev6 = try r.zeros(b16.partBytes(ROWS, ALL, DK));
++    // THE 140143 ROOT CAUSE (stage 6's latent copy): the fagab
++    // matmul (m=ROWS, n=320, k=4096) needs partBytes(ROWS, 320,
++    // HK) = 8*9*320*4 = 92160 B of split-K partials — part_dev6
++    // was sized partBytes(ROWS, ALL, DK) = 0 B and the kernel
++    // overran into arena slack (passing by luck, not by right).
++    // The max of both shapes the stage's matmuls use.
++    const part_dev6 = try r.zeros(@max(
++        b16.partBytes(ROWS, 2 * DK + HEADS, HK),
++        b16.partBytes(ROWS, ALL, DK),
++    ));
 +    const fagab_dev = try r.zeros(ROWS * (2 * DK + HEADS) * 2);
 +    try b16.matmul(kset, stream, normed_dev, HK, rest_dev, fagab_dev, part_dev6, W1, 2 * DK + HEADS, HK, false);
 +    // the scatter into P's f_a|g_a|b block (the block's columns()
@@ -1436,7 +1450,16 @@ index 8237d7334e..2130cb0d9d 100644
 +    // no unload (the 211153 SIGBUS — see the ops_mod note)
 +    defer mark("stage7 ops_mod loaded");
 +    kset7.copy_rows = try ops_mod.function("tf_glm_copy_rows");
-+    const part_dev7 = try r.zeros(b16.partBytes(1, ALL, DK));
++    // THE 140143 ROOT CAUSE: the fagab matmul (n=320, k=4096) runs
++    // splitK=8 slices and needs 8*1*320*4 = 10240 B of fp32
++    // split-K partials — but part_dev7 was sized partBytes(1, ALL,
++    // DK) = 0 B (the ka/kg shape needs none) and the bmm_decode
++    // kernel wrote its partials into the 0-byte buffer: illegal
++    // access. The max of both shapes the stage's matmuls use.
++    const part_dev7 = try r.zeros(@max(
++        b16.partBytes(1, 2 * DK + 64, HK),
++        b16.partBytes(1, ALL, DK),
++    ));
 +    const fagab_dev = try r.zeros((2 * DK + 64) * 2);
 +    try b16.matmul(kset7, stream, normed_dev7, HK, rest_dev, fagab_dev, part_dev7, 1, 2 * DK + 64, HK, false);
 +    {
