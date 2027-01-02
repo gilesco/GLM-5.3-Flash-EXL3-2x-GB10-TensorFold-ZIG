@@ -1,17 +1,18 @@
-From 0f86e66a615127b9064c339928730eb0c0bf7dd1 Mon Sep 17 00:00:00 2001
+From 502247b645899046a1cc4ea2c8deb9593845c102 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20persistent-writer=20marks=20+=20the=20stage-6=20exit?=
- =?UTF-8?q?=20mark=20(the=20054435=20SIGBUS:=20a=20fresh=20f.writer()=20PE?=
- =?UTF-8?q?R=20MARK=20restarts=20at=20position=200=20=E2=80=94=20every=20m?=
- =?UTF-8?q?ark=20overwrote=20the=20previous,=20the=20file=20held=20exactly?=
- =?UTF-8?q?=20the=20LAST=20mark;=20AND=20the=20stderr=20carried=20NO=20're?=
- =?UTF-8?q?turned=20to=20realRun'=20=E2=80=94=20the=20return-from-runKdaSt?=
- =?UTF-8?q?age=20epilogue=20itself=20is=20the=20fault=20site;=20the=20exit?=
- =?UTF-8?q?=20mark=20before=20the=20defers=20distinguishes=20mark-3's=20fl?=
- =?UTF-8?q?ush=20from=20the=20epilogue)?=
+ =?UTF-8?q?t;=20the=20marks=20write=20through=20PLAIN=20POSIX=20writes=20(?=
+ =?UTF-8?q?the=20063617=20SIGBUS:=20the=20complete=20timeline=20landed=20?=
+ =?UTF-8?q?=E2=80=94=20body=20and=20ALL=20defers=20completed=20and=20the?=
+ =?UTF-8?q?=20crash=20sat=20in=20the=20return=20boundary=20itself;=20the?=
+ =?UTF-8?q?=20io-threaded=20File.Writer=20was=20the=20remaining=20moving?=
+ =?UTF-8?q?=20part,=20its=20async=20completions=20may=20fault=20the=20proc?=
+ =?UTF-8?q?ess=20wherever=20the=20main=20thread=20is;=20synchronous=20writ?=
+ =?UTF-8?q?es=20eliminate=20it=20AND=20test=20the=20theory:=20if=20the=20c?=
+ =?UTF-8?q?rash=20persists=20past=20the=20last=20defer=20with=20zero=20io-?=
+ =?UTF-8?q?writer=20state,=20the=20io=20thread=20is=20exonerated)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -36,7 +37,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..4348ce5512 100644
+index 8237d7334e..62253de0e2 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -415,24 +416,24 @@ index 8237d7334e..4348ce5512 100644
 +/// kill — a file write flushes through the page cache and
 +/// survives).
 +var mark_file: ?std.Io.File = null;
-+var mark_writer: ?std.Io.File.Writer = null;
-+var mark_wbuf: [512]u8 = undefined;
 +
 +fn mark(msg: []const u8) void {
 +    std.debug.print("{s}\n", .{msg});
 +    if (mark_file == null) {
-+        // truncate ONCE here (the per-window fresh file); every
-+        // later mark appends through the SAME PERSISTENT writer —
-+        // the 054435 void: a fresh f.writer() PER MARK restarts at
-+        // position 0, every mark overwrote the previous one and
-+        // the file held exactly the LAST mark (22 bytes)
++        // opened ONCE (truncate at the first mark); every write is
++        // a PLAIN POSIX write on the fd — no io-thread writer state
++        // at all (the 063617 SIGBUS: every runKdaStage statement
++        // completed — body and ALL defers — and the crash sat in
++        // the return boundary itself; the io-threaded File.Writer
++        // machinery was the remaining moving part: the fault may
++        // be the io thread processing completions asynchronously,
++        // landing wherever the main thread is; synchronous POSIX
++        // writes eliminate it AND test the theory)
 +        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = true }) catch null;
-+        if (mark_file) |f| mark_writer = f.writer(r_mark_io, &mark_wbuf);
 +    }
-+    if (mark_writer) |*w| {
-+        w.interface.writeAll(msg) catch {};
-+        w.interface.writeAll("\n") catch {};
-+        w.interface.flush() catch {};
++    if (mark_file) |f| {
++        _ = std.posix.write(f.handle, msg) catch {};
++        _ = std.posix.write(f.handle, "\n") catch {};
 +    }
 +}
 +
