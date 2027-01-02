@@ -1,28 +1,31 @@
-From a0f35389d7b9f309eaeb727bd46606160eb32c36 Mon Sep 17 00:00:00 2001
+From d23ae9506dfbcef77581723adc275998d62b2ee6 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20overrun=20forensics=20print=20(the=20100304=20CORE?=
- =?UTF-8?q?=20DECODED:=20si=5Fcode=3DBUS=5FADRERR,=20PC=3DLR=3D0x5099aa0d7?=
- =?UTF-8?q?faa62=20=E2=80=94=20the=20epilogue's=20x30=20was=20overwritten;?=
- =?UTF-8?q?=20ALL=2016=20saved=20registers=20x19..x28=20+=20d8..d15=20+=20?=
- =?UTF-8?q?x29/x30=20match=20the=20stack's=20corrupted=20band=20exactly=20?=
- =?UTF-8?q?=E2=80=94=20f64=20values=20~1e-42..1e-46,=20the=20delta-rule=20?=
- =?UTF-8?q?state's=20magnitude=20class;=20the=20stack=20arrays'=20addresse?=
- =?UTF-8?q?s=20+=20s64's=20values=20print=20at=20stage=206's=20end=20so=20?=
- =?UTF-8?q?the=20next=20core's=20corrupted=20region=20names=20its=20source?=
- =?UTF-8?q?=20array=20by=20adjacency=20AND=20value)?=
+ =?UTF-8?q?t;=20the=20overrun=20forensics=20instrument=20complete=20(the?=
+ =?UTF-8?q?=20100304=20core:=20BUS=5FADRERR=20on=20garbage=20PC=20?=
+ =?UTF-8?q?=E2=80=94=20the=20epilogue's=20register-save=20area=20overwritt?=
+ =?UTF-8?q?en=20with=20f64=20values=20~1e-42..1e-46,=20the=20delta-rule=20?=
+ =?UTF-8?q?state's=20class;=20the=20nested=20stack=20arrays'=20addresses?=
+ =?UTF-8?q?=20captured=20IN-BLOCK=20(s64/q=5Fv/k=5Fv/v=5Fv=20in=20the=203r?=
+ =?UTF-8?q?d=20delta-rule=20block,=20c=5Fvals=20in=20the=202nd,=20dots=20a?=
+ =?UTF-8?q?t=20depth=201)=20and=20printed=20at=20the=20exit=20mark=20along?=
+ =?UTF-8?q?side=20the=20heap=20refs=20=E2=80=94=20the=20next=20core's=20co?=
+ =?UTF-8?q?rrupted=20region=20names=20its=20source=20array=20by=20ADJACENC?=
+ =?UTF-8?q?Y;=20the=20103247=20void:=20the=20first=20forensics=20reference?=
+ =?UTF-8?q?d=20c=5Fvals=20at=20depth=201,=20its=20block=20had=20closed,=20?=
+ =?UTF-8?q?build=20WARN'd-continued,=20no=20binary)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2108 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2125 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2118 insertions(+)
+ 4 files changed, 2135 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -37,7 +40,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..4ec9083aa9 100644
+index 8237d7334e..abadc18e32 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -50,7 +53,7 @@ index 8237d7334e..4ec9083aa9 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2111 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2128 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -462,6 +465,20 @@ index 8237d7334e..4ec9083aa9 100644
 +var r_mark_io_set: bool = false;
 +
 +fn runKdaStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan, mrt: *glm.cuda_mul1.Runtime) !void {
++    // THE OVERRUN FORENSICS CAPTURE (round 264 cont.): the core's
++    // corrupted band (SP+0x10..0xA0) carries f64 values ~1e-42..
++    // 1e-46 — the delta-rule state's magnitude class. The nested
++    // stack arrays' ADDRESSES, captured while each is in scope
++    // (the 103247 void: the first forensics referenced c_vals at
++    // depth 1 — its block had closed; build WARN'd-continued, no
++    // binary), printed at the exit mark: the next core's
++    // corrupted region then names its source array by ADJACENCY.
++    var addr_s64: usize = 0;
++    var addr_q_v: usize = 0;
++    var addr_k_v: usize = 0;
++    var addr_v_v: usize = 0;
++    var addr_c_vals2: usize = 0;
++    var addr_dots: usize = 0;
 +    if (!r_mark_io_set) {
 +        r_mark_io = r.gpu.io;
 +        r_mark_io_set = true;
@@ -539,7 +556,7 @@ index 8237d7334e..4ec9083aa9 100644
 +                x[st * HK + c] = h.bfOf(emb_h[TOKEN * HK + c]);
 +            };
 +        var dots: [24]f64 = undefined;
-+        var ss_f64: f64 = 0;
++    addr_dots = @intFromPtr(&dots);        var ss_f64: f64 = 0;
 +        for (0..24) |m| dots[m] = 0;
 +        for (0..HK * 4) |c| {
 +            const xv: f64 = x[c];
@@ -1167,13 +1184,16 @@ index 8237d7334e..4ec9083aa9 100644
 +    // AND the state reference's own values: the next core's
 +    // corrupted region then names its source array by adjacency
 +    // AND value match.
-+    std.debug.print("MOE-LAYOUT: frame={x} c_vals={x} s64={x} dots={x} pre={x} colS={x}\n", .{
-+        @frameAddress(), &c_vals, &s64, &dots, &pre_v, &colS,
++    std.debug.print("MOE-LAYOUT: frame={x} qkv_ref={x} fa_ref={x} ga_ref={x} bb_ref={x} cs_want={x}\n", .{
++        @frameAddress(), qkv_ref.ptr, fa_ref.ptr, ga_ref.ptr, bb_ref.ptr, cs_want.ptr,
 +    });
-+    std.debug.print("MOE-S64:", .{});
-+    for (0..4) |sj| for (0..4) |si| {
-+        std.debug.print(" {e}", .{s64[sj][si]});
-+    };
++    std.debug.print("MOE-ADDRS: s64={x} q_v={x} k_v={x} v_v={x} c_vals2={x} dots={x}\n", .{
++        addr_s64, addr_q_v, addr_k_v, addr_v_v, addr_c_vals2, addr_dots,
++    });
++    std.debug.print("MOE-QKV-REF-ROW8-TAIL:", .{});
++    for (0..8) |c| std.debug.print(" {e:.3}", .{qkv_ref[8 * width + width - 8 + c]});
++    std.debug.print("\nMOE-CS-WANT:", .{});
++    for (0..12) |c| std.debug.print(" {e:.3}", .{cs_want[c]});
 +    std.debug.print("\n", .{});
 +
 +    mark("stage 6 exiting");
@@ -1328,7 +1348,7 @@ index 8237d7334e..4ec9083aa9 100644
 +        };
 +    }
 +    var c_vals: [4096]f64 = undefined;
-+    var total_c: f64 = 0;
++    addr_c_vals2 = @intFromPtr(&c_vals);    var total_c: f64 = 0;
 +    for (0..HK) |i| {
 +        var cv: f64 = 0;
 +        for (0..4) |st| cv += pre_v[st] * x[st * HK + i];
@@ -1528,14 +1548,14 @@ index 8237d7334e..4ec9083aa9 100644
 +    var at_out7: usize = 0;
 +    for (0..64) |hj| {
 +        var s64: [4][4]f64 = undefined;
-+        for (0..4) |j| {
++    addr_s64 = @intFromPtr(&s64);        for (0..4) |j| {
 +            for (0..4) |i| s64[j][i] = 0;
 +        }
 +        const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
 +        var q_v: [DK]f64 = undefined;
-+        var k_v: [DK]f64 = undefined;
-+        var v_v: [DK]f64 = undefined;
-+        for (0..DK) |i| {
++    addr_q_v = @intFromPtr(&q_v);        var k_v: [DK]f64 = undefined;
++    addr_k_v = @intFromPtr(&k_v);        var v_v: [DK]f64 = undefined;
++    addr_v_v = @intFromPtr(&v_v);        for (0..DK) |i| {
 +            const cq: usize = hj * DK + i;
 +            const ck2: usize = ALL + hj * DK + i;
 +            const cv2: usize = 2 * ALL + hj * DK + i;
