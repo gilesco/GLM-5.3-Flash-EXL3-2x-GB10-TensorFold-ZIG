@@ -1,24 +1,22 @@
-From ecac3b5d528ed15466282f9b7b2e78d2abd0bae0 Mon Sep 17 00:00:00 2001
+From 1132442bcb549e7c817fa34c624cb34e07931224 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20mark=20helper=20on=20the=20repo's=20Io=20interface?=
- =?UTF-8?q?=20(the=20003704=20void:=20std.fs.File=20is=20gone=20in=20this?=
- =?UTF-8?q?=20Zig=20=E2=80=94=20the=20repo's=20own=20pattern=20is=20std.Io?=
- =?UTF-8?q?.Dir.cwd().createFile(io,=20path,=20.{})=20with=20the=20io-thre?=
- =?UTF-8?q?aded=20writeAll;=20the=20marks=20file=20survives=20the=20kill?=
- =?UTF-8?q?=20and=20carries=20the=20true=20crash=20line)?=
+ =?UTF-8?q?t;=20the=20marks=20file=20in=20truncate=20mode=20(the=20012106?=
+ =?UTF-8?q?=20void:=20the=20Io.File=20carries=20no=20seekFromEnd=20in=20th?=
+ =?UTF-8?q?is=20API=20=E2=80=94=20and=20the=20per-window=20fresh=20file=20?=
+ =?UTF-8?q?is=20what=20the=20diagnostic=20reads=20anyway)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2063 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2065 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2073 insertions(+)
+ 4 files changed, 2075 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -33,7 +31,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..329a330cd3 100644
+index 8237d7334e..1568af0ca3 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -46,7 +44,7 @@ index 8237d7334e..329a330cd3 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2066 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2068 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -416,8 +414,10 @@ index 8237d7334e..329a330cd3 100644
 +fn mark(msg: []const u8) void {
 +    std.debug.print("{s}\n", .{msg});
 +    if (mark_file == null) {
-+        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = false }) catch null;
-+        if (mark_file) |f| f.seekFromEnd(r_mark_io, 0) catch {};
++        // truncate mode: each window's marks file starts fresh (the
++        // Io.File carries no seek in this API; the per-window file
++        // is what the diagnostic reads anyway)
++        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = true }) catch null;
 +    }
 +    if (mark_file) |f| {
 +        f.writeAll(r_mark_io, msg) catch {};
