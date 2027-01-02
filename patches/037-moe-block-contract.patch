@@ -1,13 +1,14 @@
-From b08ea3ab2ea773981b079b2b66a57c427f7e0974 Mon Sep 17 00:00:00 2001
+From 7213eb219595bd8a5d0ef42417bed9aabd03b835 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20stage-6=20entry=20mark=20staged=20(the=20marks=20fil?=
- =?UTF-8?q?e's=20first=20line=20names=20the=20stage=20boundary;=20the=2003?=
- =?UTF-8?q?4701=20void:=20the=20marks=20file=20wrote=20into=20the=20--rm?=
- =?UTF-8?q?=20container's=20ephemeral=20filesystem=20=E2=80=94=20the=20run?=
- =?UTF-8?q?ner=20needs=20the=20campaign=20dir=20mounted=20writable)?=
+ =?UTF-8?q?t;=20the=20marks=20append=20through=20ONE=20open=20fd=20(the=20?=
+ =?UTF-8?q?052720=20SIGBUS:=20createFile(truncate=3Dtrue)=20PER=20MARK=20o?=
+ =?UTF-8?q?n=20the=20mounted=20file=20wiped=20the=20timeline=20to=20one=20?=
+ =?UTF-8?q?line=20AND=20the=20reopen/truncate=20churn=20is=20itself=20a=20?=
+ =?UTF-8?q?fault=20candidate;=20one=20fd=20appends=20cleanly,=20the=20posi?=
+ =?UTF-8?q?tion=20advances=20per=20write)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -32,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..d52fd658bb 100644
+index 8237d7334e..bedfa09f60 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -415,22 +416,22 @@ index 8237d7334e..d52fd658bb 100644
 +fn mark(msg: []const u8) void {
 +    std.debug.print("{s}\n", .{msg});
 +    if (mark_file == null) {
-+        // truncate mode: each window's marks file starts fresh (the
-+        // Io.File carries no seek in this API; the per-window file
-+        // is what the diagnostic reads anyway)
++        // truncate ONCE here (the per-window fresh file); every
++        // later mark appends through this same fd
 +        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = true }) catch null;
 +    }
 +    if (mark_file) |f| {
-+        // the writer pattern (the repo's own: f.writer(io, &buf) +
-+        // wr.interface.writeAll — the 020559 void: the Io.File has
-+        // no direct writeAll)
++        // the writer over the SAME open fd: the position advances
++        // per write, so no reopen and no truncate cycle (the
++        // 052720 SIGBUS: createFile(truncate=true) PER MARK on the
++        // mounted file wiped the timeline AND the reopen/truncate
++        // churn itself is a fault candidate — one open fd appends
++        // cleanly and never truncates again)
 +        var wbuf: [512]u8 = undefined;
 +        var fw = f.writer(r_mark_io, &wbuf);
 +        fw.interface.writeAll(msg) catch {};
 +        fw.interface.writeAll("\n") catch {};
 +        fw.interface.flush() catch {};
-+        f.close(r_mark_io);
-+        mark_file = null;
 +    }
 +}
 +
