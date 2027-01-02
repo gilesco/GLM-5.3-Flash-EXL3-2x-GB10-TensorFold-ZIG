@@ -1,29 +1,32 @@
-From 0bb0da80d811818bd78dd147dfc33d33a9e7341a Mon Sep 17 00:00:00 2001
+From 65163158826361c003d77bf64c793513cc74f9f6 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20forensics=20captures=20IN-SEGMENT=20(the=20103247/11?=
- =?UTF-8?q?1740=20voids:=20the=20anchors=20were=20FILE-global=20counts=20?=
- =?UTF-8?q?=E2=80=94=20the=203rd=20s64/q=5Fv=20in=20the=20FILE=20live=20in?=
- =?UTF-8?q?=20runLayer1Stage,=20the=202nd=20c=5Fvals=20too;=20the=20captur?=
- =?UTF-8?q?es=20landed=20in=20the=20wrong=20function=20AND=20glued=20onto?=
- =?UTF-8?q?=20the=20next=20lines;=20every=20anchor=20now=20scoped=20to=20r?=
- =?UTF-8?q?unKdaStage's=20own=20segment:=20s64=20block=20#1=20AND=20#2=20(?=
- =?UTF-8?q?the=20delta-rule=20reference=20runs=20twice=20=E2=80=94=20rows?=
- =?UTF-8?q?=3D1=20and=20rows=3D8),=20q/k/v=20block=20#2,=20c=5Fvals=20once?=
- =?UTF-8?q?,=20dots=20once,=207=20decls=20+=207=20captures=20+=20one=20MOE?=
- =?UTF-8?q?-ADDRS=20print=20at=20the=20exit=20mark)?=
+ =?UTF-8?q?t;=20THE=20120210=20ROOT=20CAUSE=20FIXED:=20the=20delta-rule=20?=
+ =?UTF-8?q?state=20reference=20was=20declared=20[4][4]=20(128=20B)=20while?=
+ =?UTF-8?q?=20every=20loop=20walked=20it=20[DK][DK]=20(0..DK=20x=200..DK)?=
+ =?UTF-8?q?=20=E2=80=94=20a=20~130=20KB=20stack=20overrun=20per=20head,=20?=
+ =?UTF-8?q?smashing=20the=20frame's=20register-save=20area;=20the=20SIGBUS?=
+ =?UTF-8?q?=20fired=20at=20the=20return=20epilogue=20(x30=20=3D=20garbage?=
+ =?UTF-8?q?=20f64).=20The=20checks=20PASSED=20legitimately:=20the=20overru?=
+ =?UTF-8?q?n=20region=20was=20pristine=20zero=20stack=20memory=20(the=20en?=
+ =?UTF-8?q?gine's=20state=20is=20zero-initialized)=20and=20the=20reads=20r?=
+ =?UTF-8?q?ead=20back=20what=20the=20writes=20wrote.=20Fixed=20to=20[DK][D?=
+ =?UTF-8?q?K]=20with=20full=20zero-init=20in=20all=20three=20copies=20(run?=
+ =?UTF-8?q?KdaStage=20blocks=201+2,=20runLayer1Stage)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2119 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2129 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2129 insertions(+)
+ zig/tests/cudev_overrun.zig        |    0
+ 5 files changed, 2139 insertions(+)
+ create mode 100644 zig/tests/cudev_overrun.zig
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -38,7 +41,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..8c6343a5d2 100644
+index 8237d7334e..120dc874d3 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -51,7 +54,7 @@ index 8237d7334e..8c6343a5d2 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2122 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2132 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -875,10 +878,17 @@ index 8237d7334e..8c6343a5d2 100644
 +    var at_out6: usize = 0;
 +    var worst_state: f64 = 0;
 +    for (0..HEADS) |hj| {
-+        var s64: [4][4]f64 = undefined;
-+        addr_s64_1 = @intFromPtr(&s64);        // zero state (the engine's init)
-+        for (0..4) |j| {
-+            for (0..4) |i| s64[j][i] = 0;
++        // THE 120210 ROOT CAUSE: the state reference is per-head
++        // [DK][DK] (the engine's fp32 [H][128][128] state) — the
++        // old [4][4] decl was a 128-byte array the delta-rule
++        // loops (0..DK x 0..DK) overwrote by ~130 KB, smashing the
++        // frame's register-save area; the SIGBUS fired at the
++        // return epilogue. The full zero-init: the delta rule
++        // reads s64[j][i] before writing it.
++        var s64: [DK][DK]f64 = undefined;
++        addr_s64_1 = @intFromPtr(&s64);
++        for (0..DK) |j| {
++            for (0..DK) |i| s64[j][i] = 0;
 +        }
 +        const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
 +        var q_v: [DK]f64 = undefined;
@@ -992,9 +1002,11 @@ index 8237d7334e..8c6343a5d2 100644
 +        const state_bits = try r.back(state_out2, HEADS * DK * DK * 4);
 +        const state_got = std.mem.bytesAsSlice(f32, state_bits);
 +        for (0..HEADS) |hj| {
-+            var s64: [4][4]f64 = undefined;
-+            addr_s64_2 = @intFromPtr(&s64);            for (0..4) |j| {
-+                for (0..4) |i| s64[j][i] = 0;
++            // the same [DK][DK] fix (the 120210 root cause)
++            var s64: [DK][DK]f64 = undefined;
++            addr_s64_2 = @intFromPtr(&s64);
++            for (0..DK) |j| {
++                for (0..DK) |i| s64[j][i] = 0;
 +            }
 +            const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
 +            var q_v: [DK]f64 = undefined;
@@ -1539,9 +1551,10 @@ index 8237d7334e..8c6343a5d2 100644
 +    var worst_out7: f64 = 0;
 +    var at_out7: usize = 0;
 +    for (0..64) |hj| {
-+        var s64: [4][4]f64 = undefined;
-+        for (0..4) |j| {
-+            for (0..4) |i| s64[j][i] = 0;
++        // the same [DK][DK] fix (the 120210 root cause)
++        var s64: [DK][DK]f64 = undefined;
++        for (0..DK) |j| {
++            for (0..DK) |i| s64[j][i] = 0;
 +        }
 +        const decay_rate: f64 = std.math.exp(@as(f64, alog_h[hj]));
 +        var q_v: [DK]f64 = undefined;
@@ -2205,6 +2218,9 @@ index faf0f1fcd8..cabfd7d48e 100644
      pub const bf16Of = bf16;
      pub const e4m3Of = e4m3;
      pub const e2m1Of = e2m1;
+diff --git a/zig/tests/cudev_overrun.zig b/zig/tests/cudev_overrun.zig
+new file mode 100644
+index 0000000000..e69de29bb2
 -- 
 2.53.0
 
