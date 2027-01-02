@@ -12491,3 +12491,34 @@ is cheaper and its PASS makes the layer walk mechanical.
 
 **The launch is the last action.**
 
+
+## (round 264) THE ENOSPC VOID + THE HEAD'S DISK RECLAIMED: the
+20270102-025058 window died at rc=1 BEFORE the build even ran the
+patch loop — the head's root filesystem hit 100% (0 bytes free);
+the docker build died on ENOSPC ("failed to update builder last
+activity time: no space left"). The campaign.log (4096-byte cap)
+cut before the failure and hid it. THE RECLAIM (all safe caches,
+production never touched): docker builder prune 196.8 GB + image
+prune 13.1 GB + pip/uv caches ~7.4 GB → the head at 95% (196 GB
+free). The disk-fact ledger: the hub blob pool is 1.6 TB with all
+194 blobs live (hash-deduped across the 6 pack dirs — no orphans);
+the five ~164 GB pack dirs are near-duplicates and their
+retirement is the USER's call, not taken here. PRODUCTION was
+never down (the health check stayed 200 through the reclaim; the
+cron never fired because the window flag was still set).
+
+The window's instrument status (unaffected by the void): the
+progress marks now write to stderr AND a file (stage7-marks.log,
+page-cache-backed — the stderr pipe buffer swallows the tail at a
+kill; the file survives it). The 234702 SIGBUS's last observable
+remains: stage 6 exits cleanly (both 'loaded' marks land), then
+the runner log truncates before even the inter-call print — the
+file marks answer whether the log truncation is the whole story.
+This sitting's compile-fix chain (the six voids since 180225):
+the stage-6/7 calls were wired into runPreStage (moved to
+realRun), the rig/scan pointers fixed, the module unloads REMOVED
+from stages 6/7 (the 211153 SIGBUS: the first-ever
+cuModuleUnload in this instrument dies — the leaked modules are
+freed by the context teardown), the marks-file API drifts
+(std.fs → std.Io, the writer pattern). Relaunching the same
+instrument.
