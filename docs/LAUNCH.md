@@ -12522,3 +12522,25 @@ cuModuleUnload in this instrument dies — the leaked modules are
 freed by the context teardown), the marks-file API drifts
 (std.fs → std.Io, the writer pattern). Relaunching the same
 instrument.
+
+## (round 265) THE LAYER WALK'S FIRST CUT IS GREEN END TO END —
+  LAYER 1 COMPUTES f64-CORRECT VALUES FROM ITS OWN BYTES
+  (campaign-20270102-150233 rc=0): every stage PASSED — layer 1's
+  pre at 0.901 of the stage-4 bound, post/comb at 0.024 of the
+  1e-4 chain bound, and **the layer-1 KDA chain at 0.000 of the
+  bound** — the delta rule, the conv taps, both norms, the decay,
+  the gate, the whole state machine on layer 1's own real bytes.
+  This closes the window that eleven voids chased: the SIGBUS
+  (the [4][4] state reference walked by DK×DK loops — a ~130 KB
+  stack overrun per head, smashing the register-save area; fixed
+  to [DK][DK] with full zero-init in all three copies) and the
+  GPU-side illegal access (the fagab matmul's split-K partials
+  had a 0-byte buffer — partBytes(1, ALL, DK)=0 while the
+  n=320/k=4096 call needed 10240 B; the launch geometry (1,5,8)
+  named the shape; part_dev6's latent copy fixed too — stage 6
+  passed by luck, the overrun landed in arena slack). The
+  reference direction was verified BEFORE the run (the 102547
+  lesson): every bf16 decode through h.bfOf(h.bf16Of(...)).
+  THE B1 TERRITORY REMAINING: the full-layer output contract and
+  the sampling loop — the layer walk continues; the flip
+  decision remains the user's on valid receipts.

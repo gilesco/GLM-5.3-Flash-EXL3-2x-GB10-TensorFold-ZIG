@@ -599,3 +599,4 @@
 | [round 263] (round 263) THE CROSS-WINDOW CUT CLOSES COMPLETELY — EVERY KDA | docs/LAUNCH.md | — | — |
 | [(round 263 cont.) THE STAGE-7 STAGE BRIE] (round 263 cont.) THE STAGE-7 STAGE BRIEF: THE LAYER WALK'S | docs/LAUNCH.md | — | — |
 | [round 264] (round 264) THE ENOSPC VOID + THE HEAD'S DISK RECLAIMED: the | docs/LAUNCH.md | — | VOID |
+| [round 265] (round 265) THE LAYER WALK'S FIRST CUT IS GREEN END TO END — | docs/LAUNCH.md | campaign-20270102-150233 | — |
