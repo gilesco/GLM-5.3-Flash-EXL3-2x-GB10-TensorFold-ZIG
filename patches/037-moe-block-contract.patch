@@ -1,31 +1,28 @@
-From 65163158826361c003d77bf64c793513cc74f9f6 Mon Sep 17 00:00:00 2001
+From 03ff20684a4d90db270c2837c88754329485d4a3 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20THE=20120210=20ROOT=20CAUSE=20FIXED:=20the=20delta-rule=20?=
- =?UTF-8?q?state=20reference=20was=20declared=20[4][4]=20(128=20B)=20while?=
- =?UTF-8?q?=20every=20loop=20walked=20it=20[DK][DK]=20(0..DK=20x=200..DK)?=
- =?UTF-8?q?=20=E2=80=94=20a=20~130=20KB=20stack=20overrun=20per=20head,=20?=
- =?UTF-8?q?smashing=20the=20frame's=20register-save=20area;=20the=20SIGBUS?=
- =?UTF-8?q?=20fired=20at=20the=20return=20epilogue=20(x30=20=3D=20garbage?=
- =?UTF-8?q?=20f64).=20The=20checks=20PASSED=20legitimately:=20the=20overru?=
- =?UTF-8?q?n=20region=20was=20pristine=20zero=20stack=20memory=20(the=20en?=
- =?UTF-8?q?gine's=20state=20is=20zero-initialized)=20and=20the=20reads=20r?=
- =?UTF-8?q?ead=20back=20what=20the=20writes=20wrote.=20Fixed=20to=20[DK][D?=
- =?UTF-8?q?K]=20with=20full=20zero-init=20in=20all=20three=20copies=20(run?=
- =?UTF-8?q?KdaStage=20blocks=201+2,=20runLayer1Stage)?=
+ =?UTF-8?q?t;=20the=20stage-7=20call=20brackets=20staged=20(the=20131134?=
+ =?UTF-8?q?=20receipt:=20the=20SIGBUS=20is=20DEAD=20=E2=80=94=20the=20[DK]?=
+ =?UTF-8?q?[DK]=20fix=20cured=20the=20stack=20overrun;=20stage=207's=20pre?=
+ =?UTF-8?q?=20PASSED=20(0.901=20of=20the=20bound),=20post/comb=20PASSED=20?=
+ =?UTF-8?q?(0.024);=20the=20failure=20moved=20to=20a=20GPU-side=20CUDA=5FE?=
+ =?UTF-8?q?RROR=5FILLEGAL=5FADDRESS=20at=20a=20chain=20launch=20=E2=80=94?=
+ =?UTF-8?q?=20the=20marks=20bracket=20the=20four=20GPU=20calls=20between?=
+ =?UTF-8?q?=20'pre=20served'=20and=20the=20chain's=20reference=20so=20the?=
+ =?UTF-8?q?=20faulting=20call=20names=20itself)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2129 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2130 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
  zig/tests/cudev_overrun.zig        |    0
- 5 files changed, 2139 insertions(+)
+ 5 files changed, 2140 insertions(+)
  create mode 100644 zig/tests/cudev_overrun.zig
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
@@ -41,7 +38,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..120dc874d3 100644
+index 8237d7334e..2130cb0d9d 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -54,7 +51,7 @@ index 8237d7334e..120dc874d3 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2132 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2133 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -1405,7 +1402,7 @@ index 8237d7334e..120dc874d3 100644
 +    try mrt.reserve(stream, qkv_w);
 +    const p_dev = try r.zeros(width * 2);
 +    try mrt.run(stream, qkv_w, normed_dev7, HK, p_dev, width, 1, false, false);
-+    // the layer-1 rest tensors
++    markf("stage 7 qkv run done");    // the layer-1 rest tensors
 +    const fap_t = try scan.ck.get("model.language_model.layers.1.self_attn.f_a_proj.weight");
 +    const gap_t = try scan.ck.get("model.language_model.layers.1.self_attn.g_a_proj.weight");
 +    const fb_t = try scan.ck.get("model.language_model.layers.1.self_attn.f_b_proj.weight");
@@ -1459,7 +1456,7 @@ index 8237d7334e..120dc874d3 100644
 +    const kg_dev = try r.zeros(ALL * 2);
 +    try b16.matmul(kset7, stream, p_dev + 3 * ALL * 2, width, fb_bf_dev, ka_dev, part_dev7, 1, ALL, DK, false);
 +    try b16.matmul(kset7, stream, p_dev + (3 * ALL + DK) * 2, width, gb_bf_dev, kg_dev, part_dev7, 1, ALL, DK, false);
-+    // the chain: the layer-1 conv widened f32, zero state
++    markf("stage 7 ka/kg done");    // the chain: the layer-1 conv widened f32, zero state
 +    const conv_f32 = try r.a.alloc(f32, 3 * ALL * 4);
 +    for (conv_f32, 0..) |*o, i| {
 +        const bits: u32 = @as(u32, std.mem.readInt(u16, conv_t.bytes[2 * i ..][0..2], .little)) << 16;
@@ -1494,7 +1491,8 @@ index 8237d7334e..120dc874d3 100644
 +    };
 +    const saves: kda.Saves = .{ .out = out_dev7, .state_out = state_out, .k = try r.zeros(ALL * 4), .v = try r.zeros(ALL * 2), .g = try r.zeros(ALL * 4), .b = try r.zeros(64 * 4) };
 +    try kda.chain(&kk, stream, chain_in, 1, saves, null);
-+    try stream.synchronize();
++    markf("stage 7 chain pre");    try stream.synchronize();
++    markf("stage 7 chain done");
 +    const out_bits7 = try r.back(out_dev7, ALL * 2);
 +    // the f64 reference: the qkv row (one mul1Ref), the fa/ga/bb
 +    // f64 dots, the chain op sequence — the stage-6 machinery on
