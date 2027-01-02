@@ -6922,9 +6922,15 @@ if want moec && ! phase_done moec; then
       echo "mul1real-mhash=$MHASH" >> "$STATE_DIR/prepared"
     fi
     S=$(date +%s)
+    # The runner's own progress marks (member 037's stage7-marks.log)
+    # land in the campaign dir — a writable mount, or the file dies
+    # with the --rm container (the 034701 void: the marks were never
+    # captured because the container's filesystem is ephemeral).
     docker run --rm --gpus all \
       -e CUDA_LAUNCH_BLOCKING=1 \
       -v "$HF_CACHE:/root/.cache/huggingface:ro" \
+      -v "$OUT:/campaign:rw" \
+      -w /campaign \
       --entrypoint /opt/tensorfold/bin/tf-cuda-test \
       "$IMAGE_REF" glm-exl3-moe \
       > "$OUT/moec-runner.log" 2>&1
