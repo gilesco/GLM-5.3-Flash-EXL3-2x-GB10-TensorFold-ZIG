@@ -1,27 +1,26 @@
-From 2e74027b83fe0131992cf34b522efbb9f2c52063 Mon Sep 17 00:00:00 2001
+From 367ad229567a567d724cc0c661e053f36fca325e Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20inter-call=20print=20staged=20(the=20225044=20SIGBUS?=
- =?UTF-8?q?:=20stage=206=20now=20exits=20CLEANLY=20through=20its=20defers?=
- =?UTF-8?q?=20=E2=80=94=20both=20'loaded'=20prints=20landed;=20the=20crash?=
- =?UTF-8?q?=20moved=20to=20the=20gap=20between=20stage=206's=20return=20an?=
- =?UTF-8?q?d=20stage=207's=20first=20statement,=20which=20is=20realRun's?=
- =?UTF-8?q?=20argument=20evaluation=20only=20=E2=80=94=20the=20print=20bet?=
- =?UTF-8?q?ween=20the=20calls=20brackets=20whether=20the=20call=20boundary?=
- =?UTF-8?q?=20itself=20dies=20or=20the=20log=20truncates=20at=20the=20kill?=
- =?UTF-8?q?)?=
+ =?UTF-8?q?t;=20the=20progress=20marks=20go=20to=20stderr=20AND=20a=20FILE?=
+ =?UTF-8?q?=20(the=20234702=20SIGBUS:=20stage=206=20exits=20cleanly=20and?=
+ =?UTF-8?q?=20even=20the=20inter-call=20print=20never=20landed=20=E2=80=94?=
+ =?UTF-8?q?=20the=20stderr=20pipe=20buffer=20swallows=20the=20tail=20at=20?=
+ =?UTF-8?q?the=20kill;=20the=20file=20write=20flushes=20through=20the=20pa?=
+ =?UTF-8?q?ge=20cache=20and=20survives,=20the=20marks=20file=20reads=20the?=
+ =?UTF-8?q?=20true=20crash=20line=20even=20when=20the=20runner=20log=20tru?=
+ =?UTF-8?q?ncates)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2036 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2054 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2046 insertions(+)
+ 4 files changed, 2064 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -36,7 +35,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..84281f9756 100644
+index 8237d7334e..f8482d45d8 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -49,7 +48,7 @@ index 8237d7334e..84281f9756 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2039 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2057 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -389,7 +388,7 @@ index 8237d7334e..84281f9756 100644
 +    // layer-0 bytes (the gset pointer: the stage sets copy_rows on
 +    // the shared Set, the same pattern the block's own set uses)
 +    try runKdaStage(&r, gset, stream, &scan, &mul1_rt);
-+    std.debug.print("glm-exl3-moe: stage 6 returned to realRun\n", .{});
++    mark("stage 6 returned to realRun");
 +    // stage 7: the layer walk's first cut — layer 1's pre on
 +    // layer 1's own bytes
 +    try runLayer1Stage(&r, gset, stream, &scan, &mul1_rt);
@@ -410,6 +409,24 @@ index 8237d7334e..84281f9756 100644
 +/// bf16 into ys, the output RMS over the ROUNDED y x norm_w x
 +/// sigmoid(gate) -> bf16. Zero state (the engine's init), rows =
 +/// 1 (the fused kernel's decode contract).
++/// The progress marker: stderr AND a file append (the 234702
++/// SIGBUS theory: stderr's pipe buffer swallows the tail at the
++/// kill — a file write flushes through the page cache and
++/// survives).
++var mark_file: ?std.fs.File = null;
++
++fn mark(msg: []const u8) void {
++    std.debug.print("{s}\n", .{msg});
++    if (mark_file == null) {
++        mark_file = std.fs.cwd().createFile("stage7-marks.log", .{ .truncate = false }) catch null;
++        if (mark_file) |f| f.seekFromEnd(0) catch {};
++    }
++    if (mark_file) |f| {
++        f.writeAll(msg) catch {};
++        f.writeAll("\n") catch {};
++    }
++}
++
 +fn runKdaStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan, mrt: *glm.cuda_mul1.Runtime) !void {
 +    const HK: usize = 4096;
 +    const DK: usize = 128;
@@ -600,7 +617,7 @@ index 8237d7334e..84281f9756 100644
 +    // context teardown frees the module (the 211153 SIGBUS: the
 +    // first-ever cuModuleUnload in this instrument crashed — the
 +    // leaked modules are freed by cuCtxDestroy at exit)
-+    defer std.debug.print("glm-exl3-moe: stage6 ops_mod loaded\n", .{});
++    defer mark("stage6 ops_mod loaded");
 +    // a local Set carrying copy_rows (the block's own pattern: its
 +    // set is built with copy_rows loaded; a value-struct copy, the
 +    // stage's own var — the shared gset stays const)
@@ -647,7 +664,7 @@ index 8237d7334e..84281f9756 100644
 +    const b_save = try r.zeros(ROWS * HEADS * 4);
 +    const kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
 +    // no unload (the 211153 SIGBUS — see the ops_mod note)
-+    defer std.debug.print("glm-exl3-moe: kda_mod loaded\n", .{});
++    defer mark("kda_mod loaded");
 +    const kk = try kda.Kernels.load(kda_mod);
 +    const chain_in: kda.Chain = .{
 +        .p = p_dev,
@@ -1136,7 +1153,7 @@ index 8237d7334e..84281f9756 100644
 +/// bf16 row (the stage-5 LCG pattern) — the glue is input-
 +/// independent and the reference computes f64 from the SAME row.
 +fn runLayer1Stage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan, mrt: *glm.cuda_mul1.Runtime) !void {
-+    std.debug.print("glm-exl3-moe: stage 7 entered\n", .{});
++    mark("stage 7 entered");
 +    const HK: usize = 4096;
 +    const DK: usize = 128;
 +    const S: usize = 4;
@@ -1171,7 +1188,7 @@ index 8237d7334e..84281f9756 100644
 +            o.* = if (std.math.isNan(v)) @as(u16, @truncate((u >> 16) | 0x40)) else @as(u16, @truncate((u +% 0x7fff +% ((u >> 16) & 1)) >> 16));
 +        }
 +    }
-+    std.debug.print("glm-exl3-moe: stage 7 tensors got\n", .{});
++    mark("stage 7 tensors got");
 +    // the serve: hcPre at rows=1 (the stage-4 contract)
 +    const x_dev = try r.dev(std.mem.sliceAsBytes(x_bf));
 +    const out_dev = try r.zeros(HK * 2);
@@ -1185,7 +1202,7 @@ index 8237d7334e..84281f9756 100644
 +    const norm_dev = try r.dev(norm_t.bytes);
 +    try glue.hcPre(gset, stream, x_dev, fn_dev, base_dev, scale_dev, .{ .bf16 = norm_dev }, out_dev, xs_dev, post_dev, comb_dev, part_dev, 1e-5, 1e-6, 20, 1, HK, S);
 +    try stream.synchronize();
-+    std.debug.print("glm-exl3-moe: stage 7 pre served\n", .{});
++    mark("stage 7 pre served");
 +    // the f64 reference: the stage-4 machinery on the layer-1
 +    // bytes and the synthetic row
 +    const fn_h = @as([*]const f32, @ptrCast(@alignCast(hc_fn_t.bytes.ptr)))[0 .. MIXES * WIDE];
@@ -1340,7 +1357,7 @@ index 8237d7334e..84281f9756 100644
 +    var kset7 = gset;
 +    const ops_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_ops);
 +    // no unload (the 211153 SIGBUS — see the ops_mod note)
-+    defer std.debug.print("glm-exl3-moe: stage7 ops_mod loaded\n", .{});
++    defer mark("stage7 ops_mod loaded");
 +    kset7.copy_rows = try ops_mod.function("tf_glm_copy_rows");
 +    const part_dev7 = try r.zeros(b16.partBytes(1, ALL, DK));
 +    const fagab_dev = try r.zeros((2 * DK + 64) * 2);
@@ -1375,7 +1392,7 @@ index 8237d7334e..84281f9756 100644
 +    const out_dev7 = try r.zeros(ALL * 2);
 +    const kda_mod = try cuda.Module.load(r.gpu.d, cuda.kernels.glm_kda);
 +    // no unload (the 211153 SIGBUS — see the ops_mod note)
-+    defer std.debug.print("glm-exl3-moe: kda_mod loaded\n", .{});
++    defer mark("kda_mod loaded");
 +    const kk = try kda.Kernels.load(kda_mod);
 +    const chain_in: kda.Chain = .{
 +        .p = p_dev,
