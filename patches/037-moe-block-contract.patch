@@ -1,26 +1,24 @@
-From 367ad229567a567d724cc0c661e053f36fca325e Mon Sep 17 00:00:00 2001
+From ecac3b5d528ed15466282f9b7b2e78d2abd0bae0 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20progress=20marks=20go=20to=20stderr=20AND=20a=20FILE?=
- =?UTF-8?q?=20(the=20234702=20SIGBUS:=20stage=206=20exits=20cleanly=20and?=
- =?UTF-8?q?=20even=20the=20inter-call=20print=20never=20landed=20=E2=80=94?=
- =?UTF-8?q?=20the=20stderr=20pipe=20buffer=20swallows=20the=20tail=20at=20?=
- =?UTF-8?q?the=20kill;=20the=20file=20write=20flushes=20through=20the=20pa?=
- =?UTF-8?q?ge=20cache=20and=20survives,=20the=20marks=20file=20reads=20the?=
- =?UTF-8?q?=20true=20crash=20line=20even=20when=20the=20runner=20log=20tru?=
- =?UTF-8?q?ncates)?=
+ =?UTF-8?q?t;=20the=20mark=20helper=20on=20the=20repo's=20Io=20interface?=
+ =?UTF-8?q?=20(the=20003704=20void:=20std.fs.File=20is=20gone=20in=20this?=
+ =?UTF-8?q?=20Zig=20=E2=80=94=20the=20repo's=20own=20pattern=20is=20std.Io?=
+ =?UTF-8?q?.Dir.cwd().createFile(io,=20path,=20.{})=20with=20the=20io-thre?=
+ =?UTF-8?q?aded=20writeAll;=20the=20marks=20file=20survives=20the=20kill?=
+ =?UTF-8?q?=20and=20carries=20the=20true=20crash=20line)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2054 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2063 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2064 insertions(+)
+ 4 files changed, 2073 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -35,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..f8482d45d8 100644
+index 8237d7334e..329a330cd3 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -48,7 +46,7 @@ index 8237d7334e..f8482d45d8 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2057 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2066 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -413,21 +411,30 @@ index 8237d7334e..f8482d45d8 100644
 +/// SIGBUS theory: stderr's pipe buffer swallows the tail at the
 +/// kill — a file write flushes through the page cache and
 +/// survives).
-+var mark_file: ?std.fs.File = null;
++var mark_file: ?std.Io.File = null;
 +
 +fn mark(msg: []const u8) void {
 +    std.debug.print("{s}\n", .{msg});
 +    if (mark_file == null) {
-+        mark_file = std.fs.cwd().createFile("stage7-marks.log", .{ .truncate = false }) catch null;
-+        if (mark_file) |f| f.seekFromEnd(0) catch {};
++        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = false }) catch null;
++        if (mark_file) |f| f.seekFromEnd(r_mark_io, 0) catch {};
 +    }
 +    if (mark_file) |f| {
-+        f.writeAll(msg) catch {};
-+        f.writeAll("\n") catch {};
++        f.writeAll(r_mark_io, msg) catch {};
++        f.writeAll(r_mark_io, "\n") catch {};
 +    }
 +}
 +
++/// The Io the mark helper writes through (set once at the first
++/// mark; the run's io from the Gpu).
++var r_mark_io: std.Io = undefined;
++var r_mark_io_set: bool = false;
++
 +fn runKdaStage(r: *Rig, gset: glue.Set, stream: cuda.Stream, scan: *exl3_load.Scan, mrt: *glm.cuda_mul1.Runtime) !void {
++    if (!r_mark_io_set) {
++        r_mark_io = r.gpu.io;
++        r_mark_io_set = true;
++    }
 +    const HK: usize = 4096;
 +    const DK: usize = 128;
 +    const HEADS: usize = 64;
