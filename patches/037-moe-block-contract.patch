@@ -1,24 +1,27 @@
-From 7213eb219595bd8a5d0ef42417bed9aabd03b835 Mon Sep 17 00:00:00 2001
+From 0f86e66a615127b9064c339928730eb0c0bf7dd1 Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20marks=20append=20through=20ONE=20open=20fd=20(the=20?=
- =?UTF-8?q?052720=20SIGBUS:=20createFile(truncate=3Dtrue)=20PER=20MARK=20o?=
- =?UTF-8?q?n=20the=20mounted=20file=20wiped=20the=20timeline=20to=20one=20?=
- =?UTF-8?q?line=20AND=20the=20reopen/truncate=20churn=20is=20itself=20a=20?=
- =?UTF-8?q?fault=20candidate;=20one=20fd=20appends=20cleanly,=20the=20posi?=
- =?UTF-8?q?tion=20advances=20per=20write)?=
+ =?UTF-8?q?t;=20the=20persistent-writer=20marks=20+=20the=20stage-6=20exit?=
+ =?UTF-8?q?=20mark=20(the=20054435=20SIGBUS:=20a=20fresh=20f.writer()=20PE?=
+ =?UTF-8?q?R=20MARK=20restarts=20at=20position=200=20=E2=80=94=20every=20m?=
+ =?UTF-8?q?ark=20overwrote=20the=20previous,=20the=20file=20held=20exactly?=
+ =?UTF-8?q?=20the=20LAST=20mark;=20AND=20the=20stderr=20carried=20NO=20're?=
+ =?UTF-8?q?turned=20to=20realRun'=20=E2=80=94=20the=20return-from-runKdaSt?=
+ =?UTF-8?q?age=20epilogue=20itself=20is=20the=20fault=20site;=20the=20exit?=
+ =?UTF-8?q?=20mark=20before=20the=20defers=20distinguishes=20mark-3's=20fl?=
+ =?UTF-8?q?ush=20from=20the=20epilogue)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2074 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2073 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2084 insertions(+)
+ 4 files changed, 2083 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -33,7 +36,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..bedfa09f60 100644
+index 8237d7334e..4348ce5512 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -46,7 +49,7 @@ index 8237d7334e..bedfa09f60 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2077 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2076 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -412,26 +415,24 @@ index 8237d7334e..bedfa09f60 100644
 +/// kill — a file write flushes through the page cache and
 +/// survives).
 +var mark_file: ?std.Io.File = null;
++var mark_writer: ?std.Io.File.Writer = null;
++var mark_wbuf: [512]u8 = undefined;
 +
 +fn mark(msg: []const u8) void {
 +    std.debug.print("{s}\n", .{msg});
 +    if (mark_file == null) {
 +        // truncate ONCE here (the per-window fresh file); every
-+        // later mark appends through this same fd
++        // later mark appends through the SAME PERSISTENT writer —
++        // the 054435 void: a fresh f.writer() PER MARK restarts at
++        // position 0, every mark overwrote the previous one and
++        // the file held exactly the LAST mark (22 bytes)
 +        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = true }) catch null;
++        if (mark_file) |f| mark_writer = f.writer(r_mark_io, &mark_wbuf);
 +    }
-+    if (mark_file) |f| {
-+        // the writer over the SAME open fd: the position advances
-+        // per write, so no reopen and no truncate cycle (the
-+        // 052720 SIGBUS: createFile(truncate=true) PER MARK on the
-+        // mounted file wiped the timeline AND the reopen/truncate
-+        // churn itself is a fault candidate — one open fd appends
-+        // cleanly and never truncates again)
-+        var wbuf: [512]u8 = undefined;
-+        var fw = f.writer(r_mark_io, &wbuf);
-+        fw.interface.writeAll(msg) catch {};
-+        fw.interface.writeAll("\n") catch {};
-+        fw.interface.flush() catch {};
++    if (mark_writer) |*w| {
++        w.interface.writeAll(msg) catch {};
++        w.interface.writeAll("\n") catch {};
++        w.interface.flush() catch {};
 +    }
 +}
 +
@@ -1139,6 +1140,7 @@ index 8237d7334e..bedfa09f60 100644
 +    else std.debug.print("FAIL glm-exl3-moe: the conv state commit differs — the window boundary is suspect\n", .{});
 +    if (worst_out6 <= 1) std.debug.print("PASS glm-exl3-moe: the KDA chain matches f64 on the real bytes\n", .{})
 +    else std.debug.print("FAIL glm-exl3-moe: the KDA chain differs from f64 — the delta-rule mixer is suspect\n", .{});
++    mark("stage 6 exiting");
 +}
 +
 +/// The silu f64 helper: v / (1 + exp(-v)), then the bf16 round.
