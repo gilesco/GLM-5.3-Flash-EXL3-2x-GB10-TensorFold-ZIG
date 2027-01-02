@@ -6926,10 +6926,12 @@ if want moec && ! phase_done moec; then
     # land in the campaign dir — a writable mount, or the file dies
     # with the --rm container (the 034701 void: the marks were never
     # captured because the container's filesystem is ephemeral).
+    # $OUT is relative; docker demands an absolute host path (the
+    # 043821 void: the relative mount was rejected outright).
     docker run --rm --gpus all \
       -e CUDA_LAUNCH_BLOCKING=1 \
       -v "$HF_CACHE:/root/.cache/huggingface:ro" \
-      -v "$OUT:/campaign:rw" \
+      -v "$PWD/$OUT:/campaign:rw" \
       -w /campaign \
       --entrypoint /opt/tensorfold/bin/tf-cuda-test \
       "$IMAGE_REF" glm-exl3-moe \
