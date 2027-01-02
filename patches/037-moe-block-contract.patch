@@ -1,22 +1,24 @@
-From 1132442bcb549e7c817fa34c624cb34e07931224 Mon Sep 17 00:00:00 2001
+From 73759cef41d766936cd3935c5ae3faf7f9792b6d Mon Sep 17 00:00:00 2001
 From: giles <giles@deep.local>
 Date: Wed, 30 Dec 2026 11:25:36 +0000
 Subject: [PATCH] =?UTF-8?q?member=20037:=20the=20full=20MoE-block=20contra?=
  =?UTF-8?q?ct=20=E2=80=94=20stage=207:=20the=20layer=20walk's=20first=20cu?=
- =?UTF-8?q?t;=20the=20marks=20file=20in=20truncate=20mode=20(the=20012106?=
- =?UTF-8?q?=20void:=20the=20Io.File=20carries=20no=20seekFromEnd=20in=20th?=
- =?UTF-8?q?is=20API=20=E2=80=94=20and=20the=20per-window=20fresh=20file=20?=
- =?UTF-8?q?is=20what=20the=20diagnostic=20reads=20anyway)?=
+ =?UTF-8?q?t;=20the=20mark=20writes=20through=20the=20repo's=20writer=20pa?=
+ =?UTF-8?q?ttern=20(the=20020559=20void:=20the=20Io.File=20has=20no=20dire?=
+ =?UTF-8?q?ct=20writeAll=20=E2=80=94=20f.writer(io,=20&buf)=20+=20wr.inter?=
+ =?UTF-8?q?face.writeAll=20+=20flush,=20the=20file=20closed=20and=20nulled?=
+ =?UTF-8?q?=20after=20each=20mark=20so=20the=20next=20mark=20reopens=20fre?=
+ =?UTF-8?q?sh)?=
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
 
 ---
  zig/src/families/glm/cuda.zig      |    1 +
- zig/tests/cuda/glm_exl3_tests.zig  | 2065 ++++++++++++++++++++++++++++
+ zig/tests/cuda/glm_exl3_tests.zig  | 2073 ++++++++++++++++++++++++++++
  zig/tests/cuda/main.zig            |    1 +
  zig/tests/cuda/quant_ref_tests.zig |    8 +
- 4 files changed, 2075 insertions(+)
+ 4 files changed, 2083 insertions(+)
 
 diff --git a/zig/src/families/glm/cuda.zig b/zig/src/families/glm/cuda.zig
 index 15fc1192ee..6c1e92a668 100644
@@ -31,7 +33,7 @@ index 15fc1192ee..6c1e92a668 100644
  pub const vision = @import("cuda_vision.zig");
  pub const vision_attn = @import("cuda_vision_attn.zig");
 diff --git a/zig/tests/cuda/glm_exl3_tests.zig b/zig/tests/cuda/glm_exl3_tests.zig
-index 8237d7334e..1568af0ca3 100644
+index 8237d7334e..5548986250 100644
 --- a/zig/tests/cuda/glm_exl3_tests.zig
 +++ b/zig/tests/cuda/glm_exl3_tests.zig
 @@ -10,6 +10,9 @@ const Gpu = check.Gpu;
@@ -44,7 +46,7 @@ index 8237d7334e..1568af0ca3 100644
  const h = qr.helpers;
  const Rig = qr.RigT;
  
-@@ -555,6 +558,2068 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
+@@ -555,6 +558,2076 @@ pub fn runReal(gpu: Gpu, dir: []const u8) !void {
      return realRun(gpu, dir);
  }
  
@@ -420,8 +422,16 @@ index 8237d7334e..1568af0ca3 100644
 +        mark_file = std.Io.Dir.cwd().createFile(r_mark_io, "stage7-marks.log", .{ .truncate = true }) catch null;
 +    }
 +    if (mark_file) |f| {
-+        f.writeAll(r_mark_io, msg) catch {};
-+        f.writeAll(r_mark_io, "\n") catch {};
++        // the writer pattern (the repo's own: f.writer(io, &buf) +
++        // wr.interface.writeAll — the 020559 void: the Io.File has
++        // no direct writeAll)
++        var wbuf: [512]u8 = undefined;
++        var fw = f.writer(r_mark_io, &wbuf);
++        fw.interface.writeAll(msg) catch {};
++        fw.interface.writeAll("\n") catch {};
++        fw.interface.flush() catch {};
++        f.close(r_mark_io);
++        mark_file = null;
 +    }
 +}
 +
